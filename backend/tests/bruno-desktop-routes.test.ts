@@ -31,6 +31,8 @@ function createDependencies() {
       id: userId,
       email: "learner@example.com",
     })),
+    trackOwnedStorage: jest.fn(async () => undefined),
+    inspectOwnedObject: jest.fn(async () => ({ exists: false as const })),
   };
 }
 
@@ -149,6 +151,44 @@ describe("bruno desktop helper routes", () => {
 
     expect(response.statusCode).toBe(400);
     expect(dependencies.setupRun).not.toHaveBeenCalled();
+
+    await app.close();
+  });
+
+  it("tracks and inspects only storage objects under a validated run", async () => {
+    const dependencies = createDependencies();
+    const app = await buildHelperApp(dependencies);
+    const payload = {
+      runId: "123e4567-e89b-42d3-a456-426614174000",
+      suite: "storage",
+      key: "bruno-fixtures/123e4567-e89b-42d3-a456-426614174000/123e4567-e89b-42d3-a456-426614174000-file.txt",
+    };
+
+    const tracked = await app.inject({
+      method: "POST",
+      url: "/runs/storage/track",
+      headers: { "x-bruno-helper-token": "local-helper-token" },
+      payload,
+    });
+    const inspected = await app.inject({
+      method: "POST",
+      url: "/runs/storage/inspect",
+      headers: { "x-bruno-helper-token": "local-helper-token" },
+      payload,
+    });
+
+    expect(tracked.statusCode).toBe(200);
+    expect(tracked.json()).toEqual({ tracked: true, key: payload.key });
+    expect(inspected.statusCode).toBe(200);
+    expect(inspected.json()).toEqual({ exists: false });
+    expect(dependencies.trackOwnedStorage).toHaveBeenCalledWith(
+      { runId: payload.runId, suite: "storage" },
+      payload.key
+    );
+    expect(dependencies.inspectOwnedObject).toHaveBeenCalledWith(
+      { runId: payload.runId, suite: "storage" },
+      payload.key
+    );
 
     await app.close();
   });

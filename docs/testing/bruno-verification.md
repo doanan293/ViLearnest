@@ -40,3 +40,20 @@ Verified during Task 1:
 - Starting the integration runner without `TEST_DATABASE_URL` fails with the
   explicit configuration error.
 - Backend Biome check passed; backend TypeScript build passed.
+
+## Storage verification
+
+Task 8 ran `bru run 08-storage --env local --disable-cookies --bail` against the
+configured S3-compatible provider: 25/25 requests passed. The run uploaded a
+text file, PNG and MP4 through presigned URLs, registered each exact key before
+upload, confirmed content type, byte count and SHA-256 through authenticated
+provider reads, deleted each object through the API, and confirmed provider
+absence. Run cleanup completed with no remaining objects. Probe tests also
+confirmed that only provider NotFound results mean absence; permission and
+network errors remain failures. A simulated provider outage left the key in a
+recoverable `cleaning` manifest, and a subsequent cleanup removed it.
+
+The storage upload and delete endpoints remain authenticated by LMS session but
+do not enforce per-user object ownership. This remains a separate application
+policy gap; the new run-scoped Bruno helper only constrains test-fixture keys
+and cleanup.

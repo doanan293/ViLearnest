@@ -145,11 +145,11 @@ Define `RunFixtures = { ref: RunRef; actors: Record<Actor, { id: string; email: 
 
 **Interfaces:** `inspectOwnedObject(ref: RunRef, key: string): Promise<{ exists: boolean; sha256?: string; contentType?: string; bytes?: number }>` uses provider-authenticated Get/HeadObject. `trackOwnedStorage(ref, key): Promise<void>` verifies key belongs to an upload filename containing the validated run namespace before registration. Helper routes accept only these constrained operations.
 
-- [ ] Write tests rejecting foreign keys and presigned URLs, distinguishing absent object from provider permission/network errors, and allowing repeated cleanup. Assert only real provider NotFound maps to `exists: false`.
-- [ ] Run probe tests red, implement scoped S3 reads/deletion, and rerun green. Save the object key immediately after presign so a failed upload/readback still has a cleanup record.
-- [ ] Add `STORAGE-upload`, `STORAGE-delete`, `STORAGE-auth`, `STORAGE-validation`: real text/image/video fixtures as representative content types, exact hash/length checks, then API deletion and provider absence check. LMS credentials must not accompany upload URLs.
-- [ ] Run `bru run 08-storage --env local`; confirm no leftover objects for the run. Preserve authenticated learner uploads; document object ownership enforcement as a separate application-policy gap.
-- [ ] Commit with `test: verify storage contents and recoverable cleanup`.
+- [x] Write tests rejecting foreign keys and presigned URLs, distinguishing absent object from provider permission/network errors, and allowing repeated cleanup. Assert only real provider NotFound maps to `exists: false`.
+- [x] Run probe tests red, implement scoped S3 reads/deletion, and rerun green. Save the object key immediately after presign so a failed upload/readback still has a cleanup record.
+- [x] Add `STORAGE-upload`, `STORAGE-delete`, `STORAGE-auth`, `STORAGE-validation`: real text/image/video fixtures as representative content types, exact hash/length checks, then API deletion and provider absence check. LMS credentials must not accompany upload URLs.
+- [x] Run `bru run 08-storage --env local`; confirm no leftover objects for the run. Preserve authenticated learner uploads; document object ownership enforcement as a separate application-policy gap.
+- [x] Commit with `test: verify storage contents and recoverable cleanup`.
 
 ## Task 9: Harden enrollment activation and exercise payment failures
 

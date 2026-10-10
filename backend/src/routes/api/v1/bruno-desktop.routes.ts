@@ -2,6 +2,7 @@ import type { FastifyPluginAsync } from "fastify";
 import { config } from "../../../config/index.js";
 import { cleanupRun, recordRegisteredActor, setupRun } from "../../../scripts/bruno/fixtures.js";
 import { validateRunRef } from "../../../scripts/bruno/runStore.js";
+import { inspectOwnedObject, trackOwnedStorage } from "../../../scripts/bruno/storageProbe.js";
 import type { Actor, RunRef } from "../../../scripts/bruno/types.js";
 import type { BrunoAuthLifecycleOtpType } from "../../../scripts/brunoAuthLifecycle.js";
 import { exportBrunoAuthLifecycleOtp, readRunOtp } from "../../../scripts/brunoAuthLifecycleRuntime.js";
@@ -24,6 +25,8 @@ type BrunoDesktopRouteDependencies = {
   }>;
   readRunOtp: typeof readRunOtp;
   recordRegisteredActor: typeof recordRegisteredActor;
+  trackOwnedStorage: typeof trackOwnedStorage;
+  inspectOwnedObject: typeof inspectOwnedObject;
 };
 
 type AuthLifecycleOtpBody = {
@@ -81,6 +84,17 @@ const registeredActorBodySchema = {
   },
 } as const;
 
+const storageObjectBodySchema = {
+  type: "object",
+  required: ["runId", "suite", "key"],
+  additionalProperties: false,
+  properties: {
+    runId: runRefBodySchema.properties.runId,
+    suite: runRefBodySchema.properties.suite,
+    key: { type: "string", minLength: 1 },
+  },
+} as const;
+
 function readSingleHeader(value: string | string[] | undefined) {
   return Array.isArray(value) ? value[0] : value;
 }
@@ -131,6 +145,25 @@ export function createBrunoDesktopRoutes(dependencies: BrunoDesktopRouteDependen
       }
     );
 
+    fastify.post<{ Body: RunRef & { key: string } }>(
+      "/runs/storage/track",
+      { schema: { body: storageObjectBodySchema } },
+      async (request) => {
+        const ref = validateRunRef(request.body);
+        await dependencies.trackOwnedStorage(ref, request.body.key);
+        return { tracked: true, key: request.body.key };
+      }
+    );
+
+    fastify.post<{ Body: RunRef & { key: string } }>(
+      "/runs/storage/inspect",
+      { schema: { body: storageObjectBodySchema } },
+      async (request) => {
+        const ref = validateRunRef(request.body);
+        return dependencies.inspectOwnedObject(ref, request.body.key);
+      }
+    );
+
     fastify.get("/storage-env", async () => {
       dependencies.assertBrunoStorageEnv();
       return { ok: true };
@@ -166,4 +199,6 @@ export const brunoDesktopRoutes = createBrunoDesktopRoutes({
   exportBrunoAuthLifecycleOtp,
   readRunOtp,
   recordRegisteredActor,
+  trackOwnedStorage,
+  inspectOwnedObject,
 });

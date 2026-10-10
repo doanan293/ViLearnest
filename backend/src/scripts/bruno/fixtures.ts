@@ -4,6 +4,7 @@ import * as schema from "../../db/schema.js";
 import { getBrunoPassword, tipTapDocument } from "../brunoSeedData.js";
 import { openIntegrationDatabase } from "./integrationDatabase.js";
 import { readRunManifest, updateRunManifest, withRunLock, writeRunManifest } from "./runStore.js";
+import { assertOwnedStorageKey, deleteOwnedObject } from "./storageProbe.js";
 import type { Actor, ActorFixture, OwnedResource, RunFixtures, RunManifest, RunRef } from "./types.js";
 
 const actorOrder: Actor[] = ["admin", "learnerA", "learnerB"];
@@ -323,15 +324,16 @@ export async function recordResource(ref: RunRef, resource: OwnedResource) {
       for (const actor of Object.values(manifest.actors)) ownedIds.add(actor.id);
       if (!ownedIds.has(resource.id)) throw new Error("database resource is not owned by this run");
     }
-    if (resource.kind === "storage" && !resource.key.startsWith(`bruno-fixtures/${ref.runId}/`)) {
-      throw new Error("storage resource is not owned by this run");
-    }
+    if (resource.kind === "storage") assertOwnedStorageKey(ref, resource.key);
     const resources = manifest.resources.filter((entry) => JSON.stringify(entry) !== JSON.stringify(resource));
     return { ...manifest, resources: [...resources, resource] };
   });
 }
 
-export async function cleanupRun(ref: RunRef): Promise<{ remaining: string[] }> {
+export async function cleanupRun(
+  ref: RunRef,
+  removeStorageObject: typeof deleteOwnedObject = deleteOwnedObject
+): Promise<{ remaining: string[] }> {
   return withRunLock(ref, async () => {
     const manifest = await readRunManifest(ref);
     if (!manifest) throw new Error("run manifest was not found");
@@ -356,11 +358,23 @@ export async function cleanupRun(ref: RunRef): Promise<{ remaining: string[] }> 
       })
     );
 
-    const remaining = providerResources.map((resource) => (resource.kind === "storage" ? resource.key : resource.id));
+    const remainingResources = [] as typeof providerResources;
+    for (const resource of providerResources) {
+      if (resource.kind !== "storage") {
+        remainingResources.push(resource);
+        continue;
+      }
+      try {
+        await removeStorageObject(ref, resource.key);
+      } catch {
+        remainingResources.push(resource);
+      }
+    }
+    const remaining = remainingResources.map((resource) => (resource.kind === "storage" ? resource.key : resource.id));
     await writeRunManifest(ref, {
       ...manifest,
       status: remaining.length ? "cleaning" : "cleaned",
-      resources: providerResources,
+      resources: remainingResources,
     });
     return { remaining };
   });

@@ -3,10 +3,12 @@ import { eq, inArray } from "drizzle-orm";
 import * as schema from "../../src/db/schema.js";
 import { cleanupRun, readRun, recordResource, setupRun } from "../../src/scripts/bruno/fixtures.js";
 import { openIntegrationDatabase } from "../../src/scripts/bruno/integrationDatabase.js";
+import { readRunManifest } from "../../src/scripts/bruno/runStore.js";
 import type { RunRef } from "../../src/scripts/bruno/types.js";
 
 const runA: RunRef = { runId: "323e4567-e89b-42d3-a456-426614174000", suite: "profile" };
 const runB: RunRef = { runId: "423e4567-e89b-42d3-a456-426614174000", suite: "profile" };
+const runStorage: RunRef = { runId: "623e4567-e89b-42d3-a456-426614174000", suite: "storage" };
 const unrelatedUserId = "bruno-unrelated-user-for-fixture-test";
 const unrelatedCourseId = "bruno-unrelated-course-for-fixture-test";
 const unrelatedSlug = "bruno-unrelated-course-for-fixture-test";
@@ -17,6 +19,7 @@ describe("run-scoped Bruno fixtures", () => {
     try {
       await cleanupRun(runA).catch(() => undefined);
       await cleanupRun(runB).catch(() => undefined);
+      await cleanupRun(runStorage).catch(() => undefined);
       await integration.db.delete(schema.course).where(eq(schema.course.id, unrelatedCourseId));
       await integration.db.delete(schema.user).where(eq(schema.user.id, unrelatedUserId));
     } finally {
@@ -134,5 +137,26 @@ describe("run-scoped Bruno fixtures", () => {
     await expect(recordResource(runA, { kind: "database", id: second.ids.publishedCourse })).rejects.toThrow(
       "database resource is not owned by this run"
     );
+  });
+
+  it("retains failed storage cleanup for recovery and clears it on a later cleanup", async () => {
+    await setupRun(runStorage);
+    const key = `bruno-fixtures/${runStorage.runId}/${runStorage.runId}-recover.txt`;
+    await recordResource(runStorage, { kind: "storage", key });
+    let attempts = 0;
+    const removeStorageObject = async () => {
+      attempts += 1;
+      if (attempts === 1) throw new Error("temporary provider outage");
+    };
+
+    await expect(cleanupRun(runStorage, removeStorageObject)).resolves.toEqual({ remaining: [key] });
+    expect(await readRunManifest(runStorage)).toMatchObject({
+      status: "cleaning",
+      resources: [{ kind: "storage", key }],
+    });
+    await expect(cleanupRun(runStorage, removeStorageObject)).resolves.toEqual({ remaining: [] });
+    expect(attempts).toBe(2);
+    await expect(cleanupRun(runStorage, removeStorageObject)).resolves.toEqual({ remaining: [] });
+    expect(attempts).toBe(2);
   });
 });
