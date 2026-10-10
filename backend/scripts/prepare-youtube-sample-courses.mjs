@@ -1,6 +1,6 @@
 #!/usr/bin/env node
 import { spawn } from "node:child_process";
-import { access, mkdir, readFile, readdir, writeFile } from "node:fs/promises";
+import { access, mkdir, readdir, readFile, writeFile } from "node:fs/promises";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
 
@@ -47,7 +47,9 @@ const SAMPLE_PLAYLISTS = [
 ];
 
 function cleanText(value) {
-  return String(value ?? "").replace(/\s+/g, " ").trim();
+  return String(value ?? "")
+    .replace(/\s+/g, " ")
+    .trim();
 }
 
 function slugifyTitle(value, fallback = "youtube-playlist-course") {
@@ -379,8 +381,7 @@ export async function collectVideoMetadata(outputDir, { requireVideoFiles = true
   for (const fileName of infoFiles) {
     const metadata = await readJson(path.join(rawVideosDir, fileName));
     const stem = stripInfoJsonSuffix(path.basename(fileName));
-    const videoFile =
-      (await findExistingRelativeFile(outputDir, "videos", stem, ["mp4"])) ?? `videos/${stem}.mp4`;
+    const videoFile = (await findExistingRelativeFile(outputDir, "videos", stem, ["mp4"])) ?? `videos/${stem}.mp4`;
     const thumbnailFile = await findExistingRelativeFile(outputDir, "thumbnails", stem, ["jpg", "jpeg", "webp", "png"]);
 
     videos.push({
@@ -496,7 +497,11 @@ async function writeManifest({ playlistUrl, outputDir, generatedAt, requireVideo
     throw new Error(`Manifest validation failed:\n- ${errors.join("\n- ")}`);
   }
 
-  await writeFile(path.join(outputDir, "raw", "playlist.info.json"), `${JSON.stringify(playlistMetadata, null, 2)}\n`, "utf8");
+  await writeFile(
+    path.join(outputDir, "raw", "playlist.info.json"),
+    `${JSON.stringify(playlistMetadata, null, 2)}\n`,
+    "utf8"
+  );
   await writeFile(path.join(outputDir, "manifest.json"), `${JSON.stringify(manifest, null, 2)}\n`, "utf8");
   return manifest;
 }
@@ -595,7 +600,11 @@ export function selectPlaylists(playlists, only) {
   });
 }
 
-export async function preparePlaylistBatch({ playlists = SAMPLE_PLAYLISTS, options, prepareOne = prepareSampleCourse }) {
+export async function preparePlaylistBatch({
+  playlists = SAMPLE_PLAYLISTS,
+  options,
+  prepareOne = prepareSampleCourse,
+}) {
   const selectedPlaylists = selectPlaylists(playlists, options.only);
   const results = [];
 

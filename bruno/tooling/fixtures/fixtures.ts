@@ -1,8 +1,8 @@
-import { buildLmsRows } from "../../../backend/tests/support/lmsRows.js";
 import { hashPassword } from "better-auth/crypto";
 import { and, eq, inArray, like } from "drizzle-orm";
 import * as schema from "../../../backend/src/db/schema.js";
 import { openIntegrationDatabase } from "../../../backend/tests/support/integrationDatabase.js";
+import { buildLmsRows } from "../../../backend/tests/support/lmsRows.js";
 import { getBrunoPassword } from "./content.js";
 import { readRunManifest, updateRunManifest, withRunLock, writeRunManifest } from "./runStore.js";
 import { assertOwnedStorageKey, deleteOwnedObject } from "./storageProbe.js";
@@ -87,7 +87,6 @@ function makeManifest(fixtures: RunFixtures): RunManifest {
   };
 }
 
-
 function hydrateFixtures(manifest: RunManifest): RunFixtures {
   const password = getBrunoPassword();
   return {
@@ -112,7 +111,15 @@ export async function setupRun(ref: RunRef, persistManifest = writeRunManifest):
       actorOrder.map((actor) => [actor, makeActor(ref, actor, ids[actor], password)])
     ) as Record<Actor, ActorFixture>;
     const fixtures: RunFixtures = { ref, actors, ids };
-    const rows = buildLmsRows({ actors, ids, passwordHash, now: new Date(), assetPrefix: `bruno-fixtures/${ref.runId}`, omitLearnerA: ref.suite === "auth", includeArchivedEnrollments: ref.suite === "learning-access" });
+    const rows = buildLmsRows({
+      actors,
+      ids,
+      passwordHash,
+      now: new Date(),
+      assetPrefix: `bruno-fixtures/${ref.runId}`,
+      omitLearnerA: ref.suite === "auth",
+      includeArchivedEnrollments: ref.suite === "learning-access",
+    });
     const courseIds = rows.courses.map((course) => course.id);
     const userIds = [...new Set([...rows.users.map((user) => user.id), ids.learnerA])];
 

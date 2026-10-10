@@ -1,10 +1,10 @@
 import { randomUUID } from "node:crypto";
-import { cleanupProductFixtures, setupProductFixtures, type ProductFixtures } from "../support/productFixtures.js";
 import { afterAll, beforeAll, describe, expect, it } from "@jest/globals";
 import { and, eq } from "drizzle-orm";
 import { client, db } from "../../src/db/index.js";
 import { CourseRepository } from "../../src/db/repository/courseRepository.js";
 import * as schema from "../../src/db/schema.js";
+import { cleanupProductFixtures, type ProductFixtures, setupProductFixtures } from "../support/productFixtures.js";
 
 const scope = randomUUID();
 let fixtures: ProductFixtures;
@@ -20,7 +20,6 @@ describe("ownership-scoped payment activation", () => {
     if (fixtures) await cleanupProductFixtures(fixtures);
     await client.end();
   });
-
 
   it("rejects mismatched owner, course, amount and missing enrollment without changing pending state", async () => {
     const enrollmentId = `${fixtures.ids.pendingCourse}-enrollment-a`;

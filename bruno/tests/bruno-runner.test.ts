@@ -3,8 +3,19 @@ import { CORE_SUITES, redactReport, runSuites, selectSuites } from "../tooling/r
 
 function dependencies() {
   return {
-    runProcess: jest.fn(async (_options: { executable: string; args: string[]; cwd: string; env: Record<string, string | undefined>; signal?: AbortSignal }) => ({ exitCode: 0 })),
-    cleanupRun: jest.fn(async (_ref: unknown, _options: { timeoutMs: number }) => ({ remaining: [] as string[], retained: [] as string[] })),
+    runProcess: jest.fn(
+      async (_options: {
+        executable: string;
+        args: string[];
+        cwd: string;
+        env: Record<string, string | undefined>;
+        signal?: AbortSignal;
+      }) => ({ exitCode: 0 })
+    ),
+    cleanupRun: jest.fn(async (_ref: unknown, _options: { timeoutMs: number }) => ({
+      remaining: [] as string[],
+      retained: [] as string[],
+    })),
     readReport: jest.fn(async () => [
       { results: [{ test: { filename: "mock/request.bru" }, status: "pass", testResults: [] }] },
     ]),
@@ -42,7 +53,9 @@ it("cleans a failed Bruno process and preserves its original failure when cleanu
   expect(result.exitCode).toBe(7);
   expect(deps.cleanupRun).toHaveBeenCalledTimes(1);
   expect(result.results[0].outcome).toBe("failed");
-  expect("recovery" in result.results[0] ? result.results[0].recovery : undefined).toContain("npm run test:api:cleanup -- --run-id");
+  expect("recovery" in result.results[0] ? result.results[0].recovery : undefined).toContain(
+    "npm run test:api:cleanup -- --run-id"
+  );
   expect("recovery" in result.results[0] ? result.results[0].recovery : undefined).toContain("--suite profile");
 });
 

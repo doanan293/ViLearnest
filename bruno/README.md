@@ -6,8 +6,8 @@ The collection has eight independently runnable folders: system, auth, profile, 
 
 - `bruno/tooling`: standalone helper, fixtures, provider probes, CLI runner and coverage validator.
 - `bruno/tests`: tooling unit and fixture integration tests.
-- `tests/integration` and `tests/helpers`: product integration regressions and the isolated PostgreSQL harness.
-- `backend/`: product code and product unit tests. It has no Bruno routes, imports or helper settings.
+- `backend/tests/integration` and `backend/tests/support`: product integration regressions and the isolated PostgreSQL harness.
+- `backend/`: product code, product unit/integration tests and shared data builders. It has no Bruno routes, imports or helper settings.
 
 ## Local prerequisites
 
@@ -69,6 +69,7 @@ Payment executes real test checkout initiation and synthetic signed webhook vali
 
 ```sh
 npm run test:bruno:tooling
+npm run test:bruno:integration
 npm run build:bruno
 npm run check:bruno
 TEST_DATABASE_URL=<isolated-test-database> npm run test:integration

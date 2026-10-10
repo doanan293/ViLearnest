@@ -10,12 +10,26 @@ function createDependencies() {
     inspectOwnedObject: jest.fn(async () => ({ exists: false as const })),
     trackRunPaymentSession: jest.fn(async (_ref: RunRef, sessionId: string) => ({ sessionId, customerId: "cus_test" })),
     buildRunPaymentEvent: jest.fn(async () => ({ payload: "{}", signature: "test" })),
-    setupRun: jest.fn(async (ref: RunRef) => ({ ref, actors: { admin: { id: "admin", email: "admin@example.com", password: "test" }, learnerA: { id: "learnerA", email: "a@example.com", password: "test" }, learnerB: { id: "learnerB", email: "b@example.com", password: "test" } }, ids: {} })),
+    setupRun: jest.fn(async (ref: RunRef) => ({
+      ref,
+      actors: {
+        admin: { id: "admin", email: "admin@example.com", password: "test" },
+        learnerA: { id: "learnerA", email: "a@example.com", password: "test" },
+        learnerB: { id: "learnerB", email: "b@example.com", password: "test" },
+      },
+      ids: {},
+    })),
     cleanupRun: jest.fn(async (_ref: RunRef) => ({ remaining: [] as string[], retained: [] as string[] })),
     assertBrunoStorageEnv: jest.fn(() => undefined),
     assertBrunoPaymentEnv: jest.fn(() => undefined),
-    readRunOtp: jest.fn(async (_ref: RunRef, _actor: string, _type: string) => ({ email: "learner@example.com", otp: "123456" })),
-    recordRegisteredActor: jest.fn(async (_ref: RunRef, _actor: Actor, userId: string) => ({ id: userId, email: "learner@example.com" })),
+    readRunOtp: jest.fn(async (_ref: RunRef, _actor: string, _type: string) => ({
+      email: "learner@example.com",
+      otp: "123456",
+    })),
+    recordRegisteredActor: jest.fn(async (_ref: RunRef, _actor: Actor, userId: string) => ({
+      id: userId,
+      email: "learner@example.com",
+    })),
   };
 }
 
@@ -27,7 +41,9 @@ async function buildApp(dependencies: ReturnType<typeof createDependencies>) {
 }
 
 describe("run-scoped Bruno auth helpers", () => {
-  afterEach(() => { jest.restoreAllMocks(); });
+  afterEach(() => {
+    jest.restoreAllMocks();
+  });
 
   it("returns OTP only for an explicitly owned run actor and supported type", async () => {
     const dependencies = createDependencies();

@@ -1,8 +1,8 @@
 import { randomUUID } from "node:crypto";
 import { expect, it } from "@jest/globals";
 import { eq } from "drizzle-orm";
-import { cleanupProductFixtures, setupProductFixtures } from "../support/productFixtures.js";
 import { openIntegrationDatabase } from "../support/integrationDatabase.js";
+import { cleanupProductFixtures, setupProductFixtures } from "../support/productFixtures.js";
 
 it("cleans exact fixture IDs without affecting another scope or unrelated user", async () => {
   const database = await openIntegrationDatabase();

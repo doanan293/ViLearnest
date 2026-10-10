@@ -62,3 +62,6 @@ __pycache__/
 /.bruno-build/
 
 /backend/sample-courses/
+
+/frontend/test-results/
+/frontend/playwright-report/

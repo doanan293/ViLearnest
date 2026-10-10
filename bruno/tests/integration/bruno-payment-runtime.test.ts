@@ -5,11 +5,25 @@ import * as schema from "../../../backend/src/db/schema.js";
 import { buildRunPaymentEvent } from "../../tooling/brunoPaymentRuntime.js";
 import { cleanupRun, setupRun } from "../../tooling/fixtures/fixtures.js";
 import type { RunFixtures, RunRef } from "../../tooling/fixtures/types.js";
+
 const ref: RunRef = { runId: "c23e4567-e89b-42d3-a456-426614174000", suite: "payment" };
 let fixtures: RunFixtures;
 describe("run payment event generation", () => {
-  beforeAll(async () => { fixtures = await setupRun(ref); });
-  afterAll(async () => { try { await cleanupRun(ref, undefined, async () => "deleted", async () => []); } finally { await client.end(); } });
+  beforeAll(async () => {
+    fixtures = await setupRun(ref);
+  });
+  afterAll(async () => {
+    try {
+      await cleanupRun(
+        ref,
+        undefined,
+        async () => "deleted",
+        async () => []
+      );
+    } finally {
+      await client.end();
+    }
+  });
   it("builds signed payment variants only from this run's pending enrollment", async () => {
     await db
       .update(schema.user)
@@ -43,5 +57,4 @@ describe("run payment event generation", () => {
       expect(payload).toContain(ref.runId.replaceAll("-", ""));
     }
   });
-
 });

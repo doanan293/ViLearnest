@@ -8,13 +8,20 @@ function createDependencies() {
     token: "local-helper-token",
     setupRun: jest.fn(async (ref: RunRef) => ({
       ref,
-      actors: { admin: { id: "admin", email: "admin@example.com", password: "test" }, learnerA: { id: "learnerA", email: "a@example.com", password: "test" }, learnerB: { id: "learnerB", email: "b@example.com", password: "test" } },
+      actors: {
+        admin: { id: "admin", email: "admin@example.com", password: "test" },
+        learnerA: { id: "learnerA", email: "a@example.com", password: "test" },
+        learnerB: { id: "learnerB", email: "b@example.com", password: "test" },
+      },
       ids: { publishedCourse: "course-id" },
     })),
     cleanupRun: jest.fn(async (_ref: RunRef) => ({ remaining: [] as string[], retained: [] as string[] })),
     assertBrunoStorageEnv: jest.fn(() => undefined),
     assertBrunoPaymentEnv: jest.fn(() => undefined),
-    readRunOtp: jest.fn(async (_ref: RunRef, _actor: string, _type: string) => ({ email: "learner@example.com", otp: "123456" })),
+    readRunOtp: jest.fn(async (_ref: RunRef, _actor: string, _type: string) => ({
+      email: "learner@example.com",
+      otp: "123456",
+    })),
     recordRegisteredActor: jest.fn(async (_ref: RunRef, _actor: "admin" | "learnerA" | "learnerB", userId: string) => ({
       id: userId,
       email: "learner@example.com",

@@ -1,5 +1,4 @@
 import { randomUUID } from "node:crypto";
-import { cleanupProductFixtures, setupProductFixtures, type ProductFixtures } from "../support/productFixtures.js";
 import { afterAll, beforeAll, describe, expect, it, jest } from "@jest/globals";
 import { eq } from "drizzle-orm";
 import type { FastifyInstance } from "fastify";
@@ -9,6 +8,7 @@ import { config } from "../../src/config/index.js";
 import { client, db } from "../../src/db/index.js";
 import * as schema from "../../src/db/schema.js";
 import { checkoutCompletedPayload, signWebhook } from "../support/paymentEvents.js";
+import { cleanupProductFixtures, type ProductFixtures, setupProductFixtures } from "../support/productFixtures.js";
 
 const scope = randomUUID();
 let app: FastifyInstance;
@@ -45,7 +45,19 @@ async function postWebhook(
   metadata?: { userId?: string; courseId?: string; enrollmentId?: string },
   amountTotal = 4900
 ) {
-  const payload = checkoutCompletedPayload({ customer: "cus_bruno_payment_owned", payment_status: paymentStatus, amount_total: amountTotal, metadata: metadata ?? { userId: fixtures.actors.learnerA.id, courseId: fixtures.ids.pendingCourse, enrollmentId: `${fixtures.ids.pendingCourse}-enrollment-a` } }, eventId);
+  const payload = checkoutCompletedPayload(
+    {
+      customer: "cus_bruno_payment_owned",
+      payment_status: paymentStatus,
+      amount_total: amountTotal,
+      metadata: metadata ?? {
+        userId: fixtures.actors.learnerA.id,
+        courseId: fixtures.ids.pendingCourse,
+        enrollmentId: `${fixtures.ids.pendingCourse}-enrollment-a`,
+      },
+    },
+    eventId
+  );
   return app.inject({
     method: "POST",
     url: "/api/v1/webhooks/stripe",
@@ -87,7 +99,11 @@ describe("checkout confirmation and signed payment webhooks", () => {
 
   afterAll(async () => {
     if (app) await app.close();
-    try { if (fixtures) await cleanupProductFixtures(fixtures); } finally { await client.end(); }
+    try {
+      if (fixtures) await cleanupProductFixtures(fixtures);
+    } finally {
+      await client.end();
+    }
   });
 
   it("creates a real pending checkout, rejects invalid confirmation, and activates once via signed webhook replay", async () => {

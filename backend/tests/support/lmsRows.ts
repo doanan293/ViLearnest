@@ -1,4 +1,4 @@
-import * as schema from "../../src/db/schema.js";
+import type * as schema from "../../src/db/schema.js";
 
 export type LmsActor = { id: string; email: string; password: string };
 export type LmsRowsInput = {

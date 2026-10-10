@@ -1,5 +1,4 @@
 import { randomUUID } from "node:crypto";
-import { cleanupProductFixtures, setupProductFixtures, type ProductFixtures } from "../support/productFixtures.js";
 import { afterAll, beforeAll, describe, expect, it } from "@jest/globals";
 import { and, eq, sql } from "drizzle-orm";
 import type { FastifyInstance } from "fastify";
@@ -7,6 +6,7 @@ import { build } from "../../src/app.js";
 import { client } from "../../src/db/index.js";
 import * as schema from "../../src/db/schema.js";
 import { openIntegrationDatabase } from "../support/integrationDatabase.js";
+import { cleanupProductFixtures, type ProductFixtures, setupProductFixtures } from "../support/productFixtures.js";
 
 const scope = randomUUID();
 let app: FastifyInstance;
@@ -53,7 +53,11 @@ describe("public course visibility and learner access", () => {
 
   afterAll(async () => {
     await app.close();
-    try { if (fixtures) await cleanupProductFixtures(fixtures); } finally { await client.end(); }
+    try {
+      if (fixtures) await cleanupProductFixtures(fixtures);
+    } finally {
+      await client.end();
+    }
   });
 
   it("hides draft and archived courses from public detail", async () => {

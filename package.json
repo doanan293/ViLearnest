@@ -18,7 +18,7 @@
     "lint": "npm run lint --workspaces --if-present",
     "lint:fix": "npm run lint:fix --workspaces --if-present",
     "format": "npm run format --workspaces --if-present",
-    "check": "npm run check --workspaces --if-present",
+    "check": "npm run check --workspaces --if-present && npm run check:boundaries",
     "test:api": "node bruno/tooling/run.mjs all",
     "test:api:smoke": "node bruno/tooling/run.mjs smoke",
     "test:api:workflows": "node bruno/tooling/run-bruno-workflows.mjs",
@@ -43,7 +43,10 @@
     "typecheck:bruno:tests": "tsc --project bruno/tsconfig.tests.json --noEmit",
     "test:unit": "npm run test --workspaces --if-present && npm run test:bruno:tooling",
     "check:all": "npm run check && npm run check:bruno",
-    "sample-courses:prepare": "node backend/scripts/prepare-youtube-sample-courses.mjs"
+    "sample-courses:prepare": "node backend/scripts/prepare-youtube-sample-courses.mjs",
+    "test:e2e": "npm run test:e2e --workspace=@andv-lms/frontend --",
+    "test:e2e:install": "npm run test:e2e:install --workspace=@andv-lms/frontend",
+    "check:boundaries": "node backend/scripts/check-boundaries.mjs"
   },
   "devDependencies": {
     "@types/jest": "^30.0.0",
