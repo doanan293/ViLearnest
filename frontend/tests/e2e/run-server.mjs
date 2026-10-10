@@ -38,14 +38,13 @@ let stopping = false;
 for (const signal of ["SIGINT", "SIGTERM"])
 	process.on(signal, () => {
 		stopping = true;
-		if (active?.pid) process.kill(-active.pid, signal);
+		if (active?.pid) active.kill(signal);
 	});
 async function run(args, cwd, childEnv) {
 	const child = spawn(process.execPath, args, {
 		cwd,
 		env: childEnv,
 		stdio: "inherit",
-		detached: true,
 	});
 	active = child;
 	const code = await new Promise((resolveExit, reject) => {

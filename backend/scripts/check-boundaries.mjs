@@ -50,6 +50,12 @@ function imports(file, source) {
       ts.isStringLiteralLike(node.arguments[0])
     )
       values.push(node.arguments[0].text);
+    if (
+      ts.isImportTypeNode(node) &&
+      ts.isLiteralTypeNode(node.argument) &&
+      ts.isStringLiteralLike(node.argument.literal)
+    )
+      values.push(node.argument.literal.text);
     ts.forEachChild(node, visit);
   }
   visit(parsed);

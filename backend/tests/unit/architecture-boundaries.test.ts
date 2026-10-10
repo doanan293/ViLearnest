@@ -22,6 +22,14 @@ it("rejects cross-owner imports including aliases, type imports and dynamic impo
     await file("backend/tests/support/data.ts", "export const data = 1;");
     await file("bruno/tooling/value.ts", "export const value = 1;");
     await file("backend/tests/unit/wrong.ts", 'import type { value } from "../../../bruno/tooling/value.js";');
+    await file(
+      "backend/tests/unit/import-type.ts",
+      'export type Remote = import("../../../bruno/tooling/value.js").value;'
+    );
+    await file(
+      "backend/tests/unit/typeof-import.ts",
+      'export type Remote = typeof import("../../../bruno/tooling/value.js");'
+    );
     await file("backend/src/wrong.ts", 'export { data } from "../tests/support/data.js";');
     await file("frontend/src/wrong.ts", 'import { value } from "@be/value";');
     await file("backend/tests/support/wrong.ts", 'const data = import("../../../bruno/tooling/value.js");');
@@ -34,6 +42,8 @@ it("rejects cross-owner imports including aliases, type imports and dynamic impo
     expect(errors.map((error) => error.importer).sort()).toEqual([
       "backend/src/wrong.ts",
       "backend/tests/support/wrong.ts",
+      "backend/tests/unit/import-type.ts",
+      "backend/tests/unit/typeof-import.ts",
       "backend/tests/unit/wrong.ts",
       "frontend/src/dynamic.ts",
       "frontend/src/wrong.ts",
