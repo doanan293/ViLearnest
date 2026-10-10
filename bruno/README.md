@@ -1,3 +1,19 @@
+# Bruno API tests
+
+Bruno-specific TypeScript lives in `bruno/tooling`; its unit tests live in `bruno/tests`. Product integration tests and the shared isolated PostgreSQL harness live in `tests/integration` and `tests/helpers`. The backend contains no Bruno helper routes or configuration.
+
+Start the product backend normally, then start the separate loopback helper:
+
+```sh
+BRUNO_DESKTOP_HELPERS_ENABLED=true BRUNO_DESKTOP_HELPER_TOKEN=bruno-desktop-local-token npm run bruno:helper
+```
+
+Both processes must use the same isolated database. The helper reads the local backend environment file for database/provider credentials and refuses production activation. In Desktop, `baseUrl` points to the LMS (`http://localhost:5000`) and `helperUrl` points to the helper (`http://127.0.0.1:5001`). The helper token is sent only to helper requests.
+
+Tooling checks: `npm run test:bruno:tooling`, `npm run build:bruno`, `npm run check:bruno`. Integration checks: `TEST_DATABASE_URL=<isolated-test-db> npm run test:integration`.
+
+The legacy commands below will be replaced by the unified runner in the remaining implementation tasks.
+
 # ANDV LMS API Bruno Collection
 
 This collection contains local-first smoke, workflow, and API-contract checks for the Fastify backend.

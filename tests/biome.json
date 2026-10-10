@@ -1,0 +1,6 @@
+{
+  "extends": [
+    "../backend/biome.json"
+  ],
+  "root": false
+}

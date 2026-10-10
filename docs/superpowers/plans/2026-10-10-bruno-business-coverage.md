@@ -10,6 +10,10 @@
 
 **Spec:** `docs/superpowers/specs/2026-10-10-bruno-business-coverage-design.md` (approved by user).
 
+## Architecture correction approved by the user
+
+On 2026-10-10 the user required all Bruno-specific code to stay outside `backend/`. Bruno fixtures, provider probes, helper configuration/routes/server, coverage validation and tooling tests live under `bruno/tooling` and `bruno/tests`. The helper runs on loopback as a separate process using `helperUrl`; the product API never registers helper endpoints. Integration tests shared with product behavior live under `tests/integration`, with a generic database harness under `tests/helpers`. Backend retains business code, generic route observation and product unit tests. This correction supersedes earlier file locations and backend helper registration instructions in Tasks 1–12.
+
 ## Global Constraints
 
 - Desktop and CLI execute the same ordered `.bru` requests and assertions.
@@ -45,7 +49,7 @@ This is one coordinated suite redesign, not independent product subsystems. Exec
 | Helper HTTP API | Existing `bruno-desktop.routes.ts`, `brunoDesktop.ts`, `brunoAuthLifecycleRuntime.ts`, `brunoPaymentRuntime.ts`: scoped test-only operations |
 | Collection | `bruno/01-system` through `bruno/08-storage`, `bruno/collection.bru`, environment: actual requests, actor choice, state transitions |
 | Product regressions | Existing course service/repository, schemas/routes and frontend public course consumers: minimal fixes supported by tests |
-| Coverage | `bruno/coverage/inventory.json`, `backend/src/testing/brunoCoverage.ts`, `backend/src/scripts/check-bruno-coverage.ts`: inventory validation and report generation |
+| Coverage | `bruno/coverage/inventory.json`, `bruno/tooling/coverage.ts`, `bruno/tooling/check-coverage.ts`: inventory validation and report generation |
 | Execution | `scripts/run-bruno.mjs`, `scripts/bruno-runner.mjs`, root scripts: suite selection, redacted output, cleanup and exit status |
 | Documentation | `bruno/README.md`, `docs/testing/bruno-business-coverage.md`, `docs/testing/bruno-verification.md`: commands, coverage boundaries and recorded evidence |
 
@@ -173,7 +177,7 @@ Define `RunFixtures = { ref: RunRef; actors: Record<Actor, { id: string; email: 
 
 ## Task 10: Replace documentation-only coverage with executable inventory checks
 
-**Files:** Create `bruno/coverage/inventory.json`, `backend/src/testing/brunoCoverage.ts`, `backend/src/scripts/check-bruno-coverage.ts`, `backend/tests/bruno-coverage-inventory.test.ts`; replace `backend/tests/helpers/brunoRouteCoverage.ts` and `backend/tests/bruno-route-coverage.test.ts`; modify `backend/src/app.ts` only to expose registration observation; create generated `docs/testing/bruno-business-coverage.md`.
+**Files:** Create `bruno/coverage/inventory.json`, `bruno/tooling/coverage.ts`, `bruno/tooling/check-coverage.ts`, `bruno/tests/bruno-coverage-inventory.test.ts`; replace `backend/tests/helpers/brunoRouteCoverage.ts` and `backend/tests/bruno-route-coverage.test.ts`; modify `backend/src/app.ts` only to expose registration observation; create generated `docs/testing/bruno-business-coverage.md`.
 
 **Interfaces:** `RouteEntry = { method: string; path: string }`; `CoverageEntry = { route: RouteEntry; access: "public" | "session" | "admin" | "signature" | "helper"; scenarios: { id: string; layer: "bruno" | "backend"; files: string[]; purpose: string }[]; exclusion?: string }`.
 

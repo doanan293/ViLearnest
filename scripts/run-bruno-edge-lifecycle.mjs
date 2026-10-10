@@ -73,11 +73,11 @@ function runBru(requests, envVars = {}) {
   run("npx", ["bru", "run", ...requests, "--env", "local", "--bail", ...envArgs], { cwd: brunoDir });
 }
 
-run("npm", ["run", "db:seed-bruno-api", "--workspace=@andv-lms/backend"]);
+run("npm", ["run", "db:seed-bruno-api"]);
 runBru(edgeRequests);
 runBru(authLifecyclePreOtpRequests);
 
-const exportResult = run("npm", ["run", "bruno:export-auth-lifecycle-otp", "--workspace=@andv-lms/backend"], {
+const exportResult = run("npm", ["run", "bruno:export-auth-lifecycle-otp"], {
   capture: true,
 });
 const runtimeJson = exportResult.stdout.trim().split("\n").at(-1);

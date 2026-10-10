@@ -265,3 +265,7 @@ assertions. Environment-blocked checks remain explicitly unverified.
 After the user approves this written specification, use the writing-plans skill
 to produce a concrete implementation plan. The user then reviews that plan
 and selects its execution method before implementation starts.
+
+## Architecture correction — 2026-10-10
+
+The user requires Bruno tooling outside the backend. All fixture/helper/provider/coverage code and tooling tests live in `bruno/tooling` and `bruno/tests`. A separate loopback helper server uses `helperUrl`; the LMS backend has no Bruno routes, settings or imports. Product regression integration tests live in `tests/integration` and use a generic database harness in `tests/helpers`. This supersedes the earlier backend helper placement.

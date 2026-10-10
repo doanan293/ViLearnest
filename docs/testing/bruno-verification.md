@@ -75,3 +75,9 @@ reports its ID in `retained` and reports retryable cleanup failures separately
 in `remaining`. Regression integration tests verified ownership checks,
 amount conversion (`49` pending dollars to `4900` active cents), and concurrent
 webhook replay without duplicate activation.
+
+## Tooling separation requested by the user
+
+Bruno support code and unit tests were moved out of `backend/`. The helper now runs as a separate loopback server; the product no longer registers helper routes or reads helper configuration. Storage uses the normal `uploads/<timestamp>-<filename>` key convention; the external test helper validates the run UUID embedded in each filename.
+
+After relocation, backend and tooling builds passed, all 23 integration tests passed, and the auth and real-provider storage suites passed 22/22 and 25/25 requests against separate product/helper processes. The helper-boundary regression asserts that the product API returns 404 even with helper flags set.

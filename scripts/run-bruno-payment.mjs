@@ -44,11 +44,11 @@ function runBru(requests, envVars = {}) {
   run("npx", ["bru", "run", ...requests, "--env", "local", "--bail", ...envArgs], { cwd: brunoDir });
 }
 
-run("npm", ["run", "db:seed-bruno-api", "--workspace=@andv-lms/backend"]);
-run("npm", ["run", "bruno:check-payment-env", "--workspace=@andv-lms/backend"]);
+run("npm", ["run", "db:seed-bruno-api"]);
+run("npm", ["run", "bruno:check-payment-env"]);
 runBru(preWebhookRequests);
 
-const exportResult = run("npm", ["run", "bruno:export-payment-webhook", "--workspace=@andv-lms/backend"], {
+const exportResult = run("npm", ["run", "bruno:export-payment-webhook"], {
   capture: true,
 });
 const runtimeJson = exportResult.stdout.trim().split("\n").at(-1);

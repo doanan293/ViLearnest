@@ -73,6 +73,6 @@ function runBru(requests) {
   run("npx", ["bru", "run", ...requests, "--env", "local", "--bail"], { cwd: brunoDir });
 }
 
-run("npm", ["run", "db:seed-bruno-api", "--workspace=@andv-lms/backend"]);
-run("npm", ["run", "bruno:check-storage-env", "--workspace=@andv-lms/backend"]);
+run("npm", ["run", "db:seed-bruno-api"]);
+run("npm", ["run", "bruno:check-storage-env"]);
 runBru(requests);
