@@ -26,6 +26,7 @@ vars:pre-request {
 }
 
 script:pre-request {
+  bru.deleteAllVars();
   req.setHeader("x-bruno-helper-token", bru.getEnvVar("brunoDesktopHelperToken"));
   const provided = bru.getEnvVar("runId");
   const generated = "xxxxxxxx-xxxx-4xxx-yxxx-xxxxxxxxxxxx".replace(/[xy]/g, function(character) {

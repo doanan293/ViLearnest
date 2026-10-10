@@ -3,7 +3,7 @@ import { eq, inArray } from "drizzle-orm";
 import * as schema from "../../../backend/src/db/schema.js";
 import { openIntegrationDatabase } from "../../../tests/helpers/integrationDatabase.js";
 import { cleanupRun, readRun, recordResource, setupRun } from "../../tooling/fixtures/fixtures.js";
-import { readRunManifest } from "../../tooling/fixtures/runStore.js";
+import { readRunManifest, writeRunManifest } from "../../tooling/fixtures/runStore.js";
 import type { RunRef } from "../../tooling/fixtures/types.js";
 
 const runA: RunRef = { runId: "323e4567-e89b-42d3-a456-426614174000", suite: "profile" };
@@ -21,7 +21,12 @@ describe("run-scoped Bruno fixtures", () => {
       await cleanupRun(runA).catch(() => undefined);
       await cleanupRun(runB).catch(() => undefined);
       await cleanupRun(runStorage).catch(() => undefined);
-      await cleanupRun(runPaymentCleanup, undefined, async () => "retained").catch(() => undefined);
+      await cleanupRun(
+        runPaymentCleanup,
+        undefined,
+        async () => "retained",
+        async () => []
+      ).catch(() => undefined);
       await integration.db.delete(schema.course).where(eq(schema.course.id, unrelatedCourseId));
       await integration.db.delete(schema.user).where(eq(schema.user.id, unrelatedUserId));
     } finally {
@@ -167,7 +172,7 @@ describe("run-scoped Bruno fixtures", () => {
     await recordResource(runPaymentCleanup, { kind: "stripe-session", id: "cs_test_retained_history" });
     const removePaymentResource = async () => "retained" as const;
 
-    await expect(cleanupRun(runPaymentCleanup, undefined, removePaymentResource)).resolves.toEqual({
+    await expect(cleanupRun(runPaymentCleanup, undefined, removePaymentResource, async () => [])).resolves.toEqual({
       remaining: [],
       retained: ["cs_test_retained_history"],
     });
@@ -176,9 +181,101 @@ describe("run-scoped Bruno fixtures", () => {
       resources: [],
       retained: [{ kind: "stripe-session", id: "cs_test_retained_history" }],
     });
-    await expect(cleanupRun(runPaymentCleanup, undefined, removePaymentResource)).resolves.toEqual({
+    await expect(cleanupRun(runPaymentCleanup, undefined, removePaymentResource, async () => [])).resolves.toEqual({
       remaining: [],
       retained: ["cs_test_retained_history"],
     });
   });
+});
+
+it("setup retry preserves tracked resources and business rows", async () => {
+  const ref: RunRef = { runId: "823e4567-e89b-42d3-a456-426614174000", suite: "storage" };
+  await setupRun(ref);
+  const key = `uploads/123-${ref.runId}-retry.txt`;
+  await recordResource(ref, { kind: "storage", key });
+  await setupRun(ref);
+  expect((await readRunManifest(ref))?.resources).toContainEqual({ kind: "storage", key });
+  await cleanupRun(ref, async () => undefined);
+});
+
+it("recovers a registered auth user even before the separate registration helper runs", async () => {
+  const ref: RunRef = { runId: "923e4567-e89b-42d3-a456-426614174000", suite: "auth" };
+  const fixtures = await setupRun(ref);
+  const integration = await openIntegrationDatabase();
+  const userId = "bruno-interrupted-auth-random-id";
+  try {
+    await integration.db.insert(schema.user).values({
+      id: userId,
+      name: "Interrupted Signup",
+      email: fixtures.actors.learnerA.email,
+      emailVerified: false,
+      role: "user",
+    });
+    await cleanupRun(ref);
+    expect(await integration.db.query.user.findFirst({ where: eq(schema.user.id, userId) })).toBeUndefined();
+  } finally {
+    await integration.db.delete(schema.user).where(eq(schema.user.id, userId));
+    await integration.close();
+  }
+});
+
+it("discovers untracked payment resources before deleting the owned user", async () => {
+  const ref: RunRef = { runId: "a23e4567-e89b-42d3-a456-426614174000", suite: "payment" };
+  const fixtures = await setupRun(ref);
+  const integration = await openIntegrationDatabase();
+  try {
+    const discovery = async () => {
+      expect(
+        await integration.db.query.user.findFirst({ where: eq(schema.user.id, fixtures.actors.learnerA.id) })
+      ).toBeDefined();
+      return [{ kind: "stripe-session" as const, id: "cs_test_interrupted_checkout" }];
+    };
+    expect(await cleanupRun(ref, undefined, async () => "retained", discovery)).toEqual({
+      remaining: [],
+      retained: ["cs_test_interrupted_checkout"],
+    });
+  } finally {
+    await integration.close();
+  }
+});
+
+it("keeps a recoverable preparing manifest when finalization fails after DB commit", async () => {
+  const ref: RunRef = { runId: "b23e4567-e89b-42d3-a456-426614174000", suite: "profile" };
+  await expect(
+    setupRun(ref, async (value, manifest) => {
+      if (manifest.status === "active") throw new Error("simulated finalization outage");
+      await writeRunManifest(value, manifest);
+    })
+  ).rejects.toThrow("finalization outage");
+  expect((await readRunManifest(ref))?.status).toBe("preparing");
+  await cleanupRun(ref);
+  const integration = await openIntegrationDatabase();
+  try {
+    expect(
+      await integration.db.query.user.findFirst({
+        where: eq(schema.user.id, `bruno-profile-${ref.runId.replaceAll("-", "")}-learner-a`),
+      })
+    ).toBeUndefined();
+  } finally {
+    await integration.close();
+  }
+});
+
+it("does not insert DB fixtures when initial ownership persistence fails", async () => {
+  const ref: RunRef = { runId: "c23e4567-e89b-42d3-a456-426614174000", suite: "profile" };
+  await expect(
+    setupRun(ref, async () => {
+      throw new Error("initial manifest outage");
+    })
+  ).rejects.toThrow("initial manifest outage");
+  const integration = await openIntegrationDatabase();
+  try {
+    expect(
+      await integration.db.query.user.findFirst({
+        where: eq(schema.user.id, `bruno-profile-${ref.runId.replaceAll("-", "")}-learner-a`),
+      })
+    ).toBeUndefined();
+  } finally {
+    await integration.close();
+  }
 });

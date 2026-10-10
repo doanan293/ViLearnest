@@ -1,42 +1,26 @@
 import type { FastifyPluginAsync } from "fastify";
-import type { BrunoAuthLifecycleOtpType } from "./brunoAuthLifecycle.js";
-import { exportBrunoAuthLifecycleOtp, readRunOtp } from "./brunoAuthLifecycleRuntime.js";
+import { readRunOtp } from "./brunoAuthLifecycleRuntime.js";
 import { assertBrunoPaymentEnv } from "./brunoPaymentEnv.js";
-import {
-  buildRunPaymentEvent,
-  exportBrunoPaymentWebhookRuntime,
-  trackRunPaymentSession,
-} from "./brunoPaymentRuntime.js";
+import { buildRunPaymentEvent, trackRunPaymentSession } from "./brunoPaymentRuntime.js";
 import { assertBrunoStorageEnv } from "./brunoStorageEnv.js";
 import { cleanupRun, recordRegisteredActor, setupRun } from "./fixtures/fixtures.js";
 import { validateRunRef } from "./fixtures/runStore.js";
 import { inspectOwnedObject, trackOwnedStorage } from "./fixtures/storageProbe.js";
 import type { Actor, RunRef } from "./fixtures/types.js";
 import { getBrunoDesktopHelpersConfig } from "./helperConfig.js";
-import { resetAndSeedBrunoApi } from "./seed-bruno-api.js";
 
 type BrunoDesktopRouteDependencies = {
   token: string;
-  resetAndSeedBrunoApi: typeof resetAndSeedBrunoApi;
   setupRun: typeof setupRun;
   cleanupRun: typeof cleanupRun;
   assertBrunoStorageEnv: typeof assertBrunoStorageEnv;
   assertBrunoPaymentEnv: typeof assertBrunoPaymentEnv;
-  exportBrunoPaymentWebhookRuntime: typeof exportBrunoPaymentWebhookRuntime;
-  exportBrunoAuthLifecycleOtp: (type?: BrunoAuthLifecycleOtpType) => Promise<{
-    lifecycleEmail: string;
-    lifecycleOtp: string;
-  }>;
   readRunOtp: typeof readRunOtp;
   recordRegisteredActor: typeof recordRegisteredActor;
   trackOwnedStorage: typeof trackOwnedStorage;
   inspectOwnedObject: typeof inspectOwnedObject;
   trackRunPaymentSession: typeof trackRunPaymentSession;
   buildRunPaymentEvent: typeof buildRunPaymentEvent;
-};
-
-type AuthLifecycleOtpBody = {
-  type?: BrunoAuthLifecycleOtpType;
 };
 
 const runRefBodySchema = {
@@ -51,17 +35,6 @@ const runRefBodySchema = {
     suite: {
       type: "string",
       enum: ["auth", "profile", "public-courses", "admin-courses", "learning-access", "payment", "storage"],
-    },
-  },
-} as const;
-
-const authLifecycleOtpBodySchema = {
-  type: "object",
-  additionalProperties: false,
-  properties: {
-    type: {
-      type: "string",
-      enum: ["email-verification", "sign-in", "forget-password", "change-email"],
     },
   },
 } as const;
@@ -150,14 +123,6 @@ export function createBrunoDesktopRoutes(dependencies: BrunoDesktopRouteDependen
       }
     });
 
-    fastify.post("/seed", async () => {
-      const result = await dependencies.resetAndSeedBrunoApi();
-      return {
-        ok: true,
-        ...result,
-      };
-    });
-
     fastify.post<{ Body: RunRef }>("/runs/setup", { schema: { body: runRefBodySchema } }, async (request) =>
       dependencies.setupRun(validateRunRef(request.body))
     );
@@ -166,7 +131,7 @@ export function createBrunoDesktopRoutes(dependencies: BrunoDesktopRouteDependen
       dependencies.cleanupRun(validateRunRef(request.body))
     );
 
-    fastify.post<{ Body: RunRef & { actor: Actor; type: "email-verification" | "forget-password" } }>(
+    fastify.post<{ Body: RunRef & { actor: Actor; type: "email-verification" | "forget-password" | "sign-in" } }>(
       "/runs/otp",
       { schema: { body: runOtpBodySchema } },
       async (request) => {
@@ -230,31 +195,16 @@ export function createBrunoDesktopRoutes(dependencies: BrunoDesktopRouteDependen
       dependencies.assertBrunoPaymentEnv();
       return { ok: true };
     });
-
-    fastify.post("/payment-webhook-runtime", async () => dependencies.exportBrunoPaymentWebhookRuntime());
-
-    fastify.post<{ Body: AuthLifecycleOtpBody }>(
-      "/auth-lifecycle-otp",
-      {
-        schema: {
-          body: authLifecycleOtpBodySchema,
-        },
-      },
-      async (request) => dependencies.exportBrunoAuthLifecycleOtp(request.body?.type)
-    );
   };
 }
 
 export function defaultHelperRoutes() {
   return createBrunoDesktopRoutes({
     token: getBrunoDesktopHelpersConfig().token,
-    resetAndSeedBrunoApi,
     setupRun,
     cleanupRun,
     assertBrunoStorageEnv,
     assertBrunoPaymentEnv,
-    exportBrunoPaymentWebhookRuntime,
-    exportBrunoAuthLifecycleOtp,
     readRunOtp,
     recordRegisteredActor,
     trackOwnedStorage,

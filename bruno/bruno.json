@@ -6,6 +6,9 @@
     "node_modules",
     ".git",
     ".bruno-runs",
-    "reports"
+    "reports",
+    "tooling",
+    "tests",
+    "coverage"
   ]
 }

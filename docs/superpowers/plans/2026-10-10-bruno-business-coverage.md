@@ -198,16 +198,24 @@ Define `RunFixtures = { ref: RunRef; actors: Record<Actor, { id: string; email: 
 
 ## Task 11: Unify CLI selection, failure recovery and collection migration
 
-**Files:** Create `scripts/bruno-runner.mjs`, `scripts/run-bruno.mjs`, `backend/tests/bruno-runner.test.ts`; modify root `package.json`, `bruno/README.md`, `.gitignore`; replace old `scripts/run-bruno-{workflows,payment,edge-lifecycle}.mjs` and superseded numbered Bruno folders after parity; replace old workflow-file/package-script string tests with behavior checks.
+**Files:** Create `bruno/tooling/runner.mjs`, `bruno/tooling/run.mjs`, `bruno/tests/bruno-runner.test.ts`; modify root `package.json`, `bruno/README.md`, `.gitignore`; replace old `scripts/run-bruno-{workflows,payment,edge-lifecycle}.mjs` and superseded numbered Bruno folders after parity; replace old workflow-file/package-script string tests with behavior checks.
 
 **Interfaces:** `runSuites({ suites, baseUrl, env, reportDir }, dependencies): Promise<{ exitCode: number; results: SuiteResult[] }>` launches one Bruno process per selected folder with a fresh RunRef and invokes scoped cleanup in `finally`. `SuiteResult = { suite: string; outcome: "passed" | "failed" | "not-run"; cleanupRemaining: string[] }`. An injectable process/HTTP port allows behavior testing without a live provider.
 
-- [ ] Write runner tests: core selects 01–06 and never preflights S3/Stripe; each stateful folder gets one fresh run ID; a failed Bruno process still triggers cleanup; cleanup failure preserves the primary nonzero exit; SIGINT initiates bounded cleanup; helper outage yields recovery instructions; reports redact session cookies, tokens, OTPs and signed URLs.
-- [ ] Run tests red, implement folder selection without internal request lists, configure only the selected environment, and use the locally installed CLI. Do not put helper secrets or payment signatures in process arguments. Read JSON output through the pinned CLI's actual supported report option.
-- [ ] Map `test:api`/`test:api:all` to all eight folders, `test:api:core` to 01–06, and add `test:api:auth`, `:profile`, `:public-courses`, `:admin-courses`, `:learning-access`, `:payment`, `:storage`. Smoke selects read-only system/public checks and an anonymous protected check from existing files. Old workflows/edge commands print a migration notice and invoke the relevant new core grouping for one transition period.
-- [ ] After individual replacement folders pass, remove old duplicate requests/helpers/runners and obsolete filename/source-substring tests. Remove global seed from `test:api`; no obsolete command may still trigger global deletion.
-- [ ] Add `test:api:cleanup -- --run-id <uuid> --suite <suite>` using owned helper recovery. Document full Desktop prerequisites, per-folder runs, local cookie handling and cleanup after forced interruption.
-- [ ] Run `npm run test --workspace=@andv-lms/backend -- --runInBand bruno-runner bruno-coverage` and `npm run test:api:core`; commit with `refactor: unify Bruno Desktop and CLI execution`.
+- [x] Write runner tests: core selects 01–06 and never preflights S3/Stripe; each stateful folder gets one fresh run ID; a failed Bruno process still triggers cleanup; cleanup failure preserves the primary nonzero exit; SIGINT initiates bounded cleanup; helper outage yields recovery instructions; reports redact session cookies, tokens, OTPs and signed URLs.
+- [x] Run tests red, implement folder selection without internal request lists, configure only the selected environment, and use the locally installed CLI. Do not put helper secrets or payment signatures in process arguments. Read JSON output through the pinned CLI's actual supported report option.
+- [x] Map `test:api`/`test:api:all` to all eight folders, `test:api:core` to 01–06, and add `test:api:auth`, `:profile`, `:public-courses`, `:admin-courses`, `:learning-access`, `:payment`, `:storage`. Smoke selects read-only system/public checks and an anonymous protected check from existing files. Old workflows/edge commands print a migration notice and invoke the relevant new core grouping for one transition period.
+- [x] After individual replacement folders pass, remove old duplicate requests/helpers/runners and obsolete filename/source-substring tests. Remove global seed from `test:api`; no obsolete command may still trigger global deletion.
+- [x] Add `test:api:cleanup -- --run-id <uuid> --suite <suite>` using owned helper recovery. Document full Desktop prerequisites, per-folder runs, local cookie handling and cleanup after forced interruption.
+- [x] Run `npm run test:bruno:tooling -- --runInBand bruno-runner bruno-coverage` and `npm run test:api:core`; commit with `refactor: unify Bruno Desktop and CLI execution`.
+
+### Task 11 rulings
+
+- Removed 140 superseded requests and unscoped seed/runtime helper endpoints after replacement suites passed. All Bruno code and tests remain outside backend.
+- Core rerun passed all 160 requests after deleting legacy environment dependencies; profile and learning B logins now use run-owned returned passwords.
+- Pinned CLI reports request status independently of assertion results, so report classification checks all test/assertion phases. Reports whitelist non-secret fields and primary exit codes survive cleanup or report-write failures.
+- Independent review found recovery gaps around signup/checkout tracking and setup persistence/retry. Regression tests now cover reserved-email recovery, preparing manifests, tracked-resource preservation and provider discovery before database deletion. Added 25 missing anonymous scenarios; coverage enforces LMS 401 and admin learner 403 separately.
+- Native Desktop execution remains a separate manual verification gate; CLI success does not prove Desktop parity.
 
 ## Task 12: Verify the full contract and publish evidence
 

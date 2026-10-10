@@ -6,10 +6,6 @@ import { createBrunoDesktopRoutes } from "../tooling/helperRoutes.js";
 function createDependencies() {
   return {
     token: "local-helper-token",
-    resetAndSeedBrunoApi: jest.fn(async () => ({
-      seededCourseId: "bruno-seeded-course",
-      userEmail: "bruno.user@example.com",
-    })),
     setupRun: jest.fn(async (ref: RunRef) => ({
       ref,
       actors: {},
@@ -18,14 +14,6 @@ function createDependencies() {
     cleanupRun: jest.fn(async () => ({ remaining: [] as string[], retained: [] as string[] })),
     assertBrunoStorageEnv: jest.fn(() => undefined),
     assertBrunoPaymentEnv: jest.fn(() => undefined),
-    exportBrunoPaymentWebhookRuntime: jest.fn(async () => ({
-      paymentWebhookPayload: "{}",
-      paymentWebhookSignature: "t=1,v1=test",
-    })),
-    exportBrunoAuthLifecycleOtp: jest.fn(async () => ({
-      lifecycleEmail: "bruno.lifecycle@example.com",
-      lifecycleOtp: "123456",
-    })),
     readRunOtp: jest.fn(async () => ({ email: "learner@example.com", otp: "123456" })),
     recordRegisteredActor: jest.fn(async (_ref: RunRef, _actor: "learnerA", userId: string) => ({
       id: userId,
@@ -62,7 +50,8 @@ describe("bruno desktop helper routes", () => {
 
     const response = await app.inject({
       method: "POST",
-      url: "/seed",
+      url: "/runs/cleanup",
+      payload: { runId: "123e4567-e89b-42d3-a456-426614174000", suite: "profile" },
     });
 
     expect(response.statusCode).toBe(403);
@@ -70,32 +59,8 @@ describe("bruno desktop helper routes", () => {
       status: "error",
       message: "Bruno Desktop helper token is invalid",
     });
-    expect(dependencies.resetAndSeedBrunoApi).not.toHaveBeenCalled();
     expect(dependencies.setupRun).not.toHaveBeenCalled();
     expect(dependencies.cleanupRun).not.toHaveBeenCalled();
-
-    await app.close();
-  });
-
-  it("runs the seed helper with the local token", async () => {
-    const dependencies = createDependencies();
-    const app = await buildHelperApp(dependencies);
-
-    const response = await app.inject({
-      method: "POST",
-      url: "/seed",
-      headers: {
-        "x-bruno-helper-token": "local-helper-token",
-      },
-    });
-
-    expect(response.statusCode).toBe(200);
-    expect(response.json()).toEqual({
-      ok: true,
-      seededCourseId: "bruno-seeded-course",
-      userEmail: "bruno.user@example.com",
-    });
-    expect(dependencies.resetAndSeedBrunoApi).toHaveBeenCalledTimes(1);
 
     await app.close();
   });
@@ -120,7 +85,6 @@ describe("bruno desktop helper routes", () => {
       runId: "123e4567-e89b-42d3-a456-426614174000",
       suite: "profile",
     });
-    expect(dependencies.resetAndSeedBrunoApi).not.toHaveBeenCalled();
 
     await app.close();
   });
@@ -265,50 +229,17 @@ describe("bruno desktop helper routes", () => {
     await app.close();
   });
 
-  it("exports payment webhook runtime variables with the local token", async () => {
-    const dependencies = createDependencies();
-    const app = await buildHelperApp(dependencies);
-
-    const response = await app.inject({
-      method: "POST",
-      url: "/payment-webhook-runtime",
-      headers: {
-        "x-bruno-helper-token": "local-helper-token",
-      },
-    });
-
-    expect(response.statusCode).toBe(200);
-    expect(response.json()).toEqual({
-      paymentWebhookPayload: "{}",
-      paymentWebhookSignature: "t=1,v1=test",
-    });
-    expect(dependencies.exportBrunoPaymentWebhookRuntime).toHaveBeenCalledTimes(1);
-
-    await app.close();
-  });
-
-  it("exports lifecycle OTP runtime variables for the requested type", async () => {
-    const dependencies = createDependencies();
-    const app = await buildHelperApp(dependencies);
-
-    const response = await app.inject({
-      method: "POST",
-      url: "/auth-lifecycle-otp",
-      headers: {
-        "x-bruno-helper-token": "local-helper-token",
-      },
-      payload: {
-        type: "email-verification",
-      },
-    });
-
-    expect(response.statusCode).toBe(200);
-    expect(response.json()).toEqual({
-      lifecycleEmail: "bruno.lifecycle@example.com",
-      lifecycleOtp: "123456",
-    });
-    expect(dependencies.exportBrunoAuthLifecycleOtp).toHaveBeenCalledWith("email-verification");
-
+  it("retires unscoped seed and runtime endpoints", async () => {
+    const app = await buildHelperApp(createDependencies());
+    for (const url of ["/seed", "/payment-webhook-runtime", "/auth-lifecycle-otp"]) {
+      const response = await app.inject({
+        method: "POST",
+        url,
+        headers: { "x-bruno-helper-token": "local-helper-token" },
+        payload: {},
+      });
+      expect(response.statusCode).toBe(404);
+    }
     await app.close();
   });
 });

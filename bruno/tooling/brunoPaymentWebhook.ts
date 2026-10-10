@@ -1,11 +1,10 @@
 import { createHmac } from "node:crypto";
-import { BRUNO_SEED_IDS } from "./brunoSeedData.js";
 
 type WebhookInput = {
   stripeCustomerId: string;
   enrollmentId: string;
-  userId?: string;
-  courseId?: string;
+  userId: string;
+  courseId: string;
   amountTotal?: number;
   paymentStatus?: "paid" | "unpaid";
   metadata?: { userId?: string; courseId?: string; enrollmentId?: string };
@@ -39,7 +38,7 @@ export function buildBrunoCheckoutCompletedPayload(input: WebhookInput) {
         customer: input.stripeCustomerId,
         metadata: input.metadata ?? {
           userId: input.userId,
-          courseId: input.courseId ?? BRUNO_SEED_IDS.paymentCourse,
+          courseId: input.courseId,
           enrollmentId: input.enrollmentId,
         },
       },

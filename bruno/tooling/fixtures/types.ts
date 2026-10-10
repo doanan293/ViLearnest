@@ -27,7 +27,7 @@ export type RunFixtures = {
 
 export type RunManifest = {
   version: 1;
-  status: "active" | "cleaning" | "cleaned";
+  status: "preparing" | "active" | "cleaning" | "cleaned";
   ref: RunRef;
   actors: Record<Actor, PublicActorFixture>;
   ids: Record<string, string>;

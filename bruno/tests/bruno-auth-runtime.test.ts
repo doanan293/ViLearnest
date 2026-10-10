@@ -6,16 +6,10 @@ import { createBrunoDesktopRoutes } from "../tooling/helperRoutes.js";
 function createDependencies() {
   return {
     token: "local-helper-token",
-    resetAndSeedBrunoApi: jest.fn(async () => ({})),
     setupRun: jest.fn(async (ref: RunRef) => ({ ref, actors: {}, ids: {} })),
     cleanupRun: jest.fn(async () => ({ remaining: [] as string[], retained: [] as string[] })),
     assertBrunoStorageEnv: jest.fn(() => undefined),
     assertBrunoPaymentEnv: jest.fn(() => undefined),
-    exportBrunoPaymentWebhookRuntime: jest.fn(async () => ({})),
-    exportBrunoAuthLifecycleOtp: jest.fn(async () => ({
-      lifecycleEmail: "lifecycle@example.com",
-      lifecycleOtp: "000000",
-    })),
     readRunOtp: jest.fn(async () => ({ email: "learner@example.com", otp: "123456" })),
     recordRegisteredActor: jest.fn(async (_ref: RunRef, _actor: Actor, userId: string) => ({ userId })),
   };

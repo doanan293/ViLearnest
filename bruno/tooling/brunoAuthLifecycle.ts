@@ -1,16 +1,6 @@
-import { BRUNO_AUTH_LIFECYCLE_EMAIL } from "./brunoSeedData.js";
-
-export { BRUNO_AUTH_LIFECYCLE_EMAIL };
-
-export const BRUNO_AUTH_LIFECYCLE_INITIAL_PASSWORD = "BrunoPass123!";
-export const BRUNO_AUTH_LIFECYCLE_RESET_PASSWORD = "BrunoResetPass123!";
-
 export type BrunoAuthLifecycleOtpType = "email-verification" | "sign-in" | "forget-password" | "change-email";
 
-export function getBrunoAuthLifecycleOtpIdentifier(
-  type: BrunoAuthLifecycleOtpType,
-  email = BRUNO_AUTH_LIFECYCLE_EMAIL
-) {
+export function getBrunoAuthLifecycleOtpIdentifier(type: BrunoAuthLifecycleOtpType, email: string) {
   return `${type}-otp-${email.toLowerCase()}`;
 }
 

@@ -11,6 +11,7 @@ describe("bruno payment webhook helpers", () => {
   it("builds a compact checkout.session.completed payload", () => {
     const payload = buildBrunoCheckoutCompletedPayload({
       stripeCustomerId: "cus_bruno",
+      userId: "owned-user",
       enrollmentId: "enrollment-123",
       courseId: "course-123",
       amountTotal: 4900,
@@ -47,6 +48,7 @@ describe("bruno payment webhook helpers", () => {
     const runtime = buildBrunoPaymentWebhookRuntime(
       {
         stripeCustomerId: "cus_bruno",
+        userId: "owned-user",
         enrollmentId: "enrollment-123",
         courseId: "course-123",
         amountTotal: 4900,

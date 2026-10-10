@@ -13,7 +13,7 @@ export type CoverageEntry = {
   scenarios: Scenario[];
   exclusion?: string;
 };
-export type ParsedBrunoRequest = RouteEntry & { file: string; url: string; expectedStatuses: number[] };
+export type ParsedBrunoRequest = RouteEntry & { file: string; url: string; expectedStatuses: number[]; actor?: string };
 export type ScenarioEvidence = Record<string, "passed" | "failed" | "not-run">;
 
 export async function collectRegisteredRoutes(): Promise<RouteEntry[]> {
@@ -39,7 +39,15 @@ export async function parseBrunoRequests(root: string): Promise<ParsedBrunoReque
     (file) => file.endsWith(".bru") && !/(?:^|\/)(?:folder|collection)\.bru$/.test(file)
   )) {
     const content = await readFile(absolutePath, "utf8");
-    let parsed: { type?: string; request?: { method?: string; url?: string; tests?: string } };
+    let parsed: {
+      type?: string;
+      request?: {
+        method?: string;
+        url?: string;
+        tests?: string;
+        vars?: { req?: { name: string; value: string; enabled?: boolean }[] };
+      };
+    };
     try {
       parsed = parseRequest(content, { format: "bru" });
     } catch (error) {
@@ -54,6 +62,8 @@ export async function parseBrunoRequests(root: string): Promise<ParsedBrunoReque
       path: requestPath(parsed.request.url),
       url: parsed.request.url,
       expectedStatuses: statusMatches.map((match) => Number(match[1])),
+      actor: parsed.request.vars?.req?.find((variable) => variable.name === "actor" && variable.enabled !== false)
+        ?.value,
     });
   }
   return requests.sort((left, right) => left.file.localeCompare(right.file));
@@ -101,6 +111,23 @@ export function validateCoverage(
         }
       }
     }
+
+    const declaredFiles = entry.scenarios
+      .filter((scenario) => scenario.layer === "bruno")
+      .flatMap((scenario) => scenario.files);
+    const declaredRequests = requests.filter((request) => declaredFiles.includes(request.file));
+    // Better Auth delegated endpoints intentionally use 200/null or an error envelope for anonymous sessions.
+    if (["session", "admin"].includes(entry.access) && route.path.startsWith("/api/v1/")) {
+      if (!declaredRequests.some((request) => request.actor === "anonymous" && request.expectedStatuses.includes(401)))
+        errors.push(`protected route ${key} has no anonymous 401 scenario`);
+    }
+    if (
+      entry.access === "admin" &&
+      !declaredRequests.some(
+        (request) => ["learnerA", "learnerB"].includes(request.actor || "") && request.expectedStatuses.includes(403)
+      )
+    )
+      errors.push(`admin route ${key} has no authenticated learner 403 scenario`);
 
     if (entry.access === "public") {
       const brunoFiles = entry.scenarios

@@ -133,3 +133,21 @@ describe("executable Bruno coverage inventory", () => {
     );
   });
 });
+
+it("requires anonymous 401 and authenticated learner 403 checks separately for admin routes", () => {
+  const route = { method: "GET", path: "/api/v1/admin/courses" };
+  const inventory: CoverageEntry[] = [
+    {
+      route,
+      access: "admin",
+      scenarios: [{ id: "denied", layer: "bruno", files: ["denied.bru"], purpose: "learner denied" }],
+    },
+  ];
+  const request = { ...route, file: "denied.bru", url: route.path, expectedStatuses: [403], actor: "learnerA" };
+  expect(validateCoverage([route], [request], inventory)).toContain(
+    "protected route GET /api/v1/admin/courses has no anonymous 401 scenario"
+  );
+  expect(validateCoverage([route], [{ ...request, expectedStatuses: [401], actor: "anonymous" }], inventory)).toContain(
+    "admin route GET /api/v1/admin/courses has no authenticated learner 403 scenario"
+  );
+});

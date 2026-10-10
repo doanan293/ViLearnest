@@ -2,5 +2,12 @@
   "extends": [
     "../backend/biome.json"
   ],
-  "root": false
+  "root": false,
+  "files": {
+    "includes": [
+      "**/*.ts",
+      "**/*.mjs",
+      "!reports"
+    ]
+  }
 }

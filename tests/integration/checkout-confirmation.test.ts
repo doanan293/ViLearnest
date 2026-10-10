@@ -11,6 +11,7 @@ import {
   buildStripeWebhookSignature,
 } from "../../bruno/tooling/brunoPaymentWebhook.js";
 import { cleanupRun, setupRun } from "../../bruno/tooling/fixtures/fixtures.js";
+import { readRunManifest } from "../../bruno/tooling/fixtures/runStore.js";
 import type { RunFixtures, RunRef } from "../../bruno/tooling/fixtures/types.js";
 
 const ref: RunRef = { runId: "d23e4567-e89b-42d3-a456-426614174000", suite: "payment" };
@@ -71,6 +72,13 @@ async function postWebhook(
 
 describe("checkout confirmation and signed payment webhooks", () => {
   beforeAll(async () => {
+    if (await readRunManifest(ref))
+      await cleanupRun(
+        ref,
+        undefined,
+        async () => "deleted",
+        async () => []
+      );
     fixtures = await setupRun(ref);
     app = await build();
     await app.ready();
@@ -100,7 +108,12 @@ describe("checkout confirmation and signed payment webhooks", () => {
   afterAll(async () => {
     if (app) await app.close();
     await client.end();
-    await cleanupRun(ref);
+    await cleanupRun(
+      ref,
+      undefined,
+      async () => "deleted",
+      async () => []
+    );
   });
 
   it("creates a real pending checkout, rejects invalid confirmation, and activates once via signed webhook replay", async () => {

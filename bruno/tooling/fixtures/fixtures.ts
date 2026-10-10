@@ -2,7 +2,7 @@ import { hashPassword } from "better-auth/crypto";
 import { and, eq, inArray, like } from "drizzle-orm";
 import * as schema from "../../../backend/src/db/schema.js";
 import { openIntegrationDatabase } from "../../../tests/helpers/integrationDatabase.js";
-import { getBrunoPassword, tipTapDocument } from "../brunoSeedData.js";
+import { getBrunoPassword, tipTapDocument } from "./content.js";
 import { readRunManifest, updateRunManifest, withRunLock, writeRunManifest } from "./runStore.js";
 import { assertOwnedStorageKey, deleteOwnedObject } from "./storageProbe.js";
 import type { Actor, ActorFixture, OwnedResource, RunFixtures, RunManifest, RunRef } from "./types.js";
@@ -245,8 +245,11 @@ function hydrateFixtures(manifest: RunManifest): RunFixtures {
   };
 }
 
-export async function setupRun(ref: RunRef): Promise<RunFixtures> {
+export async function setupRun(ref: RunRef, persistManifest = writeRunManifest): Promise<RunFixtures> {
   return withRunLock(ref, async () => {
+    const previous = await readRunManifest(ref);
+    if (previous?.status === "active") return hydrateFixtures(previous);
+    if (previous?.status === "cleaning") throw new Error("cleanup must finish before setup retry");
     const password = getBrunoPassword();
     const passwordHash = await hashPassword(password);
     const ids = makeIds(ref);
@@ -258,6 +261,7 @@ export async function setupRun(ref: RunRef): Promise<RunFixtures> {
     const courseIds = rows.courses.map((course) => course.id);
     const userIds = [...new Set([...rows.users.map((user) => user.id), ids.learnerA])];
 
+    await persistManifest(ref, { ...makeManifest(fixtures), status: "preparing" });
     await withDatabase((database) =>
       database.transaction(async (tx) => {
         await tx.delete(schema.course).where(inArray(schema.course.id, courseIds));
@@ -276,7 +280,7 @@ export async function setupRun(ref: RunRef): Promise<RunFixtures> {
       })
     );
 
-    await writeRunManifest(ref, makeManifest(fixtures));
+    await persistManifest(ref, makeManifest(fixtures));
     return fixtures;
   });
 }
@@ -340,10 +344,17 @@ export async function cleanupRun(
   ) => Promise<"deleted" | "retained"> = async (paymentRef, resource) => {
     const runtime = await import("../brunoPaymentRuntime.js");
     return runtime.cleanupRunPaymentResource(paymentRef, resource);
+  },
+  discoverPaymentResources: (ref: RunRef, manifest: RunManifest) => Promise<OwnedResource[]> = async (
+    paymentRef,
+    manifest
+  ) => {
+    const runtime = await import("../brunoPaymentRuntime.js");
+    return runtime.discoverRunPaymentResources(paymentRef, manifest);
   }
 ): Promise<{ remaining: string[]; retained: string[] }> {
   return withRunLock(ref, async () => {
-    const manifest = await readRunManifest(ref);
+    let manifest = await readRunManifest(ref);
     if (!manifest) throw new Error("run manifest was not found");
     if (manifest.status === "cleaned") {
       return {
@@ -354,6 +365,26 @@ export async function cleanupRun(
       };
     }
 
+    if (ref.suite === "auth") {
+      const expected = makeActor(ref, "learnerA", makeIds(ref).learnerA, "");
+      if (manifest.actors.learnerA.email !== expected.email) throw new Error("reserved auth email is not run-owned");
+      const user = await withDatabase((database) =>
+        database.query.user.findFirst({ where: eq(schema.user.email, expected.email) })
+      );
+      if (user)
+        manifest = { ...manifest, actors: { ...manifest.actors, learnerA: { id: user.id, email: user.email } } };
+    }
+    if (ref.suite === "payment" && manifest.status !== "cleaning") {
+      const discovered = await discoverPaymentResources(ref, manifest);
+      const resources = [...manifest.resources];
+      for (const resource of discovered) {
+        if (!resources.some((entry) => JSON.stringify(entry) === JSON.stringify(resource))) resources.push(resource);
+      }
+      manifest = { ...manifest, resources };
+    }
+    // Persist discoveries before deleting the only database linkage to created resources.
+    manifest = { ...manifest, status: "cleaning" };
+    await writeRunManifest(ref, manifest);
     const actorIds = Object.values(manifest.actors).map((actor) => actor.id);
     const courseIds = manifest.resources
       .filter(
@@ -363,11 +394,12 @@ export async function cleanupRun(
       .map((resource) => resource.id);
     const providerResources = manifest.resources.filter((resource) => resource.kind !== "database");
 
+    const cleanupActors = Object.values(manifest.actors);
     await withDatabase((database) =>
       database.transaction(async (tx) => {
         if (courseIds.length) await tx.delete(schema.course).where(inArray(schema.course.id, courseIds));
         if (actorIds.length) await tx.delete(schema.user).where(inArray(schema.user.id, actorIds));
-        for (const actor of Object.values(manifest.actors)) {
+        for (const actor of cleanupActors) {
           await tx.delete(schema.verification).where(like(schema.verification.identifier, `%${actor.email}`));
         }
       })

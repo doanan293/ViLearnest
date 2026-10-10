@@ -12,6 +12,13 @@ auth {
 }
 
 script:pre-request {
+  const helperToken = bru.getProcessEnv("BRUNO_DESKTOP_HELPER_TOKEN");
+  if (helperToken) {
+    bru.setEnvVar("brunoDesktopHelperToken", helperToken);
+    if (req.getUrl().startsWith(bru.getEnvVar("helperUrl") + "/api/v1/bruno-desktop/")) {
+      req.setHeader("x-bruno-helper-token", helperToken);
+    }
+  }
   const actor = bru.getRequestVar("actor");
   if (actor) {
     const actors = ["anonymous", "admin", "learnerA", "learnerB", "external"];

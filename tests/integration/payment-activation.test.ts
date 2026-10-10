@@ -5,6 +5,7 @@ import { CourseRepository } from "../../backend/src/db/repository/courseReposito
 import * as schema from "../../backend/src/db/schema.js";
 import { buildRunPaymentEvent } from "../../bruno/tooling/brunoPaymentRuntime.js";
 import { cleanupRun, setupRun } from "../../bruno/tooling/fixtures/fixtures.js";
+import { readRunManifest } from "../../bruno/tooling/fixtures/runStore.js";
 import type { RunFixtures, RunRef } from "../../bruno/tooling/fixtures/types.js";
 
 const ref: RunRef = { runId: "c23e4567-e89b-42d3-a456-426614174000", suite: "payment" };
@@ -13,12 +14,24 @@ let courses: CourseRepository;
 
 describe("ownership-scoped payment activation", () => {
   beforeAll(async () => {
+    if (await readRunManifest(ref))
+      await cleanupRun(
+        ref,
+        undefined,
+        async () => "deleted",
+        async () => []
+      );
     fixtures = await setupRun(ref);
     courses = new CourseRepository(db);
   });
 
   afterAll(async () => {
-    await cleanupRun(ref);
+    await cleanupRun(
+      ref,
+      undefined,
+      async () => "deleted",
+      async () => []
+    );
     await client.end();
   });
 

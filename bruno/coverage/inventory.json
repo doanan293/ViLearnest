@@ -29,6 +29,14 @@
           "05-admin-courses/36-LEARN-denied-delete-chapter.bru"
         ],
         "purpose": "36 LEARN denied delete chapter"
+      },
+      {
+        "id": "05-admin-courses/80-AUTH-anonymous-delete-admin-chapters-chapterId",
+        "layer": "bruno",
+        "files": [
+          "05-admin-courses/80-AUTH-anonymous-delete-admin-chapters-chapterId.bru"
+        ],
+        "purpose": "Valid request without a session returns 401 before business logic"
       }
     ]
   },
@@ -62,6 +70,14 @@
           "05-admin-courses/34-LEARN-denied-delete-course.bru"
         ],
         "purpose": "34 LEARN denied delete course"
+      },
+      {
+        "id": "05-admin-courses/80-AUTH-anonymous-delete-admin-courses-id",
+        "layer": "bruno",
+        "files": [
+          "05-admin-courses/80-AUTH-anonymous-delete-admin-courses-id.bru"
+        ],
+        "purpose": "Valid request without a session returns 401 before business logic"
       }
     ]
   },
@@ -79,6 +95,14 @@
           "05-admin-courses/41-LEARN-denied-delete-lesson.bru"
         ],
         "purpose": "41 LEARN denied delete lesson"
+      },
+      {
+        "id": "05-admin-courses/80-AUTH-anonymous-delete-admin-lessons-lessonId",
+        "layer": "bruno",
+        "files": [
+          "05-admin-courses/80-AUTH-anonymous-delete-admin-lessons-lessonId.bru"
+        ],
+        "purpose": "Valid request without a session returns 401 before business logic"
       }
     ]
   },
@@ -179,6 +203,14 @@
           "05-admin-courses/30-LEARN-denied-list.bru"
         ],
         "purpose": "30 LEARN denied list"
+      },
+      {
+        "id": "05-admin-courses/80-AUTH-anonymous-get-admin-courses",
+        "layer": "bruno",
+        "files": [
+          "05-admin-courses/80-AUTH-anonymous-get-admin-courses.bru"
+        ],
+        "purpose": "Valid request without a session returns 401 before business logic"
       }
     ]
   },
@@ -236,6 +268,14 @@
           "05-admin-courses/31-LEARN-denied-read.bru"
         ],
         "purpose": "31 LEARN denied read"
+      },
+      {
+        "id": "05-admin-courses/80-AUTH-anonymous-get-admin-courses-id",
+        "layer": "bruno",
+        "files": [
+          "05-admin-courses/80-AUTH-anonymous-get-admin-courses-id.bru"
+        ],
+        "purpose": "Valid request without a session returns 401 before business logic"
       }
     ]
   },
@@ -261,6 +301,14 @@
           "05-admin-courses/29-LEARN-denied-recent.bru"
         ],
         "purpose": "29 LEARN denied recent"
+      },
+      {
+        "id": "05-admin-courses/80-AUTH-anonymous-get-admin-courses-recent",
+        "layer": "bruno",
+        "files": [
+          "05-admin-courses/80-AUTH-anonymous-get-admin-courses-recent.bru"
+        ],
+        "purpose": "Valid request without a session returns 401 before business logic"
       }
     ]
   },
@@ -294,6 +342,14 @@
           "07-payment/30-enrollment-stats-after.bru"
         ],
         "purpose": "30 enrollment stats after"
+      },
+      {
+        "id": "05-admin-courses/80-AUTH-anonymous-get-admin-dashboard-enrollment-stats",
+        "layer": "bruno",
+        "files": [
+          "05-admin-courses/80-AUTH-anonymous-get-admin-dashboard-enrollment-stats.bru"
+        ],
+        "purpose": "Valid request without a session returns 401 before business logic"
       }
     ]
   },
@@ -335,6 +391,14 @@
           "05-admin-courses/27-LEARN-denied-dashboard-stats.bru"
         ],
         "purpose": "27 LEARN denied dashboard stats"
+      },
+      {
+        "id": "05-admin-courses/80-AUTH-anonymous-get-admin-dashboard-stats",
+        "layer": "bruno",
+        "files": [
+          "05-admin-courses/80-AUTH-anonymous-get-admin-dashboard-stats.bru"
+        ],
+        "purpose": "Valid request without a session returns 401 before business logic"
       }
     ]
   },
@@ -360,6 +424,14 @@
           "05-admin-courses/39-LEARN-denied-read-lesson.bru"
         ],
         "purpose": "39 LEARN denied read lesson"
+      },
+      {
+        "id": "05-admin-courses/80-AUTH-anonymous-get-admin-lessons-id",
+        "layer": "bruno",
+        "files": [
+          "05-admin-courses/80-AUTH-anonymous-get-admin-lessons-id.bru"
+        ],
+        "purpose": "Valid request without a session returns 401 before business logic"
       }
     ]
   },
@@ -541,6 +613,14 @@
           "07-payment/27-PAYMENT-enrolled-isolation.bru"
         ],
         "purpose": "27 PAYMENT enrolled isolation"
+      },
+      {
+        "id": "07-payment/80-AUTH-anonymous-get-courses-courseId-is-enrolled",
+        "layer": "bruno",
+        "files": [
+          "07-payment/80-AUTH-anonymous-get-courses-courseId-is-enrolled.bru"
+        ],
+        "purpose": "Valid request without a session returns 401 before business logic"
       }
     ]
   },
@@ -655,6 +735,14 @@
           "07-payment/06-PAYMENT-pending-content-denied.bru"
         ],
         "purpose": "06 PAYMENT pending content denied"
+      },
+      {
+        "id": "06-learning-access/80-AUTH-anonymous-get-courses-by-slug-slug-sidebar",
+        "layer": "bruno",
+        "files": [
+          "06-learning-access/80-AUTH-anonymous-get-courses-by-slug-slug-sidebar.bru"
+        ],
+        "purpose": "Valid request without a session returns 401 before business logic"
       }
     ]
   },
@@ -696,6 +784,14 @@
           "07-payment/28-PAYMENT-enrolled-list-b.bru"
         ],
         "purpose": "28 PAYMENT enrolled list b"
+      },
+      {
+        "id": "05-admin-courses/80-AUTH-anonymous-get-courses-enrolled",
+        "layer": "bruno",
+        "files": [
+          "05-admin-courses/80-AUTH-anonymous-get-courses-enrolled.bru"
+        ],
+        "purpose": "Valid request without a session returns 401 before business logic"
       }
     ]
   },
@@ -737,6 +833,14 @@
           "06-learning-access/17-LEARN-lesson-missing.bru"
         ],
         "purpose": "17 LEARN lesson missing"
+      },
+      {
+        "id": "06-learning-access/80-AUTH-anonymous-get-courses-lessons-lessonId",
+        "layer": "bruno",
+        "files": [
+          "06-learning-access/80-AUTH-anonymous-get-courses-lessons-lessonId.bru"
+        ],
+        "purpose": "Valid request without a session returns 401 before business logic"
       }
     ]
   },
@@ -803,6 +907,14 @@
           "03-profile/21-PROFILE-isolation-read-b.bru"
         ],
         "purpose": "21 PROFILE isolation read b"
+      },
+      {
+        "id": "03-profile/80-AUTH-anonymous-get-profile-me",
+        "layer": "bruno",
+        "files": [
+          "03-profile/80-AUTH-anonymous-get-profile-me.bru"
+        ],
+        "purpose": "Valid request without a session returns 401 before business logic"
       }
     ]
   },
@@ -1159,6 +1271,14 @@
           "05-admin-courses/38-LEARN-denied-create-lesson.bru"
         ],
         "purpose": "38 LEARN denied create lesson"
+      },
+      {
+        "id": "05-admin-courses/80-AUTH-anonymous-post-admin-chapters-chapterId-lessons",
+        "layer": "bruno",
+        "files": [
+          "05-admin-courses/80-AUTH-anonymous-post-admin-chapters-chapterId-lessons.bru"
+        ],
+        "purpose": "Valid request without a session returns 401 before business logic"
       }
     ]
   },
@@ -1192,6 +1312,14 @@
           "tests/integration/course-ordering.test.ts"
         ],
         "purpose": "Atomic reorder validation and rollback"
+      },
+      {
+        "id": "05-admin-courses/80-AUTH-anonymous-post-admin-chapters-reorder",
+        "layer": "bruno",
+        "files": [
+          "05-admin-courses/80-AUTH-anonymous-post-admin-chapters-reorder.bru"
+        ],
+        "purpose": "Valid request without a session returns 401 before business logic"
       }
     ]
   },
@@ -1217,6 +1345,14 @@
           "05-admin-courses/32-LEARN-denied-create.bru"
         ],
         "purpose": "32 LEARN denied create"
+      },
+      {
+        "id": "05-admin-courses/80-AUTH-anonymous-post-admin-courses",
+        "layer": "bruno",
+        "files": [
+          "05-admin-courses/80-AUTH-anonymous-post-admin-courses.bru"
+        ],
+        "purpose": "Valid request without a session returns 401 before business logic"
       }
     ]
   },
@@ -1250,6 +1386,14 @@
           "05-admin-courses/35-LEARN-denied-create-chapter.bru"
         ],
         "purpose": "35 LEARN denied create chapter"
+      },
+      {
+        "id": "05-admin-courses/80-AUTH-anonymous-post-admin-courses-courseId-chapters",
+        "layer": "bruno",
+        "files": [
+          "05-admin-courses/80-AUTH-anonymous-post-admin-courses-courseId-chapters.bru"
+        ],
+        "purpose": "Valid request without a session returns 401 before business logic"
       }
     ]
   },
@@ -1283,6 +1427,14 @@
           "tests/integration/course-ordering.test.ts"
         ],
         "purpose": "Cross-parent rejection and consistent positions"
+      },
+      {
+        "id": "05-admin-courses/80-AUTH-anonymous-post-admin-lessons-reorder",
+        "layer": "bruno",
+        "files": [
+          "05-admin-courses/80-AUTH-anonymous-post-admin-lessons-reorder.bru"
+        ],
+        "purpose": "Valid request without a session returns 401 before business logic"
       }
     ]
   },
@@ -1341,6 +1493,14 @@
           "tests/integration/checkout-confirmation.test.ts"
         ],
         "purpose": "Paid confirmation and ownership/customer/current-user failures with concurrent replay"
+      },
+      {
+        "id": "07-payment/80-AUTH-anonymous-post-courses-checkout-confirm",
+        "layer": "bruno",
+        "files": [
+          "07-payment/80-AUTH-anonymous-post-courses-checkout-confirm.bru"
+        ],
+        "purpose": "Valid request without a session returns 401 before business logic"
       }
     ]
   },
@@ -1366,6 +1526,14 @@
           "07-payment/29-PAYMENT-repeat-active-enroll.bru"
         ],
         "purpose": "29 PAYMENT repeat active enroll"
+      },
+      {
+        "id": "07-payment/80-AUTH-anonymous-post-courses-enroll",
+        "layer": "bruno",
+        "files": [
+          "07-payment/80-AUTH-anonymous-post-courses-enroll.bru"
+        ],
+        "purpose": "Valid request without a session returns 401 before business logic"
       }
     ]
   },
@@ -1415,6 +1583,14 @@
           "06-learning-access/32-LEARN-progress-missing.bru"
         ],
         "purpose": "32 LEARN progress missing"
+      },
+      {
+        "id": "06-learning-access/80-AUTH-anonymous-post-courses-lesson-complete",
+        "layer": "bruno",
+        "files": [
+          "06-learning-access/80-AUTH-anonymous-post-courses-lesson-complete.bru"
+        ],
+        "purpose": "Valid request without a session returns 401 before business logic"
       }
     ]
   },
@@ -1570,6 +1746,14 @@
           "05-admin-courses/33-LEARN-denied-update.bru"
         ],
         "purpose": "33 LEARN denied update"
+      },
+      {
+        "id": "05-admin-courses/80-AUTH-anonymous-put-admin-courses-id",
+        "layer": "bruno",
+        "files": [
+          "05-admin-courses/80-AUTH-anonymous-put-admin-courses-id.bru"
+        ],
+        "purpose": "Valid request without a session returns 401 before business logic"
       }
     ]
   },
@@ -1587,6 +1771,14 @@
           "05-admin-courses/40-LEARN-denied-update-lesson.bru"
         ],
         "purpose": "40 LEARN denied update lesson"
+      },
+      {
+        "id": "05-admin-courses/80-AUTH-anonymous-put-admin-lessons-lessonId",
+        "layer": "bruno",
+        "files": [
+          "05-admin-courses/80-AUTH-anonymous-put-admin-lessons-lessonId.bru"
+        ],
+        "purpose": "Valid request without a session returns 401 before business logic"
       }
     ]
   },
@@ -1685,6 +1877,14 @@
           "03-profile/17-PROFILE-self-target-rejected.bru"
         ],
         "purpose": "17 PROFILE self target rejected"
+      },
+      {
+        "id": "03-profile/80-AUTH-anonymous-put-profile-me",
+        "layer": "bruno",
+        "files": [
+          "03-profile/80-AUTH-anonymous-put-profile-me.bru"
+        ],
+        "purpose": "Valid request without a session returns 401 before business logic"
       }
     ]
   },

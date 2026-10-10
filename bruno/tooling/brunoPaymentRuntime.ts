@@ -4,7 +4,6 @@ import { config } from "../../backend/src/config/index.js";
 import { db } from "../../backend/src/db/index.js";
 import * as schema from "../../backend/src/db/schema.js";
 import { buildBrunoPaymentWebhookRuntime } from "./brunoPaymentWebhook.js";
-import { BRUNO_SEED_IDS } from "./brunoSeedData.js";
 import { recordResource } from "./fixtures/fixtures.js";
 import { readRunManifest } from "./fixtures/runStore.js";
 import type { OwnedResource, RunRef } from "./fixtures/types.js";
@@ -30,52 +29,6 @@ export function getBrunoPaymentWebhookSecret(env: PaymentRuntimeEnv = process.en
     throw new Error("STRIPE_WEBHOOK_SECRET must be configured before exporting Bruno payment webhook runtime values");
   }
   return webhookSecret;
-}
-
-export async function readPendingBrunoPaymentState() {
-  const user = await db.query.user.findFirst({
-    where: eq(schema.user.id, BRUNO_SEED_IDS.user),
-  });
-
-  if (!user) {
-    throw new Error(`Bruno user ${BRUNO_SEED_IDS.user} was not found`);
-  }
-
-  if (!user.stripeCustomerId) {
-    throw new Error(`Bruno user ${BRUNO_SEED_IDS.user} does not have a Stripe customer ID after enroll`);
-  }
-
-  const enrollment = await db.query.enrollment.findFirst({
-    where: and(eq(schema.enrollment.userId, user.id), eq(schema.enrollment.courseId, BRUNO_SEED_IDS.paymentCourse)),
-  });
-
-  if (!enrollment) {
-    throw new Error(`Pending enrollment for ${BRUNO_SEED_IDS.paymentCourse} was not found`);
-  }
-
-  if (enrollment.status !== "Pending") {
-    throw new Error(`Expected pending enrollment for ${BRUNO_SEED_IDS.paymentCourse}, got ${enrollment.status}`);
-  }
-
-  return {
-    stripeCustomerId: user.stripeCustomerId,
-    enrollmentId: enrollment.id,
-    amountTotal: 4900,
-  };
-}
-
-export async function exportBrunoPaymentWebhookRuntime(env: PaymentRuntimeEnv = process.env) {
-  const webhookSecret = getBrunoPaymentWebhookSecret(env);
-  const state = await readPendingBrunoPaymentState();
-
-  return buildBrunoPaymentWebhookRuntime(
-    {
-      stripeCustomerId: state.stripeCustomerId,
-      enrollmentId: state.enrollmentId,
-      amountTotal: state.amountTotal,
-    },
-    webhookSecret
-  );
 }
 
 async function readRunPaymentState(ref: RunRef) {
@@ -194,4 +147,34 @@ export async function cleanupRunPaymentResource(
 
   const deleted = await paymentStripe.customers.del(resource.id);
   return deleted.deleted ? "deleted" : "retained";
+}
+
+export async function discoverRunPaymentResources(
+  ref: RunRef,
+  manifest: import("./fixtures/types.js").RunManifest,
+  stripe: Stripe = paymentStripe
+): Promise<OwnedResource[]> {
+  if (ref.suite !== "payment") throw new Error("payment discovery requires the payment suite");
+  if (stripe === paymentStripe && !config.stripeSecretKey.startsWith("sk_test_"))
+    throw new Error("payment cleanup requires Stripe test credentials");
+  const actor = manifest.actors.learnerA;
+  const expectedEmail = `bruno-payment-${ref.runId.replaceAll("-", "")}-learner-a@example.com`;
+  if (actor.email !== expectedEmail) throw new Error("payment email is not run-owned");
+  const resources: OwnedResource[] = [];
+  // Exact email plus product metadata recovers even a customer created before its DB link was saved.
+  for await (const customer of stripe.customers.list({ email: expectedEmail, limit: 100 })) {
+    if (customer.metadata?.userId !== actor.id || customer.email !== expectedEmail)
+      throw new Error("payment customer metadata does not match the owned actor");
+    resources.push({ kind: "stripe-customer", id: customer.id });
+    for await (const session of stripe.checkout.sessions.list({ customer: customer.id, limit: 100 })) {
+      if (
+        session.metadata?.userId !== actor.id ||
+        session.metadata?.courseId !== manifest.ids.pendingCourse ||
+        !session.metadata?.enrollmentId
+      )
+        throw new Error("payment session metadata does not match the owned run");
+      resources.push({ kind: "stripe-session", id: session.id });
+    }
+  }
+  return resources;
 }

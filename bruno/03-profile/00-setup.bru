@@ -26,6 +26,7 @@ vars:pre-request {
 }
 
 script:pre-request {
+  bru.deleteAllVars();
   req.setHeader("x-bruno-helper-token", bru.getEnvVar("brunoDesktopHelperToken"));
   const provided = bru.getEnvVar("runId");
   const generated = "xxxxxxxx-xxxx-4xxx-yxxx-xxxxxxxxxxxx".replace(/[xy]/g, function(character) {
@@ -44,6 +45,7 @@ script:post-response {
   bru.setVar("learnerAPassword", res.body.actors.learnerA.password);
   bru.setVar("learnerBId", res.body.actors.learnerB.id);
   bru.setVar("learnerBEmail", res.body.actors.learnerB.email);
+  bru.setVar("learnerBPassword", res.body.actors.learnerB.password);
   bru.setVar("adminId", res.body.actors.admin.id);
   bru.setVar("adminEmail", res.body.actors.admin.email);
   bru.setVar("adminPassword", res.body.actors.admin.password);
