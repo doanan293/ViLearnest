@@ -2,11 +2,11 @@
 
 > **For agentic workers:** REQUIRED SUB-SKILL: Use superpowers:subagent-driven-development or superpowers:executing-plans to implement this plan task-by-task. Steps use checkbox (`- [ ]`) syntax for tracking.
 
-**Goal:** Hoàn thành giai đoạn 1: test BE độc lập với Bruno, fixture chung có owner rõ và mã nguồn gốc chỉ nằm trong frontend, backend, bruno, docs.
+**Goal:** Hoàn thành giai đoạn 1 với Jest + Playwright Test + Bruno: test BE độc lập với Bruno, fixture chung có owner rõ và mã nguồn gốc chỉ nằm trong frontend, backend, bruno, docs.
 
 **Architecture:** Backend sở hữu DB test harness và các hàm dựng dữ liệu LMS thuần. Bruno dùng các hàm này nhưng giữ manifest, recovery và provider cleanup riêng. Mỗi khu vực có cấu hình test và type-check riêng; root chỉ điều phối lệnh.
 
-**Tech Stack:** TypeScript, npm workspaces, Jest/ts-jest ESM, Drizzle/PostgreSQL, Bruno CLI 3.5.0; giữ phiên bản hiện tại, không thêm framework.
+**Tech Stack:** TypeScript, npm workspaces, Jest/ts-jest ESM, Drizzle/PostgreSQL, Bruno CLI 3.5.0; giữ phiên bản hiện tại; thêm @playwright/test tại frontend và Chromium với phiên bản được khóa trong lockfile, không thêm Vitest.
 
 **Spec:** `docs/superpowers/specs/2026-10-10-lms-architecture-design.md` — đã được người dùng duyệt trong hội thoại.
 
@@ -26,11 +26,11 @@
 2. Cleanup fixture không xóa dữ liệu run khác hoặc tài khoản không liên quan; kiểm chứng Task 2/3 với hai scope và sentinel.
 3. SQL trigger test rollback vẫn thực sự tác động fixture sau khi đổi namespace; kiểm chứng Task 3 bằng trạng thái DB trước/sau lỗi.
 4. Di chuyển scripts không làm sai thư mục output hoặc chế độ ESM/CommonJS; kiểm chứng Task 4 qua syntax check và kiểm tra đường dẫn.
-5. Jest không bỏ sót/chạy trùng test integration và inventory không trỏ file cũ; kiểm chứng Task 1/3/5 qua discovery và inventory validation.
+5. Jest không bỏ sót/chạy trùng test integration và inventory không trỏ file cũ; kiểm chứng Task 1/3/6 qua discovery và inventory validation.
 
 ## Phạm vi và bản đồ file
 
-Kế hoạch này chỉ thực hiện giai đoạn nền tảng. OpenAPI/generated types, cải tổ service và FE, migration tiền/payment/file, browser E2E và `test:all` là các kế hoạch tiếp theo. Không thêm lệnh giả báo pass cho các nhóm chưa có.
+Kế hoạch này chỉ thực hiện giai đoạn nền tảng. OpenAPI/generated types, cải tổ service và FE, migration tiền/payment/file, E2E thanh toán, các browser bổ sung và `test:all` là các kế hoạch tiếp theo. Playwright Chromium cùng ba luồng cơ bản được tích hợp ngay trong kế hoạch này. Không thêm lệnh giả báo pass cho các nhóm chưa có.
 
 | Nguồn | Đích hoặc thay đổi |
 | --- | --- |
@@ -101,12 +101,33 @@ Kế hoạch này chỉ thực hiện giai đoạn nền tảng. OpenAPI/generat
 - [ ] Đọc các phép tính root/input/output và chỗ script tự chạy trước khi di chuyển; không thực thi script tải video, tạo slide hoặc ghi đè fixture để thử đường dẫn.
 - [ ] Di chuyển file; sửa import runner thành `./run.mjs`. Script course mặc định ghi `backend/sample-courses`, vẫn tôn trọng output arg; cập nhật ignore và hướng dẫn nếu có thay đổi đường dẫn mặc định. Script slide giữ output `docs/presentation/bruno-lms-presentation.pptx` và input hình dưới `docs/report/images`.
 - [ ] Thêm `test:unit` chạy BE, FE và tooling unit; `test` gọi `test:unit`. `build` chỉ build hai workspace. `check` chỉ kiểm tra sản phẩm cùng support/scripts BE; `check:bruno` kiểm tra tooling/tests Bruno. `check:all` tổng hợp cả hai. Contract check được thêm ở giai đoạn 2, không tạo stub.
-- [ ] Giữ `test:api`, `test:api:all`, payment/storage/core và các alias legacy. Chưa thêm `test:api:providers`, browser E2E hoặc test:all trong giai đoạn này để tránh thay runner ngoài phạm vi.
+- [ ] Giữ `test:api`, `test:api:all`, payment/storage/core và các alias legacy. Chưa thêm `test:api:providers` hoặc test:all trong giai đoạn này để tránh thay runner ngoài phạm vi.
 - [ ] Kiểm tra script JS/MJS bằng `node --check <đường-dẫn>`; kiểm tra root/output qua code review. Chạy unit runner hiện có để xác nhận alias và report handling không đổi. Không chạy generator PPTX trong bước này.
 - [ ] Chạy `npm run build --workspace=@andv-lms/backend`, `npm run build:bruno`, `npm run check:all`; chạy build FE khi có config build hợp lệ. Ghi rõ lỗi môi trường nếu có; không khẳng định build pass từ type-check riêng.
 - [ ] Commit riêng: `refactor: relocate project scripts and separate tooling commands`.
 
-## Task 5: Khóa dependency và nghiệm thu giai đoạn
+## Task 5: Tích hợp Playwright với FE và BE thật
+
+**Files:** Tạo `frontend/playwright.config.ts`, `frontend/tests/e2e/fixtures.ts`, `frontend/tests/e2e/auth.e2e.ts`, `frontend/tests/e2e/learning.e2e.ts`, `frontend/tests/e2e/run-server.mjs`, `backend/tests/support/e2e-fixtures.ts`; sửa `frontend/package.json`, root `package.json`, `package-lock.json`, `frontend/jest.config.js`, `.gitignore`, tài liệu kiểm thử.
+
+**Interfaces:** CLI BE nhận `setup --scope <uuid>` hoặc `cleanup --scope <uuid>`, dùng `setupProductFixtures`/`cleanupProductFixtures` ở Task 3. Setup xuất đúng một JSON `ProductFixtures` ra stdout, thông báo chẩn đoán ra stderr; scope phải là UUID. Cleanup dựng lại tập ID xác định từ scope, không cần lưu manifest có password. Fixture Playwright chạy CLI bằng child process với args riêng, parse kết quả và cleanup trong finally; không import mã BE và không dùng helper Bruno.
+
+- [ ] Xác minh Node hiện có và engines của bản @playwright/test định cài; chọn bản stable tương thích, lưu exact version tại frontend và khóa package-lock. Cài Chromium tương ứng. Không nâng Node hoặc framework ngầm để cài bản mới nhất.
+- [ ] Viết test CLI BE trong `backend/tests/integration/e2e-fixtures.test.ts`: setup UUID, đọc JSON, cleanup hai lần không lỗi và bảo toàn scope khác; scope không hợp lệ hoặc thiếu TEST_DATABASE_URL phải exit khác 0 trước khi ghi DB. Chạy test trước implementation để xác nhận failure đúng lý do.
+- [ ] Implement CLI BE; reuse Task 3, không thêm endpoint test vào app. E2E fixture đặt thumbnail/video của các lesson dùng kiểm tra thành null để không phụ thuộc tải S3; không thay đổi schema hoặc hành vi sản phẩm. Cleanup cố định theo scope; cung cấp lệnh recovery cho trường hợp process bị kill và finally không chạy.
+- [ ] Cấu hình `testDir: ./tests/e2e`, `testMatch: **/*.e2e.ts`, Chromium, workers 1, retries 0, forbidOnly trên CI, screenshot only-on-failure, trace retain-on-failure. Output/report dưới `frontend/test-results` và `frontend/playwright-report`, được ignore. Jest loại hẳn tests/e2e; tsconfig Jest cũng loại file E2E nếu type-check bị thu thập nhầm.
+- [ ] Dùng webServer do Playwright sở hữu, `reuseExistingServer: false`: BE tại `http://localhost:5002`, FE tại `http://localhost:3002`. Wrapper run-server chạy BE từ source với NODE_ENV=test hoặc build/start FE với NODE_ENV=production; biến PUBLIC_API_URL=http://localhost:5002 được đặt cả khi build lẫn start, INTERNAL_API_URL cùng địa chỉ, FRONTEND_URL=http://localhost:3002 và auth base/trusted origin khớp hai địa chỉ này. Không tái sử dụng server development đang chạy.
+- [ ] Wrapper kiểm tra TEST_DATABASE_URL bằng harness trước khi spawn; truyền DATABASE_URL đó cho BE và CLI fixture. Truyền env qua object của child process, không ghép URL/password vào shell command. Cung cấp cấu hình test cho Arcjet/email và env FE bắt buộc theo cách hiện có; không thêm bypass bảo mật vào sản phẩm. Server readiness kiểm tra health BE và trang login FE. Forward signal và đóng process khi kết thúc, build/server lỗi phải làm test fail.
+- [ ] Tạo fixture per-test với UUID mới và browser context mới; không ghi password/cookie ra report log. Dùng locale vi cố định, locator theo role/label từ nội dung hiện có; không sleep cố định. Không intercept auth/course/progress API trong ba luồng cốt lõi.
+- [ ] Viết `auth.e2e.ts`: vào login, nhập learnerA qua UI, submit, assert tới dashboard; reload vẫn thấy trang đã đăng nhập. Browser gửi cookie thật tới BE, không chèn cookie để bỏ qua bài test login.
+- [ ] Viết `learning.e2e.ts`: learnerA đăng nhập, mở unenrolled course lesson, assert không thấy nội dung bảo vệ và UI điều hướng/trạng thái từ chối đúng hành vi hiện tại; mở active lesson, bấm hoàn thành, assert completed và reload vẫn completed. Browser context riêng của learnerB mở active lesson phải chưa completed. Các test học tập có thể login qua API thật để giảm chi phí, không mock session.
+- [ ] Thêm `test:e2e` tại frontend và root; `test:e2e:install` cài Chromium. `npm test` vẫn chỉ gọi Jest. Chạy `npm run test:e2e --workspace=@andv-lms/frontend -- --list` và Jest listTests để xác nhận không thu thập chéo.
+- [ ] Chạy toàn bộ E2E hai lần trên DB test đã migrate, kỳ vọng đều pass và cleanup không ảnh hưởng scope khác. Kiểm tra trường hợp port bận, thiếu DB và build lỗi không được thành skip/pass. Nếu tìm thấy bug sản phẩm, báo cụ thể; không làm yếu assertion để có kết quả xanh hoặc tự mở rộng refactor ngoài kế hoạch.
+- [ ] Commit riêng: `test: add Playwright login and learning journeys`.
+
+**Nguồn thiết kế:** [Next.js testing](https://nextjs.org/docs/app/guides/testing), [Playwright webServer](https://playwright.dev/docs/test-webserver). Đối chiếu tài liệu stable và engines tại thời điểm cài đặt; không dùng experimental Next test mode.
+
+## Task 6: Khóa dependency và nghiệm thu giai đoạn
 
 **Files:** Tạo `backend/scripts/check-boundaries.mjs`, `backend/tests/unit/architecture-boundaries.test.ts`; sửa root `package.json`, `README.md`, `AGENTS.md`, `bruno/README.md`; tạo `docs/testing/test-boundaries-verification.md`.
 
@@ -114,9 +135,9 @@ Kế hoạch này chỉ thực hiện giai đoạn nền tảng. OpenAPI/generat
 
 - [ ] Viết unit bằng repo fixture tạm: BE test import Bruno bị chặn; product import tests bị chặn; FE alias trỏ BE bị chặn; type-only/re-export/dynamic import literal cũng bị chặn; Bruno tooling import BE support được phép; chuỗi/comment chứa đường dẫn không gây lỗi. Chạy test, kỳ vọng fail trước implementation.
 - [ ] Implement checker theo rule spec. Cho phép tooling coverage import app BE và helper import schema/config BE như hiện tại. Checker không coi mọi import BE từ Bruno là lỗi. Thêm `check:boundaries` vào `check`.
-- [ ] Chạy checker trên repo sau Task 4, kỳ vọng không vi phạm. Kiểm tra file tracked và import còn tham chiếu root tests/scripts bằng `rg`, phân biệt tài liệu lịch sử với cấu hình thực thi. Không xóa lịch sử bằng replace toàn repo.
+- [ ] Chạy checker trên repo sau Task 5, kỳ vọng không vi phạm. Kiểm tra file tracked và import còn tham chiếu root tests/scripts bằng `rg`, phân biệt tài liệu lịch sử với cấu hình thực thi. Không xóa lịch sử bằng replace toàn repo.
 - [ ] Cập nhật README/AGENTS/Bruno README: vị trí file, đơn vị test, lệnh, môi trường bắt buộc, cleanup và alias. Ghi rõ root test không chạy integration; Bruno unit pass không tương đương collection pass.
-- [ ] Chạy discovery và đối chiếu baseline Task 1 theo nội dung test, tính cả test payment chuyển nhóm; không yêu cầu số lượng suite giữ nguyên khi đã tách file. Chạy BE unit, FE unit, Bruno unit, type-check test, boundary check, build/check và hai nhóm DB integration.
+- [ ] Chạy discovery và đối chiếu baseline Task 1 theo nội dung test, tính cả test payment chuyển nhóm; không yêu cầu số lượng suite giữ nguyên khi đã tách file. Chạy BE unit, FE unit, Bruno unit, type-check test, boundary check, build/check, hai nhóm DB integration và Playwright E2E Task 5.
 - [ ] Với BE/helper trên DB test riêng, chạy Bruno smoke/core để kiểm tra lifecycle sau tách fixture. Chạy payment/storage khi có provider test hợp lệ; thiếu môi trường được ghi là chưa xác minh, không pass. Không dùng DB development để hoàn tất nghiệm thu.
 - [ ] Test FE `performance-audit-doc.test.ts` đang fail do tài liệu người dùng đã xóa: ghi rõ baseline này, không sửa/xóa test hay khôi phục tài liệu trong giai đoạn cấu trúc. Những lỗi mới phải được xử lý; báo riêng lỗi nền còn tồn tại.
 - [ ] Ghi báo cáo lệnh, exit code và phạm vi chưa chạy trong `docs/testing/test-boundaries-verification.md`. Không chép secret, cookie hoặc raw provider response.
@@ -124,6 +145,6 @@ Kế hoạch này chỉ thực hiện giai đoạn nền tảng. OpenAPI/generat
 
 ## Tự rà soát và bàn giao
 
-Kế hoạch bao phủ toàn bộ giai đoạn 1 của spec: cấu trúc gốc, test owner, dependency support, cấu hình và scripts. Năm rủi ro ở Review Focus đều có bước kiểm chứng. Các giai đoạn 2–5 được hoãn có chủ đích, không được báo hoàn thành cùng giai đoạn 1.
+Kế hoạch bao phủ toàn bộ giai đoạn 1 đã mở rộng Playwright của spec: cấu trúc gốc, test owner, dependency support, cấu hình và scripts. Năm rủi ro ở Review Focus đều có bước kiểm chứng. Các giai đoạn 2–5 được hoãn có chủ đích, không được báo hoàn thành cùng giai đoạn 1.
 
 Trước thực thi, đọc spec và kế hoạch, chọn cách thực thi với người dùng rồi tạo môi trường làm việc cô lập theo skill worktree. Không đưa các file bị xóa có sẵn vào commit refactor. Plan này không cho phép chạy provider/DB production hoặc thay schema.

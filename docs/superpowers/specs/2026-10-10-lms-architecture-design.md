@@ -1,10 +1,10 @@
 # Thiết kế cải tổ kiến trúc LMS
 
-Ngày: 2026-10-10. Trạng thái: chờ duyệt spec bằng văn bản.
+Ngày: 2026-10-10. Trạng thái: thiết kế tổng thể đã được duyệt; cập nhật phạm vi Playwright theo yêu cầu người dùng.
 
 ## Mục tiêu và phạm vi
 
-Cải tổ kiến trúc nội bộ frontend, backend và Bruno để mỗi phần có trách nhiệm rõ, có thể kiểm chứng độc lập và không phụ thuộc ngược vào công cụ kiểm thử. Giữ Next.js, Fastify, PostgreSQL và cấu trúc monorepo. Cho phép đổi API và dữ liệu khi có lợi ích cụ thể, kèm chuyển đổi consumer và kiểm chứng dữ liệu.
+Cải tổ kiến trúc nội bộ frontend, backend và Bruno để mỗi phần có trách nhiệm rõ, có thể kiểm chứng độc lập và không phụ thuộc ngược vào công cụ kiểm thử. Giữ Next.js, Fastify, PostgreSQL và cấu trúc monorepo. Bộ công cụ kiểm thử được chốt là Jest + Playwright Test + Bruno, không thêm Vitest. Cho phép đổi API và dữ liệu khi có lợi ích cụ thể, kèm chuyển đổi consumer và kiểm chứng dữ liệu.
 
 Các ràng buộc đã thống nhất:
 
@@ -148,7 +148,7 @@ Hành vi lỗi:
 | Bruno providers | Checkout test, webhook ký, upload/delete | Stripe test và bucket test |
 | FE browser E2E | Đăng nhập, quyền học, tiến độ, UI sau xác nhận thanh toán | Browser, FE, BE, DB test; provider giả có kiểm soát |
 
-E2E chạy browser riêng, không bị Jest thu thập nhầm. Test provider giả không chứng minh thanh toán thẻ hay webhook delivery thật. OAuth thực và Bruno Desktop cần báo trạng thái riêng nếu chưa kiểm chứng.
+Playwright Test được tích hợp ngay giai đoạn 1 tại `frontend/tests/e2e`, cấu hình tại `frontend/playwright.config.ts`, chạy Chromium trước. E2E chạy browser riêng, không bị Jest thu thập nhầm. Dữ liệu E2E được chuẩn bị bằng CLI trong `backend/tests/support`, không import source BE vào test FE và không cần helper Bruno. Mỗi test có scope riêng; cleanup chỉ xóa dữ liệu của scope đó. Luồng đầu tiên gồm đăng nhập email và giữ phiên sau reload, người chưa đăng ký không xem được nội dung bài học, người đã có quyền hoàn thành bài học và thấy tiến độ còn sau reload. Luồng thanh toán và các browser khác thuộc giai đoạn mở rộng. Test provider giả không chứng minh thanh toán thẻ hay webhook delivery thật. OAuth thực và Bruno Desktop cần báo trạng thái riêng nếu chưa kiểm chứng.
 
 Lệnh đích ở gốc:
 
@@ -167,11 +167,11 @@ Giữ test race, rollback, payment replay, owner isolation và cleanup recovery.
 
 Đây là thiết kế tổng thể. Mỗi giai đoạn có kế hoạch và nghiệm thu riêng; không gộp toàn bộ thành một lần viết lại.
 
-1. **Nền tảng test và cấu trúc:** di chuyển test/scripts, tách support khỏi Bruno, tách config/lệnh, khóa chiều dependency. Nghiệm thu: BE test độc lập với Bruno, collection/helper giữ lifecycle hiện có, không còn thư mục mã nguồn gốc ngoài bốn thư mục đã chốt.
+1. **Nền tảng test và cấu trúc:** di chuyển test/scripts, tách support khỏi Bruno, tách config/lệnh, khóa chiều dependency; tích hợp Playwright Test ngay với đăng nhập, quyền vào bài học và hoàn thành bài học. Nghiệm thu: BE test độc lập với Bruno, collection/helper giữ lifecycle hiện có, ba luồng browser tối thiểu chạy qua FE–BE thật và DB test, không còn thư mục mã nguồn gốc ngoài bốn thư mục đã chốt.
 2. **Contract và khởi tạo BE:** hoàn thiện schema, xuất OpenAPI không hạ tầng, generated type, tách composition và adapter. Nghiệm thu: contract drift bị phát hiện; runtime response phù hợp schema; giữ hành vi endpoint trước khi bắt đầu đổi API.
 3. **Luồng nghiệp vụ và consumer:** tách service/repository theo trách nhiệm; chuyển từng nhóm endpoint sang DTO/lỗi mới cùng FE và Bruno. Nghiệm thu: consumer nhất quán, quyền và regression DB được giữ, bỏ fallback giả, SSR/cache đúng hành vi. Không để FE dùng contract của phiên bản khác với BE đang phục vụ.
 4. **Migration nghiệp vụ:** tiền tệ/payment attempts và quyền file là các phần việc có thiết kế chuyển đổi riêng. Nghiệm thu: backfill đối soát được, lỗi/retry/concurrency được kiểm chứng, có phương án phục hồi và xử lý dữ liệu lịch sử.
-5. **Browser và quy trình tổng:** thêm E2E có chọn lọc, cập nhật README/AGENTS và báo cáo thực thi. Nghiệm thu: phân biệt rõ test chạy thật với skip/manual, lệnh tổng trả exit code đúng và các nhóm bắt buộc pass.
+5. **Mở rộng browser và quy trình tổng:** mở rộng E2E sang UI xác nhận thanh toán sau khi ổn định contract payments, cập nhật README/AGENTS và báo cáo thực thi. Nghiệm thu: phân biệt rõ test chạy thật với skip/manual, lệnh tổng trả exit code đúng và các nhóm bắt buộc pass.
 
 Mỗi đợt có kiểm tra thay đổi contract, import boundary, build/type-check, test liên quan và báo cáo giới hạn. Migration và collection ghi dữ liệu chạy trên DB/provider test riêng. Không dùng số lượng test pass làm bằng chứng thay thế coverage nghiệp vụ.
 
