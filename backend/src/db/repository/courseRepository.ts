@@ -5,6 +5,19 @@ import * as schema from "../schema.js";
 
 type Database = typeof dbInstance;
 
+export type PublicCourse = Pick<
+  typeof schema.course.$inferSelect,
+  "id" | "title" | "description" | "fileKey" | "price" | "duration" | "level" | "category" | "smallDescription" | "slug"
+> & {
+  chapter: Array<
+    Pick<typeof schema.chapter.$inferSelect, "id" | "title" | "position"> & {
+      lessons: Array<Pick<typeof schema.lesson.$inferSelect, "id" | "title" | "position">>;
+    }
+  >;
+};
+
+export type LessonAccess = { id: string; courseId: string };
+
 export class CourseRepository {
   constructor(private readonly db: Database) {}
 
@@ -33,14 +46,28 @@ export class CourseRepository {
     });
   }
 
-  findCourseBySlug(slug: string) {
+  findPublicCourseBySlug(slug: string): Promise<PublicCourse | undefined> {
     return this.db.query.course.findFirst({
-      where: eq(schema.course.slug, slug),
+      where: and(eq(schema.course.slug, slug), eq(schema.course.status, "Published")),
+      columns: {
+        id: true,
+        title: true,
+        description: true,
+        fileKey: true,
+        price: true,
+        duration: true,
+        level: true,
+        category: true,
+        smallDescription: true,
+        slug: true,
+      },
       with: {
         chapter: {
+          columns: { id: true, title: true, position: true },
           orderBy: [asc(schema.chapter.position)],
           with: {
             lessons: {
+              columns: { id: true, title: true, position: true },
               orderBy: [asc(schema.lesson.position)],
             },
           },
@@ -106,6 +133,16 @@ export class CourseRepository {
     return this.db.query.lesson.findFirst({
       where: eq(schema.lesson.id, id),
     });
+  }
+
+  findLessonAccess(lessonId: string): Promise<LessonAccess | undefined> {
+    return this.db.query.lesson
+      .findFirst({
+        where: eq(schema.lesson.id, lessonId),
+        columns: { id: true },
+        with: { Chapter: { columns: { courseId: true } } },
+      })
+      .then((lesson) => (lesson ? { id: lesson.id, courseId: lesson.Chapter.courseId } : undefined));
   }
 
   findEnrollment(userId: string, courseId: string) {

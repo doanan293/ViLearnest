@@ -195,6 +195,24 @@ function makeRows(ref: RunRef, fixtures: RunFixtures, passwordHash: string, now:
       amount: 49,
       status: "Pending",
     },
+    ...(ref.suite === "learning-access"
+      ? [
+          {
+            id: `${ids.archivedCourse}-enrollment-a`,
+            userId: fixtures.actors.learnerA.id,
+            courseId: ids.archivedCourse,
+            amount: 0,
+            status: "Active" as const,
+          },
+          {
+            id: `${ids.archivedCourse}-enrollment-b`,
+            userId: fixtures.actors.learnerB.id,
+            courseId: ids.archivedCourse,
+            amount: 0,
+            status: "Active" as const,
+          },
+        ]
+      : []),
   ];
   const enrollments = possibleEnrollments.filter((enrollment) => users.some((user) => user.id === enrollment.userId));
   const lessonProgress: Array<typeof schema.lessonProgress.$inferInsert> = users.some(

@@ -41,7 +41,7 @@ export class CourseService {
   }
 
   async getCourseBySlug(slug: string) {
-    const course = await this.courses.findCourseBySlug(slug);
+    const course = await this.courses.findPublicCourseBySlug(slug);
     if (!course) {
       throw new NotFoundError("Course not found");
     }
@@ -184,6 +184,16 @@ export class CourseService {
   }
 
   async markComplete(lessonId: string, userId: string) {
+    const lesson = await this.courses.findLessonAccess(lessonId);
+    if (!lesson) {
+      throw new NotFoundError("Lesson not found");
+    }
+
+    const enrollment = await this.courses.findEnrollment(userId, lesson.courseId);
+    if (enrollment?.status !== "Active") {
+      throw new ForbiddenError("Not enrolled in this course");
+    }
+
     await this.courses.upsertLessonProgress(userId, lessonId);
     return { status: "success" as const, message: "Progress updated" };
   }

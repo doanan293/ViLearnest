@@ -119,12 +119,12 @@ Define `RunFixtures = { ref: RunRef; actors: Record<Actor, { id: string; email: 
 
 **Interfaces:** `findPublicCourseBySlug(slug: string): Promise<PublicCourse | undefined>` and `findLessonAccess(lessonId: string): Promise<{ id: string; courseId: string } | undefined>`. `PublicCourse` retains existing course metadata and curriculum IDs/titles/positions, excluding lesson `description`, `videoKey`, `thumbnailKey` and progress. Existing protected DTOs remain separate.
 
-- [ ] Write `public detail hides unpublished courses`, `public curriculum excludes protected content`, `completion requires active enrollment`, `missing lesson is 404`, `repeat completion has one row`, `learners have isolated progress`, and `active enrollment retains archived course access` regressions. Assert 404/403 explicitly and count stored progress rows after rejected/repeated writes.
-- [ ] Run `npm run test:integration --workspace=@andv-lms/backend -- --runInBand course-access`; confirm the current completion/public lookup defects fail.
-- [ ] Implement published-only public lookup and explicit lesson projection, Active enrollment validation before progress writes, and response-schema errors. Check consumers before removing protected fields; make only necessary type/consumer adjustments.
-- [ ] Add `PUBLIC-visibility`, `PUBLIC-transition`, `LEARN-access`, `LEARN-progress`, `LEARN-isolation` scenarios. A fixture with both learners actively enrolled proves progress isolation; separate Pending/no-enrollment fixtures prove denial. Read back state after each mutation.
-- [ ] Rerun integration tests; run `bru run 04-public-courses --env local` and `bru run 06-learning-access --env local` independently. Run affected frontend tests and workspace build if the DTO changed.
-- [ ] Commit with `fix: enforce course visibility and learning access`.
+- [x] Write `public detail hides unpublished courses`, `public curriculum excludes protected content`, `completion requires active enrollment`, `missing lesson is 404`, `repeat completion has one row`, `learners have isolated progress`, and `active enrollment retains archived course access` regressions. Assert 404/403 explicitly and count stored progress rows after rejected/repeated writes.
+- [x] Run `npm run test:integration --workspace=@andv-lms/backend -- --runInBand course-access`; confirmed the prior public lookup exposed Draft, curriculum included lesson secrets, and Pending completion returned 200 before fixing.
+- [x] Implement published-only public lookup and explicit lesson projection, Active enrollment validation before progress writes, and response-schema errors. Checked frontend consumers; their existing DTO fields remain present.
+- [x] Add `PUBLIC-visibility`, `PUBLIC-transition`, `LEARN-access`, `LEARN-progress`, `LEARN-isolation` scenarios. A fixture with both learners actively enrolled proves progress isolation; separate Pending/no-enrollment fixtures prove denial. Read back state after each mutation.
+- [x] Rerun integration tests; run `bru run 04-public-courses --env local --disable-cookies --bail` and `bru run 06-learning-access --env local --disable-cookies --bail` independently. Frontend server-client tests and production build pass.
+- [x] Commit with `fix: enforce course visibility and learning access`.
 
 ## Task 7: Make administration tests prove CRUD, atomic reorder and deletion
 
