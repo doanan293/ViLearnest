@@ -82,6 +82,7 @@ function makeManifest(fixtures: RunFixtures): RunManifest {
     ids: fixtures.ids,
     resources: [...userResources, ...courseResources],
     retained: [],
+    ownedStorageKeys: [],
   };
 }
 
@@ -356,7 +357,7 @@ export async function cleanupRun(
   return withRunLock(ref, async () => {
     let manifest = await readRunManifest(ref);
     if (!manifest) throw new Error("run manifest was not found");
-    if (manifest.status === "cleaned") {
+    if (manifest.status === "cleaned" && !["auth", "payment", "storage"].includes(ref.suite)) {
       return {
         remaining: [],
         retained: (manifest.retained ?? []).map((resource) =>
@@ -374,13 +375,32 @@ export async function cleanupRun(
       if (user)
         manifest = { ...manifest, actors: { ...manifest.actors, learnerA: { id: user.id, email: user.email } } };
     }
-    if (ref.suite === "payment" && manifest.status !== "cleaning") {
+    if (ref.suite === "payment") {
       const discovered = await discoverPaymentResources(ref, manifest);
       const resources = [...manifest.resources];
       for (const resource of discovered) {
-        if (!resources.some((entry) => JSON.stringify(entry) === JSON.stringify(resource))) resources.push(resource);
+        if (
+          !resources.some((entry) => JSON.stringify(entry) === JSON.stringify(resource)) &&
+          !(manifest.retained ?? []).some((entry) => JSON.stringify(entry) === JSON.stringify(resource))
+        )
+          resources.push(resource);
       }
       manifest = { ...manifest, resources };
+    }
+    if (ref.suite === "storage") {
+      const ownedStorageKeys = [
+        ...new Set([
+          ...(manifest.ownedStorageKeys ?? []),
+          ...manifest.resources.filter((resource) => resource.kind === "storage").map((resource) => resource.key),
+        ]),
+      ];
+      const resources = [...manifest.resources];
+      for (const key of ownedStorageKeys) {
+        assertOwnedStorageKey(ref, key);
+        if (!resources.some((entry) => entry.kind === "storage" && entry.key === key))
+          resources.push({ kind: "storage", key });
+      }
+      manifest = { ...manifest, resources, ownedStorageKeys };
     }
     // Persist discoveries before deleting the only database linkage to created resources.
     manifest = { ...manifest, status: "cleaning" };

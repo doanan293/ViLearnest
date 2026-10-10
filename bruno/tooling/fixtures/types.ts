@@ -33,4 +33,5 @@ export type RunManifest = {
   ids: Record<string, string>;
   resources: OwnedResource[];
   retained: OwnedResource[];
+  ownedStorageKeys?: string[];
 };

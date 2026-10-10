@@ -66,6 +66,7 @@ it("SIGINT stops new folders and starts bounded cleanup for the interrupted run"
   expect(deps.cleanupRun).toHaveBeenCalledTimes(1);
   expect(deps.cleanupRun.mock.calls[0][1].timeoutMs).toBe(5000);
   expect(result.results[1].outcome).toBe("not-run");
+  expect(result.results[0].recovery).toContain("test:api:cleanup");
 });
 
 it("retains only request filenames/status/counts instead of cookies, tokens, OTPs or signed URLs", () => {

@@ -164,7 +164,7 @@ describe("run-scoped Bruno fixtures", () => {
     await expect(cleanupRun(runStorage, removeStorageObject)).resolves.toEqual({ remaining: [], retained: [] });
     expect(attempts).toBe(2);
     await expect(cleanupRun(runStorage, removeStorageObject)).resolves.toEqual({ remaining: [], retained: [] });
-    expect(attempts).toBe(2);
+    expect(attempts).toBe(3);
   });
 
   it("reports retained provider history separately from cleanup failures", async () => {
@@ -278,4 +278,48 @@ it("does not insert DB fixtures when initial ownership persistence fails", async
   } finally {
     await integration.close();
   }
+});
+
+it("reconciles a late auth signup after an earlier cleanup reported cleaned", async () => {
+  const ref: RunRef = { runId: "e23e4567-e89b-42d3-a456-426614174000", suite: "auth" };
+  const fixture = await setupRun(ref);
+  await cleanupRun(ref);
+  const integration = await openIntegrationDatabase();
+  const id = "bruno-late-auth-request";
+  try {
+    await integration.db.insert(schema.user).values({ id, name: "Late Signup", email: fixture.actors.learnerA.email });
+    await cleanupRun(ref);
+    expect(await integration.db.query.user.findFirst({ where: eq(schema.user.id, id) })).toBeUndefined();
+  } finally {
+    await integration.db.delete(schema.user).where(eq(schema.user.id, id));
+    await integration.close();
+  }
+});
+
+it("reconciles a late payment resource even after cleanup reported cleaned", async () => {
+  const ref: RunRef = { runId: "f23e4567-e89b-42d3-a456-426614174000", suite: "payment" };
+  await setupRun(ref);
+  let completed = false;
+  const discovery = async () => (completed ? [{ kind: "stripe-session" as const, id: "cs_test_late_checkout" }] : []);
+  await cleanupRun(ref, undefined, async () => "retained", discovery);
+  completed = true;
+  expect(await cleanupRun(ref, undefined, async () => "retained", discovery)).toEqual({
+    remaining: [],
+    retained: ["cs_test_late_checkout"],
+  });
+});
+
+it("reconciles a late presigned upload after storage cleanup succeeded", async () => {
+  const ref: RunRef = { runId: "123e4567-e89b-42d3-a456-426614174001", suite: "storage" };
+  await setupRun(ref);
+  const key = `uploads/123-${ref.runId}-late.txt`;
+  await recordResource(ref, { kind: "storage", key });
+  let exists = true;
+  const remove = async () => {
+    exists = false;
+  };
+  await cleanupRun(ref, remove);
+  exists = true; // The backend/presigned PUT completes after the first cleanup.
+  await cleanupRun(ref, remove);
+  expect(exists).toBe(false);
 });

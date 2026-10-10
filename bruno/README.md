@@ -61,7 +61,7 @@ CLI always attempts scoped cleanup after process errors, assertion failures and 
 npm run test:api:cleanup -- --run-id <uuid> --suite <suite>
 ```
 
-Desktop can run the folder's final cleanup request while its `runId` remains available, or use that CLI recovery command. Cleanup deletes only registered resources for that run. S3 failures remain in `remaining` for retry. Stripe open sessions are expired and owned customers deleted; historical Checkout Session records stay in `retained`, independently of cleanup failures. Repeated cleanup is safe.
+Desktop can run the folder's final cleanup request while its `runId` remains available, or use that CLI recovery command. Cleanup deletes only registered resources for that run. S3 failures remain in `remaining` for retry. Stripe open sessions are expired and owned customers deleted; historical Checkout Session records stay in `retained`, independently of cleanup failures. Repeated cleanup is safe. Stopping the CLI cannot cancel an already dispatched backend operation: after interruption, wait for pending API operations to finish and run the recovery command again. Auth/payment recovery rechecks exact run-owned accounts and provider resources; storage recovery retains and deletes its exact owned key ledger even when the manifest was previously marked cleaned.
 
 Payment executes real test checkout initiation and synthetic signed webhook validation through the real signature verifier. It does not submit a card payment. External OAuth/browser redirects remain explicitly excluded and unverified.
 

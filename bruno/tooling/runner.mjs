@@ -187,7 +187,7 @@ export async function runSuites(options, injected = {}) {
         } catch {
           cleanupRemaining = ["cleanup-unverified"];
         }
-        if (cleanupRemaining.length)
+        if (cleanupRemaining.length || signal?.aborted)
           recovery = `npm run test:api:cleanup -- --run-id ${runRef.runId} --suite ${suite} --env ${env}`;
       }
       await rm(temporary, { recursive: true, force: true });
