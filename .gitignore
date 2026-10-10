@@ -60,3 +60,5 @@ __pycache__/
 !bruno/coverage/inventory.json
 /.bruno-reports/
 /.bruno-build/
+
+/backend/sample-courses/

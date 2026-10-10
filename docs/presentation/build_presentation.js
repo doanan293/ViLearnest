@@ -24,7 +24,7 @@ const COLORS = {
 	ERROR_RED: "C62828"
 };
 
-const IMAGES_DIR = path.join(__dirname, "../docs/report/images");
+const IMAGES_DIR = path.join(__dirname, "../report/images");
 
 // Natural Dimensions of Report PNG Images
 const IMAGE_SIZES = {
@@ -741,7 +741,7 @@ slide18.addText("Q & A — Thảo luận & Giải đáp thắc mắc bài tập 
 });
 
 // Save Presentation
-const outputPath = path.join(__dirname, "../docs/presentation/bruno-lms-presentation.pptx");
+const outputPath = path.join(__dirname, "bruno-lms-presentation.pptx");
 
 pptx.writeFile({ fileName: outputPath })
 	.then(fileName => {

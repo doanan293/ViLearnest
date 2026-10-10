@@ -640,7 +640,7 @@ function printHelp() {
 
 Options:
   --dry-run       Fetch metadata and write manifests without downloading videos.
-  --output-root   Root directory for generated batch courses. Defaults to ./sample-courses.
+  --output-root   Root directory for generated batch courses. Defaults to backend/sample-courses.
   --only          Prepare only one catalog slug in batch mode. Can be repeated.
 `);
 }
