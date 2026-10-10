@@ -155,10 +155,12 @@ export function routeKey(route: RouteEntry) {
 async function listFiles(root: string, directory = root): Promise<string[]> {
   const entries = await readdir(directory, { withFileTypes: true });
   const nested = await Promise.all(
-    entries.map((entry) => {
-      const path = join(directory, entry.name);
-      return entry.isDirectory() ? listFiles(root, path) : [path];
-    })
+    entries
+      .filter((entry) => !["environments", "node_modules", ".git", "reports"].includes(entry.name))
+      .map((entry) => {
+        const path = join(directory, entry.name);
+        return entry.isDirectory() ? listFiles(root, path) : [path];
+      })
   );
   return nested.flat();
 }

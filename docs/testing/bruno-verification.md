@@ -81,3 +81,9 @@ webhook replay without duplicate activation.
 Bruno support code and unit tests were moved out of `backend/`. The helper now runs as a separate loopback server; the product no longer registers helper routes or reads helper configuration. Storage uses the normal `uploads/<timestamp>-<filename>` key convention; the external test helper validates the run UUID embedded in each filename.
 
 After relocation, backend and tooling builds passed, all 23 integration tests passed, and the auth and real-provider storage suites passed 22/22 and 25/25 requests against separate product/helper processes. The helper-boundary regression asserts that the product API returns 404 even with helper flags set.
+
+## Executable coverage inventory
+
+Task 10 validated 73 actual Fastify route registrations and 47 product/delegated operations against parsed requests and maintained scenario references. Coverage regression tests passed 12/12 across inventory/registration/auth helper suites. The generated report defaults to `not-run` unless execution evidence is explicitly supplied. Helper requests do not count as product coverage.
+
+Added frontend-used email-existence, Better Auth client-session and email-OTP login cases passed in the independent auth suite (32/32). Active lesson content and enrollment membership checks were added to learning-access, which passed 20/20 requests after correcting the list DTO field name (`Course`).

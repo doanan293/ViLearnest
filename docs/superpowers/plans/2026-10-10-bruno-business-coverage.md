@@ -183,11 +183,18 @@ Define `RunFixtures = { ref: RunRef; actors: Record<Actor, { id: string; email: 
 
 `collectRegisteredRoutes(): Promise<RouteEntry[]>` observes `onRoute` before registration, with app/database handles closed afterward. `parseBrunoRequests(root: string): Promise<{ file: string; method: string; url: string }[]>`; `validateCoverage(routes, requests, inventory): string[]`; `renderCoverageReport(inventory, evidence): string` keeps inventory and actual execution status separate. If needed, `build(opts, hooks?: { onRoute?: onRouteHookHandler })` offers the minimal registration seam.
 
-- [ ] Add tests for a newly registered route missing inventory, stale request file, wrong HTTP method, normalized parameter/trailing-slash match, public operation covered only by a 401 request, and explicitly excluded generated/helper/OAuth routes. `expect(validateCoverage(...)).toContain(...)` must identify each problem precisely.
-- [ ] Run tests red. Use the installed Bruno parser from the CLI-compatible version; declare a direct dependency if importing it rather than relying on hoisting. Observe actual Fastify registrations instead of maintaining source-file regex lists.
-- [ ] Enumerate all product routes and concrete app-used auth operations. Map each to successful/negative/access scenarios at the named layer; add any missing first-party endpoint cases to their business folder. Do not count helper requests as product coverage.
-- [ ] Provide `npm run test:api:coverage`; it fails on inventory errors and writes the readable report. Report execution as `not-run` unless corresponding run evidence exists. CLI JSON evidence must be redacted before retention.
-- [ ] Run coverage tests and command; compare with the original route set. Commit with `test: validate Bruno coverage against registered routes`.
+- [x] Add tests for a newly registered route missing inventory, stale request file, wrong HTTP method, normalized parameter/trailing-slash match, public operation covered only by a 401 request, and explicitly excluded generated/helper/OAuth routes. `expect(validateCoverage(...)).toContain(...)` must identify each problem precisely.
+- [x] Run tests red. Use the installed Bruno parser from the CLI-compatible version; declare a direct dependency if importing it rather than relying on hoisting. Observe actual Fastify registrations instead of maintaining source-file regex lists.
+- [x] Enumerate all product routes and concrete app-used auth operations. Map each to successful/negative/access scenarios at the named layer; add any missing first-party endpoint cases to their business folder. Do not count helper requests as product coverage.
+- [x] Provide `npm run test:api:coverage`; it fails on inventory errors and writes the readable report. Report execution as `not-run` unless corresponding run evidence exists. CLI JSON evidence must be redacted before retention.
+- [x] Run coverage tests and command; compare with the original route set. Commit with `test: validate Bruno coverage against registered routes`.
+
+### Task 10 rulings
+
+- User-required separation is implemented in commit `ff81218`: no Bruno imports, routes or configuration remain in backend product source. All subsequent tooling stays under `bruno/`.
+- Coverage uses CLI-compatible `@usebruno/filestore` 0.10.0 directly and actual Fastify `onRoute` registrations. Parser metadata includes expected response status assertions only to detect public routes with 401-only coverage; this is not execution evidence.
+- Fastify HEAD/CORS/Swagger routes are explicitly excluded with reasons. Better Auth wildcard dispatch is expanded into concrete frontend-used operations; external OAuth redirects remain explicitly unverified.
+- Inventory contains 73 registrations, 47 product/delegated operations and 160 named scenarios; paid confirmation and atomic/concurrent invariants also reference backend integration tests. Report status defaults to `not-run`.
 
 ## Task 11: Unify CLI selection, failure recovery and collection migration
 

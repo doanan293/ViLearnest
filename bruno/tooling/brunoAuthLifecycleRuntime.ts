@@ -18,8 +18,8 @@ const allowedTypes = new Set<BrunoAuthLifecycleOtpType>([
   "forget-password",
   "change-email",
 ]);
-const allowedRunOtpTypes = new Set(["email-verification", "forget-password"]);
-type RunOtpType = "email-verification" | "forget-password";
+const allowedRunOtpTypes = new Set(["email-verification", "forget-password", "sign-in"]);
+type RunOtpType = "email-verification" | "forget-password" | "sign-in";
 type Database = typeof import("../../backend/src/db/index.js").db;
 
 async function withDatabase<T>(operation: (database: Database) => Promise<T>): Promise<T> {

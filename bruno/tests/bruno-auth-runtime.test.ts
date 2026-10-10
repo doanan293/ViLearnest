@@ -66,7 +66,7 @@ describe("run-scoped Bruno auth helpers", () => {
       method: "POST",
       url: "/runs/otp",
       headers,
-      payload: { ...ref, actor: "learnerA", type: "sign-in" },
+      payload: { ...ref, actor: "learnerA", type: "change-email" },
     });
     const foreignActor = await app.inject({
       method: "POST",
@@ -79,6 +79,18 @@ describe("run-scoped Bruno auth helpers", () => {
     expect(foreignActor.statusCode).toBe(400);
     expect(dependencies.readRunOtp).not.toHaveBeenCalled();
     expect(dependencies.recordRegisteredActor).not.toHaveBeenCalled();
+    await app.close();
+  });
+  it("allows a run-owned sign-in OTP lookup", async () => {
+    const dependencies = createDependencies();
+    const app = await buildApp(dependencies);
+    const response = await app.inject({
+      method: "POST",
+      url: "/runs/otp",
+      headers: { "x-bruno-helper-token": "local-helper-token" },
+      payload: { runId: "123e4567-e89b-42d3-a456-426614174000", suite: "auth", actor: "learnerA", type: "sign-in" },
+    });
+    expect(response.statusCode).toBe(200);
     await app.close();
   });
 });

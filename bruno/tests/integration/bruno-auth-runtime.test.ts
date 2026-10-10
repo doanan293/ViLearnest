@@ -58,7 +58,7 @@ describe("run-owned authentication runtime", () => {
       await expect(readRunOtp(runA, "learnerA", "email-verification")).resolves.toEqual({ email, otp: "123456" });
       await expect(readRunOtp(runA, "learnerB", "email-verification")).rejects.toThrow("No unexpired Better Auth OTP");
       await expect(readRunOtp(runB, "learnerA", "email-verification")).rejects.toThrow("No unexpired Better Auth OTP");
-      await expect(readRunOtp(runA, "learnerA", "sign-in" as never)).rejects.toThrow("OTP type is not supported");
+      await expect(readRunOtp(runA, "learnerA", "change-email" as never)).rejects.toThrow("OTP type is not supported");
       await expect(recordRegisteredActor(runA, "learnerA", foreignUserId)).rejects.toThrow(
         "registered account does not belong to this run actor"
       );

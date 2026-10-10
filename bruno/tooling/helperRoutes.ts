@@ -74,7 +74,7 @@ const runOtpBodySchema = {
     runId: runRefBodySchema.properties.runId,
     suite: runRefBodySchema.properties.suite,
     actor: { type: "string", enum: ["admin", "learnerA", "learnerB"] },
-    type: { type: "string", enum: ["email-verification", "forget-password"] },
+    type: { type: "string", enum: ["email-verification", "forget-password", "sign-in"] },
   },
 } as const;
 
