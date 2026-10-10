@@ -1,6 +1,6 @@
 import { drizzle } from "drizzle-orm/postgres-js";
 import postgres from "postgres";
-import * as schema from "../../backend/src/db/schema.js";
+import * as schema from "../../src/db/schema.js";
 
 export function requireTestDatabaseUrl(env: Record<string, string | undefined> = process.env) {
   const value = env.TEST_DATABASE_URL?.trim();

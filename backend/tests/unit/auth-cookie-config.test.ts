@@ -1,5 +1,5 @@
 import { describe, expect, it } from "@jest/globals";
-import { getAuthCookieOptions, parseAuthCookieSecure } from "../src/config/auth-cookie.js";
+import { getAuthCookieOptions, parseAuthCookieSecure } from "../../src/config/auth-cookie.js";
 
 describe("auth cookie config", () => {
   it("defaults to non-secure lax cookies outside production", () => {

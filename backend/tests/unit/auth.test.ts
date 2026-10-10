@@ -22,7 +22,7 @@ describe("auth configuration", () => {
     delete process.env.AUTH_GOOGLE_CLIENT_SECRET;
 
     try {
-      const { auth } = await import("../src/auth.js");
+      const { auth } = await import("../../src/auth.js");
 
       expect(auth).toBeDefined();
       expect(auth.options.baseURL).toBe("http://localhost:5000");

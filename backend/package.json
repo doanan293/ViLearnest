@@ -18,7 +18,8 @@
     "lint:fix": "biome lint --write --unsafe .",
     "format": "biome format --write .",
     "check": "biome check .",
-    "check:fix": "biome check --write --unsafe ."
+    "check:fix": "biome check --write --unsafe .",
+    "typecheck:tests": "tsc --project tsconfig.jest.json --noEmit"
   },
   "dependencies": {
     "@arcjet/node": "^1.5.0",

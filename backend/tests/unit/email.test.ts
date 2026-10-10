@@ -1,5 +1,5 @@
 import { afterEach, beforeEach, describe, expect, it, jest } from "@jest/globals";
-import { sendEmail } from "../src/utils/email.js";
+import { sendEmail } from "../../src/utils/email.js";
 
 describe("sendEmail", () => {
   let consoleLogSpy: jest.SpiedFunction<typeof console.log>;

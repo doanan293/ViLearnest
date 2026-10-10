@@ -2,17 +2,17 @@ import { afterAll, beforeAll, describe, expect, it, jest } from "@jest/globals";
 import { eq } from "drizzle-orm";
 import type { FastifyInstance } from "fastify";
 import type Stripe from "stripe";
-import { build } from "../../backend/src/app.js";
-import { config } from "../../backend/src/config/index.js";
-import { client, db } from "../../backend/src/db/index.js";
-import * as schema from "../../backend/src/db/schema.js";
+import { build } from "../../src/app.js";
+import { config } from "../../src/config/index.js";
+import { client, db } from "../../src/db/index.js";
+import * as schema from "../../src/db/schema.js";
 import {
   buildBrunoCheckoutCompletedPayload,
   buildStripeWebhookSignature,
-} from "../../bruno/tooling/brunoPaymentWebhook.js";
-import { cleanupRun, setupRun } from "../../bruno/tooling/fixtures/fixtures.js";
-import { readRunManifest } from "../../bruno/tooling/fixtures/runStore.js";
-import type { RunFixtures, RunRef } from "../../bruno/tooling/fixtures/types.js";
+} from "../../../bruno/tooling/brunoPaymentWebhook.js";
+import { cleanupRun, setupRun } from "../../../bruno/tooling/fixtures/fixtures.js";
+import { readRunManifest } from "../../../bruno/tooling/fixtures/runStore.js";
+import type { RunFixtures, RunRef } from "../../../bruno/tooling/fixtures/types.js";
 
 const ref: RunRef = { runId: "d23e4567-e89b-42d3-a456-426614174000", suite: "payment" };
 let app: FastifyInstance;

@@ -1,6 +1,6 @@
 import { describe, expect, it, jest } from "@jest/globals";
-import { BadRequestError } from "../src/lib/errors.js";
-import { type ProfileRepositoryPort, ProfileService } from "../src/services/profileService.js";
+import { BadRequestError } from "../../src/lib/errors.js";
+import { type ProfileRepositoryPort, ProfileService } from "../../src/services/profileService.js";
 
 const baseUser = {
   id: "user-1",

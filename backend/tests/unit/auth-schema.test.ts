@@ -1,6 +1,6 @@
 import { describe, expect, it } from "@jest/globals";
 import { getTableColumns } from "drizzle-orm";
-import { account, user } from "../src/db/schema.js";
+import { account, user } from "../../src/db/schema.js";
 
 describe("auth schema", () => {
   it("stores credential passwords on account records, not user records", () => {

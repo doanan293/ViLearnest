@@ -8,6 +8,6 @@
   },
   "include": [
     "tooling/**/*.ts",
-    "../tests/helpers/**/*.ts"
+    "../backend/tests/support/**/*.ts"
   ]
 }

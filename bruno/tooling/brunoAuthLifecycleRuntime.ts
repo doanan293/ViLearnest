@@ -1,6 +1,6 @@
 import { and, eq, gt } from "drizzle-orm";
 import * as schema from "../../backend/src/db/schema.js";
-import { openIntegrationDatabase } from "../../tests/helpers/integrationDatabase.js";
+import { openIntegrationDatabase } from "../../backend/tests/support/integrationDatabase.js";
 import { getBrunoAuthLifecycleOtpIdentifier, parseBrunoAuthLifecycleOtpValue } from "./brunoAuthLifecycle.js";
 import { readRun } from "./fixtures/fixtures.js";
 import type { Actor, RunRef } from "./fixtures/types.js";

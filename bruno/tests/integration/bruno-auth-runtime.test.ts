@@ -1,7 +1,7 @@
 import { afterAll, describe, expect, it } from "@jest/globals";
 import { eq } from "drizzle-orm";
 import * as schema from "../../../backend/src/db/schema.js";
-import { openIntegrationDatabase } from "../../../tests/helpers/integrationDatabase.js";
+import { openIntegrationDatabase } from "../../../backend/tests/support/integrationDatabase.js";
 import { getBrunoAuthLifecycleOtpIdentifier } from "../../tooling/brunoAuthLifecycle.js";
 import { readRunOtp } from "../../tooling/brunoAuthLifecycleRuntime.js";
 import { cleanupRun, recordRegisteredActor, setupRun } from "../../tooling/fixtures/fixtures.js";

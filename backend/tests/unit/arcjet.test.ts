@@ -11,7 +11,7 @@ describe("parseArcjetMode", () => {
   it("uses dry-run mode when configured", async () => {
     process.env.ARCJET_MODE = "DRY_RUN";
 
-    const { parseArcjetMode } = await import("../src/config/arcjet.js");
+    const { parseArcjetMode } = await import("../../src/config/arcjet.js");
 
     expect(parseArcjetMode()).toBe("DRY_RUN");
   });
@@ -19,7 +19,7 @@ describe("parseArcjetMode", () => {
   it("uses live mode when configured", async () => {
     process.env.ARCJET_MODE = "LIVE";
 
-    const { parseArcjetMode } = await import("../src/config/arcjet.js");
+    const { parseArcjetMode } = await import("../../src/config/arcjet.js");
 
     expect(parseArcjetMode()).toBe("LIVE");
   });
@@ -27,7 +27,7 @@ describe("parseArcjetMode", () => {
   it("fails fast when ARCJET_MODE is missing", async () => {
     delete process.env.ARCJET_MODE;
 
-    const { parseArcjetMode } = await import("../src/config/arcjet.js");
+    const { parseArcjetMode } = await import("../../src/config/arcjet.js");
 
     expect(() => parseArcjetMode()).toThrow("ARCJET_MODE must be set to LIVE or DRY_RUN");
   });
@@ -35,7 +35,7 @@ describe("parseArcjetMode", () => {
   it("fails fast when ARCJET_MODE is invalid", async () => {
     process.env.ARCJET_MODE = "development";
 
-    const { parseArcjetMode } = await import("../src/config/arcjet.js");
+    const { parseArcjetMode } = await import("../../src/config/arcjet.js");
 
     expect(() => parseArcjetMode()).toThrow("ARCJET_MODE must be set to LIVE or DRY_RUN");
   });

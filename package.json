@@ -27,7 +27,7 @@
     "test:api:all": "node bruno/tooling/run.mjs all",
     "bruno:helper": "tsx --env-file=backend/.env bruno/tooling/server.ts",
     "test:bruno:tooling": "NODE_OPTIONS='--experimental-vm-modules --disable-warning=ExperimentalWarning' jest --config bruno/jest.config.mjs",
-    "test:integration": "NODE_OPTIONS='--experimental-vm-modules --disable-warning=ExperimentalWarning' jest --config tests/jest.integration.config.mjs",
+    "test:integration": "NODE_OPTIONS='--experimental-vm-modules --disable-warning=ExperimentalWarning' jest --config backend/jest.integration.config.mjs",
     "check:bruno": "biome check bruno/tooling bruno/tests tests",
     "build:bruno": "tsc --project bruno/tsconfig.json --noEmit",
     "test:api:coverage": "tsx --env-file=backend/.env bruno/tooling/check-coverage.ts",
@@ -38,7 +38,9 @@
     "test:api:admin-courses": "node bruno/tooling/run.mjs admin-courses",
     "test:api:learning-access": "node bruno/tooling/run.mjs learning-access",
     "test:api:storage": "node bruno/tooling/run.mjs storage",
-    "test:api:cleanup": "node bruno/tooling/run.mjs cleanup"
+    "test:api:cleanup": "node bruno/tooling/run.mjs cleanup",
+    "test:bruno:integration": "NODE_OPTIONS='--experimental-vm-modules --disable-warning=ExperimentalWarning' jest --config bruno/jest.integration.config.mjs",
+    "typecheck:bruno:tests": "tsc --project bruno/tsconfig.tests.json --noEmit"
   },
   "devDependencies": {
     "@types/jest": "^30.0.0",

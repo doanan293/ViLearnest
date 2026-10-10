@@ -1,7 +1,7 @@
 import { describe, expect, it, jest } from "@jest/globals";
 import type Stripe from "stripe";
-import type { CourseRepository } from "../src/db/repository/courseRepository.js";
-import { CourseService } from "../src/services/courseService.js";
+import type { CourseRepository } from "../../src/db/repository/courseRepository.js";
+import { CourseService } from "../../src/services/courseService.js";
 
 const existingCourse = {
   id: "course-1",

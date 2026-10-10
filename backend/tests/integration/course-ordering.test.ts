@@ -1,12 +1,12 @@
 import { afterAll, beforeAll, describe, expect, it } from "@jest/globals";
 import { eq, sql } from "drizzle-orm";
 import type { FastifyInstance } from "fastify";
-import { build } from "../../backend/src/app.js";
-import { client } from "../../backend/src/db/index.js";
-import * as schema from "../../backend/src/db/schema.js";
-import { cleanupRun, setupRun } from "../../bruno/tooling/fixtures/fixtures.js";
-import type { RunFixtures, RunRef } from "../../bruno/tooling/fixtures/types.js";
-import { openIntegrationDatabase } from "../helpers/integrationDatabase.js";
+import { build } from "../../src/app.js";
+import { client } from "../../src/db/index.js";
+import * as schema from "../../src/db/schema.js";
+import { cleanupRun, setupRun } from "../../../bruno/tooling/fixtures/fixtures.js";
+import type { RunFixtures, RunRef } from "../../../bruno/tooling/fixtures/types.js";
+import { openIntegrationDatabase } from "../support/integrationDatabase.js";
 
 const ref: RunRef = { runId: "923e4567-e89b-42d3-a456-426614174000", suite: "admin-courses" };
 let app: FastifyInstance;

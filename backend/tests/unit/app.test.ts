@@ -1,5 +1,5 @@
 import { describe, expect, it } from "@jest/globals";
-import { HttpError } from "../src/lib/errors.js";
+import { HttpError } from "../../src/lib/errors.js";
 
 describe("HttpError", () => {
   it("stores the HTTP status code and message", () => {

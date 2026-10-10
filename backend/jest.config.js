@@ -16,7 +16,7 @@ export default {
       },
     ],
   },
-  testMatch: ["<rootDir>/tests/**/*.test.ts"],
+  testMatch: ["<rootDir>/tests/unit/**/*.test.ts"],
   testPathIgnorePatterns: ["<rootDir>/tests/integration/"],
   testTimeout: 30000,
   maxWorkers: 1,

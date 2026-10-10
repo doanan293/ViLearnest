@@ -8,7 +8,7 @@ describe("Bruno integration database configuration", () => {
 
   it("refuses to connect when an isolated test database URL is missing", async () => {
     delete process.env.TEST_DATABASE_URL;
-    const { openIntegrationDatabase } = await import("../../tests/helpers/integrationDatabase.js");
+    const { openIntegrationDatabase } = await import("../support/integrationDatabase.js");
 
     await expect(openIntegrationDatabase()).rejects.toThrow(
       "TEST_DATABASE_URL must point to an isolated test database"
@@ -16,7 +16,7 @@ describe("Bruno integration database configuration", () => {
   });
 
   it("rejects database names that do not identify an isolated test database", async () => {
-    const { openIntegrationDatabase } = await import("../../tests/helpers/integrationDatabase.js");
+    const { openIntegrationDatabase } = await import("../support/integrationDatabase.js");
 
     await expect(
       openIntegrationDatabase({ TEST_DATABASE_URL: "postgres://user:password@localhost/production" })

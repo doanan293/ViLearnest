@@ -1,7 +1,7 @@
 import { hashPassword } from "better-auth/crypto";
 import { and, eq, inArray, like } from "drizzle-orm";
 import * as schema from "../../../backend/src/db/schema.js";
-import { openIntegrationDatabase } from "../../../tests/helpers/integrationDatabase.js";
+import { openIntegrationDatabase } from "../../../backend/tests/support/integrationDatabase.js";
 import { getBrunoPassword, tipTapDocument } from "./content.js";
 import { readRunManifest, updateRunManifest, withRunLock, writeRunManifest } from "./runStore.js";
 import { assertOwnedStorageKey, deleteOwnedObject } from "./storageProbe.js";

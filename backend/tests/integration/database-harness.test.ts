@@ -1,6 +1,6 @@
 import { describe, expect, it } from "@jest/globals";
 import { sql } from "drizzle-orm";
-import { openIntegrationDatabase } from "../helpers/integrationDatabase.js";
+import { openIntegrationDatabase } from "../support/integrationDatabase.js";
 
 describe("isolated integration database harness", () => {
   it("connects only to TEST_DATABASE_URL and closes its own client", async () => {
