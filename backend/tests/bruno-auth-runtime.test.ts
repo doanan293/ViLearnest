@@ -8,7 +8,7 @@ function createDependencies() {
     token: "local-helper-token",
     resetAndSeedBrunoApi: jest.fn(async () => ({})),
     setupRun: jest.fn(async (ref: RunRef) => ({ ref, actors: {}, ids: {} })),
-    cleanupRun: jest.fn(async () => ({ remaining: [] as string[] })),
+    cleanupRun: jest.fn(async () => ({ remaining: [] as string[], retained: [] as string[] })),
     assertBrunoStorageEnv: jest.fn(() => undefined),
     assertBrunoPaymentEnv: jest.fn(() => undefined),
     exportBrunoPaymentWebhookRuntime: jest.fn(async () => ({})),

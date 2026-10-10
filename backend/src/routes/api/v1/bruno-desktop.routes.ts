@@ -7,7 +7,11 @@ import type { Actor, RunRef } from "../../../scripts/bruno/types.js";
 import type { BrunoAuthLifecycleOtpType } from "../../../scripts/brunoAuthLifecycle.js";
 import { exportBrunoAuthLifecycleOtp, readRunOtp } from "../../../scripts/brunoAuthLifecycleRuntime.js";
 import { assertBrunoPaymentEnv } from "../../../scripts/brunoPaymentEnv.js";
-import { exportBrunoPaymentWebhookRuntime } from "../../../scripts/brunoPaymentRuntime.js";
+import {
+  buildRunPaymentEvent,
+  exportBrunoPaymentWebhookRuntime,
+  trackRunPaymentSession,
+} from "../../../scripts/brunoPaymentRuntime.js";
 import { assertBrunoStorageEnv } from "../../../scripts/brunoStorageEnv.js";
 import { resetAndSeedBrunoApi } from "../../../scripts/seed-bruno-api.js";
 
@@ -27,6 +31,8 @@ type BrunoDesktopRouteDependencies = {
   recordRegisteredActor: typeof recordRegisteredActor;
   trackOwnedStorage: typeof trackOwnedStorage;
   inspectOwnedObject: typeof inspectOwnedObject;
+  trackRunPaymentSession: typeof trackRunPaymentSession;
+  buildRunPaymentEvent: typeof buildRunPaymentEvent;
 };
 
 type AuthLifecycleOtpBody = {
@@ -95,6 +101,39 @@ const storageObjectBodySchema = {
   },
 } as const;
 
+const paymentSessionBodySchema = {
+  type: "object",
+  required: ["runId", "suite", "sessionId"],
+  additionalProperties: false,
+  properties: {
+    runId: runRefBodySchema.properties.runId,
+    suite: runRefBodySchema.properties.suite,
+    sessionId: { type: "string", pattern: "^cs_test_[A-Za-z0-9_]+$" },
+  },
+} as const;
+
+const paymentEventBodySchema = {
+  type: "object",
+  required: ["runId", "suite", "variant"],
+  additionalProperties: false,
+  properties: {
+    runId: runRefBodySchema.properties.runId,
+    suite: runRefBodySchema.properties.suite,
+    variant: {
+      type: "string",
+      enum: ["paid", "unpaid", "wrong-owner", "wrong-course", "missing-metadata", "unknown-enrollment"],
+    },
+  },
+} as const;
+
+type BrunoPaymentEventVariant =
+  | "paid"
+  | "unpaid"
+  | "wrong-owner"
+  | "wrong-course"
+  | "missing-metadata"
+  | "unknown-enrollment";
+
 function readSingleHeader(value: string | string[] | undefined) {
   return Array.isArray(value) ? value[0] : value;
 }
@@ -155,6 +194,24 @@ export function createBrunoDesktopRoutes(dependencies: BrunoDesktopRouteDependen
       }
     );
 
+    fastify.post<{ Body: RunRef & { sessionId: string } }>(
+      "/runs/payment/track",
+      { schema: { body: paymentSessionBodySchema } },
+      async (request) => {
+        const ref = validateRunRef(request.body);
+        return dependencies.trackRunPaymentSession(ref, request.body.sessionId);
+      }
+    );
+
+    fastify.post<{ Body: RunRef & { variant: BrunoPaymentEventVariant } }>(
+      "/runs/payment/event",
+      { schema: { body: paymentEventBodySchema } },
+      async (request) => {
+        const ref = validateRunRef(request.body);
+        return dependencies.buildRunPaymentEvent(ref, request.body.variant);
+      }
+    );
+
     fastify.post<{ Body: RunRef & { key: string } }>(
       "/runs/storage/inspect",
       { schema: { body: storageObjectBodySchema } },
@@ -201,4 +258,6 @@ export const brunoDesktopRoutes = createBrunoDesktopRoutes({
   recordRegisteredActor,
   trackOwnedStorage,
   inspectOwnedObject,
+  trackRunPaymentSession,
+  buildRunPaymentEvent,
 });

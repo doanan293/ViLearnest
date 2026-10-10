@@ -159,6 +159,7 @@ export const coursesRoutes: FastifyPluginAsync = async (fastify) => {
           400: errorResponseSchema,
           401: errorResponseSchema,
           403: errorResponseSchema,
+          404: errorResponseSchema,
         },
       },
     },

@@ -217,7 +217,12 @@ describe("CourseService", () => {
     });
 
     expect(stripe.checkout.sessions.retrieve).toHaveBeenCalledWith("cs_test_123");
-    expect(repository.activateEnrollment).toHaveBeenCalledWith("enrollment-1", "user-1", 3900);
+    expect(repository.activateEnrollment).toHaveBeenCalledWith({
+      enrollmentId: "enrollment-1",
+      userId: "user-1",
+      courseId: "course-1",
+      amountMinor: 3900,
+    });
   });
 
   it("rejects checkout session confirmation for a different user", async () => {

@@ -57,3 +57,21 @@ The storage upload and delete endpoints remain authenticated by LMS session but
 do not enforce per-user object ownership. This remains a separate application
 policy gap; the new run-scoped Bruno helper only constrains test-fixture keys
 and cleanup.
+
+## Payment verification
+
+Task 9 ran `bru run 07-payment --env local --disable-cookies --bail` against a
+real Stripe test account: 32/32 requests passed. Bruno created a real test
+customer and Checkout Session, then submitted synthetic webhook payloads with
+valid Stripe signatures through the application's real signature verification.
+It did not submit a card payment. The paid event activated the owned enrollment;
+unpaid and malformed signed variants left access unchanged. Both learners'
+access/list results and the one-time dashboard enrollment increment were read
+back through the API.
+
+Cleanup expired the open test Checkout Session and deleted the run-owned Stripe
+customer. Stripe retains the expired session as provider history, so cleanup
+reports its ID in `retained` and reports retryable cleanup failures separately
+in `remaining`. Regression integration tests verified ownership checks,
+amount conversion (`49` pending dollars to `4900` active cents), and concurrent
+webhook replay without duplicate activation.

@@ -1,6 +1,6 @@
 import crypto from "node:crypto";
 import { and, asc, desc, eq, gte, inArray, sql } from "drizzle-orm";
-import { BadRequestError, NotFoundError } from "../../lib/errors.js";
+import { BadRequestError, ForbiddenError, NotFoundError } from "../../lib/errors.js";
 import type { db as dbInstance } from "../index.js";
 import * as schema from "../schema.js";
 
@@ -19,6 +19,7 @@ export type PublicCourse = Pick<
 
 export type LessonAccess = { id: string; courseId: string };
 export type ReorderItem = { id: string; position: number };
+export type ActivationInput = { enrollmentId: string; userId: string; courseId: string; amountMinor: number };
 
 export class CourseRepository {
   constructor(private readonly db: Database) {}
@@ -373,11 +374,40 @@ export class CourseRepository {
     });
   }
 
-  activateEnrollment(enrollmentId: string, userId: string, amount: number) {
-    return this.db
-      .update(schema.enrollment)
-      .set({ userId, amount, status: "Active" })
-      .where(eq(schema.enrollment.id, enrollmentId));
+  async activateEnrollment(input: ActivationInput): Promise<"activated" | "already-active"> {
+    if (!Number.isSafeInteger(input.amountMinor) || input.amountMinor < 0) {
+      throw new BadRequestError("Checkout amount is invalid");
+    }
+
+    return this.db.transaction(async (tx) => {
+      const [enrollment] = await tx
+        .select()
+        .from(schema.enrollment)
+        .where(eq(schema.enrollment.id, input.enrollmentId))
+        .for("update");
+      if (!enrollment) throw new NotFoundError("Enrollment not found");
+      if (enrollment.userId !== input.userId) throw new ForbiddenError("Enrollment belongs to another user");
+      if (enrollment.courseId !== input.courseId)
+        throw new BadRequestError("Enrollment does not match the checkout course");
+
+      if (enrollment.status === "Active") {
+        if (enrollment.amount !== input.amountMinor)
+          throw new BadRequestError("Checkout amount does not match the active enrollment");
+        return "already-active";
+      }
+      if (enrollment.status !== "Pending") throw new BadRequestError("Enrollment cannot be activated");
+
+      const expectedMinor = enrollment.amount * 100;
+      if (!Number.isSafeInteger(expectedMinor) || input.amountMinor !== expectedMinor) {
+        throw new BadRequestError("Checkout amount does not match the pending enrollment");
+      }
+
+      await tx
+        .update(schema.enrollment)
+        .set({ amount: input.amountMinor, status: "Active" })
+        .where(eq(schema.enrollment.id, input.enrollmentId));
+      return "activated";
+    });
   }
 
   async getDashboardStats() {

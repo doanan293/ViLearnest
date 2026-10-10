@@ -9,6 +9,7 @@ import type { RunRef } from "../../src/scripts/bruno/types.js";
 const runA: RunRef = { runId: "323e4567-e89b-42d3-a456-426614174000", suite: "profile" };
 const runB: RunRef = { runId: "423e4567-e89b-42d3-a456-426614174000", suite: "profile" };
 const runStorage: RunRef = { runId: "623e4567-e89b-42d3-a456-426614174000", suite: "storage" };
+const runPaymentCleanup: RunRef = { runId: "723e4567-e89b-42d3-a456-426614174000", suite: "payment" };
 const unrelatedUserId = "bruno-unrelated-user-for-fixture-test";
 const unrelatedCourseId = "bruno-unrelated-course-for-fixture-test";
 const unrelatedSlug = "bruno-unrelated-course-for-fixture-test";
@@ -20,6 +21,7 @@ describe("run-scoped Bruno fixtures", () => {
       await cleanupRun(runA).catch(() => undefined);
       await cleanupRun(runB).catch(() => undefined);
       await cleanupRun(runStorage).catch(() => undefined);
+      await cleanupRun(runPaymentCleanup, undefined, async () => "retained").catch(() => undefined);
       await integration.db.delete(schema.course).where(eq(schema.course.id, unrelatedCourseId));
       await integration.db.delete(schema.user).where(eq(schema.user.id, unrelatedUserId));
     } finally {
@@ -117,8 +119,8 @@ describe("run-scoped Bruno fixtures", () => {
   it("makes cleanup repeatable and rejects reads of cleaned or missing runs", async () => {
     const integration = await openIntegrationDatabase();
     try {
-      expect(await cleanupRun(runA)).toEqual({ remaining: [] });
-      expect(await cleanupRun(runA)).toEqual({ remaining: [] });
+      expect(await cleanupRun(runA)).toEqual({ remaining: [], retained: [] });
+      expect(await cleanupRun(runA)).toEqual({ remaining: [], retained: [] });
       await expect(readRun(runA)).rejects.toThrow("active run was not found");
       await expect(readRun({ runId: "523e4567-e89b-42d3-a456-426614174000", suite: "profile" })).rejects.toThrow(
         "active run was not found"
@@ -149,14 +151,34 @@ describe("run-scoped Bruno fixtures", () => {
       if (attempts === 1) throw new Error("temporary provider outage");
     };
 
-    await expect(cleanupRun(runStorage, removeStorageObject)).resolves.toEqual({ remaining: [key] });
+    await expect(cleanupRun(runStorage, removeStorageObject)).resolves.toEqual({ remaining: [key], retained: [] });
     expect(await readRunManifest(runStorage)).toMatchObject({
       status: "cleaning",
       resources: [{ kind: "storage", key }],
     });
-    await expect(cleanupRun(runStorage, removeStorageObject)).resolves.toEqual({ remaining: [] });
+    await expect(cleanupRun(runStorage, removeStorageObject)).resolves.toEqual({ remaining: [], retained: [] });
     expect(attempts).toBe(2);
-    await expect(cleanupRun(runStorage, removeStorageObject)).resolves.toEqual({ remaining: [] });
+    await expect(cleanupRun(runStorage, removeStorageObject)).resolves.toEqual({ remaining: [], retained: [] });
     expect(attempts).toBe(2);
+  });
+
+  it("reports retained provider history separately from cleanup failures", async () => {
+    await setupRun(runPaymentCleanup);
+    await recordResource(runPaymentCleanup, { kind: "stripe-session", id: "cs_test_retained_history" });
+    const removePaymentResource = async () => "retained" as const;
+
+    await expect(cleanupRun(runPaymentCleanup, undefined, removePaymentResource)).resolves.toEqual({
+      remaining: [],
+      retained: ["cs_test_retained_history"],
+    });
+    expect(await readRunManifest(runPaymentCleanup)).toMatchObject({
+      status: "cleaned",
+      resources: [],
+      retained: [{ kind: "stripe-session", id: "cs_test_retained_history" }],
+    });
+    await expect(cleanupRun(runPaymentCleanup, undefined, removePaymentResource)).resolves.toEqual({
+      remaining: [],
+      retained: ["cs_test_retained_history"],
+    });
   });
 });

@@ -32,4 +32,5 @@ export type RunManifest = {
   actors: Record<Actor, PublicActorFixture>;
   ids: Record<string, string>;
   resources: OwnedResource[];
+  retained: OwnedResource[];
 };

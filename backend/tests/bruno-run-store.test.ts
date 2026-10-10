@@ -28,6 +28,7 @@ function manifest(ref: RunRef): RunManifest {
     },
     ids: {},
     resources: [],
+    retained: [],
   };
 }
 

@@ -81,6 +81,7 @@ function makeManifest(fixtures: RunFixtures): RunManifest {
     actors,
     ids: fixtures.ids,
     resources: [...userResources, ...courseResources],
+    retained: [],
   };
 }
 
@@ -332,12 +333,26 @@ export async function recordResource(ref: RunRef, resource: OwnedResource) {
 
 export async function cleanupRun(
   ref: RunRef,
-  removeStorageObject: typeof deleteOwnedObject = deleteOwnedObject
-): Promise<{ remaining: string[] }> {
+  removeStorageObject: typeof deleteOwnedObject = deleteOwnedObject,
+  removePaymentResource: (
+    ref: RunRef,
+    resource: Extract<OwnedResource, { kind: "stripe-customer" | "stripe-session" }>
+  ) => Promise<"deleted" | "retained"> = async (paymentRef, resource) => {
+    const runtime = await import("../brunoPaymentRuntime.js");
+    return runtime.cleanupRunPaymentResource(paymentRef, resource);
+  }
+): Promise<{ remaining: string[]; retained: string[] }> {
   return withRunLock(ref, async () => {
     const manifest = await readRunManifest(ref);
     if (!manifest) throw new Error("run manifest was not found");
-    if (manifest.status === "cleaned") return { remaining: [] };
+    if (manifest.status === "cleaned") {
+      return {
+        remaining: [],
+        retained: (manifest.retained ?? []).map((resource) =>
+          resource.kind === "storage" ? resource.key : resource.id
+        ),
+      };
+    }
 
     const actorIds = Object.values(manifest.actors).map((actor) => actor.id);
     const courseIds = manifest.resources
@@ -358,14 +373,27 @@ export async function cleanupRun(
       })
     );
 
+    const cleanupOrder = [...providerResources].sort((left, right) => {
+      const rank = (resource: OwnedResource) =>
+        resource.kind === "stripe-session"
+          ? 0
+          : resource.kind === "storage"
+            ? 1
+            : resource.kind === "stripe-customer"
+              ? 2
+              : 3;
+      return rank(left) - rank(right);
+    });
     const remainingResources = [] as typeof providerResources;
-    for (const resource of providerResources) {
-      if (resource.kind !== "storage") {
-        remainingResources.push(resource);
-        continue;
-      }
+    const retainedResources = [...(manifest.retained ?? [])];
+    for (const resource of cleanupOrder) {
       try {
-        await removeStorageObject(ref, resource.key);
+        if (resource.kind === "storage") {
+          await removeStorageObject(ref, resource.key);
+        } else if (resource.kind === "stripe-customer" || resource.kind === "stripe-session") {
+          const outcome = await removePaymentResource(ref, resource);
+          if (outcome === "retained") retainedResources.push(resource);
+        }
       } catch {
         remainingResources.push(resource);
       }
@@ -375,8 +403,12 @@ export async function cleanupRun(
       ...manifest,
       status: remaining.length ? "cleaning" : "cleaned",
       resources: remainingResources,
+      retained: retainedResources,
     });
-    return { remaining };
+    return {
+      remaining,
+      retained: retainedResources.map((resource) => (resource.kind === "storage" ? resource.key : resource.id)),
+    };
   });
 }
 

@@ -4,8 +4,11 @@ import { BRUNO_SEED_IDS } from "./brunoSeedData.js";
 type WebhookInput = {
   stripeCustomerId: string;
   enrollmentId: string;
+  userId?: string;
   courseId?: string;
   amountTotal?: number;
+  paymentStatus?: "paid" | "unpaid";
+  metadata?: { userId?: string; courseId?: string; enrollmentId?: string };
   created?: number;
   eventId?: string;
   sessionId?: string;
@@ -30,11 +33,12 @@ export function buildBrunoCheckoutCompletedPayload(input: WebhookInput) {
         id: input.sessionId ?? "cs_test_bruno_payment_completed",
         object: "checkout.session",
         mode: "payment",
-        payment_status: "paid",
+        payment_status: input.paymentStatus ?? "paid",
         amount_total: input.amountTotal ?? 4900,
         currency: "usd",
         customer: input.stripeCustomerId,
-        metadata: {
+        metadata: input.metadata ?? {
+          userId: input.userId,
           courseId: input.courseId ?? BRUNO_SEED_IDS.paymentCourse,
           enrollmentId: input.enrollmentId,
         },

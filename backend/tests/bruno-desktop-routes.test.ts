@@ -15,7 +15,7 @@ function createDependencies() {
       actors: {},
       ids: { publishedCourse: "course-id" },
     })),
-    cleanupRun: jest.fn(async () => ({ remaining: [] as string[] })),
+    cleanupRun: jest.fn(async () => ({ remaining: [] as string[], retained: [] as string[] })),
     assertBrunoStorageEnv: jest.fn(() => undefined),
     assertBrunoPaymentEnv: jest.fn(() => undefined),
     exportBrunoPaymentWebhookRuntime: jest.fn(async () => ({
@@ -33,6 +33,14 @@ function createDependencies() {
     })),
     trackOwnedStorage: jest.fn(async () => undefined),
     inspectOwnedObject: jest.fn(async () => ({ exists: false as const })),
+    trackRunPaymentSession: jest.fn(async (_ref: RunRef, sessionId: string) => ({
+      customerId: "cus_owned",
+      sessionId,
+    })),
+    buildRunPaymentEvent: jest.fn(async (_ref: RunRef, variant: string) => ({
+      payload: `event:${variant}`,
+      signature: "t=1,v1=test",
+    })),
   };
 }
 
@@ -129,7 +137,7 @@ describe("bruno desktop helper routes", () => {
     });
 
     expect(response.statusCode).toBe(200);
-    expect(response.json()).toEqual({ remaining: [] });
+    expect(response.json()).toEqual({ remaining: [], retained: [] });
     expect(dependencies.cleanupRun).toHaveBeenCalledWith({
       runId: "123e4567-e89b-42d3-a456-426614174000",
       suite: "profile",
@@ -189,6 +197,41 @@ describe("bruno desktop helper routes", () => {
       { runId: payload.runId, suite: "storage" },
       payload.key
     );
+
+    await app.close();
+  });
+
+  it("tracks a Stripe test session and builds only enumerated run-owned webhook variants", async () => {
+    const dependencies = createDependencies();
+    const app = await buildHelperApp(dependencies);
+    const headers = { "x-bruno-helper-token": "local-helper-token" };
+    const ref = { runId: "123e4567-e89b-42d3-a456-426614174000", suite: "payment" };
+    const tracked = await app.inject({
+      method: "POST",
+      url: "/runs/payment/track",
+      headers,
+      payload: { ...ref, sessionId: "cs_test_owned_session_1" },
+    });
+    const event = await app.inject({
+      method: "POST",
+      url: "/runs/payment/event",
+      headers,
+      payload: { ...ref, variant: "wrong-owner" },
+    });
+    const rejected = await app.inject({
+      method: "POST",
+      url: "/runs/payment/event",
+      headers,
+      payload: { ...ref, variant: "arbitrary" },
+    });
+
+    expect(tracked.statusCode).toBe(200);
+    expect(tracked.json()).toEqual({ customerId: "cus_owned", sessionId: "cs_test_owned_session_1" });
+    expect(event.statusCode).toBe(200);
+    expect(event.json()).toEqual({ payload: "event:wrong-owner", signature: "t=1,v1=test" });
+    expect(rejected.statusCode).toBe(400);
+    expect(dependencies.trackRunPaymentSession).toHaveBeenCalledWith(ref, "cs_test_owned_session_1");
+    expect(dependencies.buildRunPaymentEvent).toHaveBeenCalledWith(ref, "wrong-owner");
 
     await app.close();
   });

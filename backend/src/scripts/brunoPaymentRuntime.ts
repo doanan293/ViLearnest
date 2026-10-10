@@ -1,8 +1,26 @@
 import { and, eq } from "drizzle-orm";
+import Stripe from "stripe";
+import { config } from "../config/index.js";
 import { db } from "../db/index.js";
 import * as schema from "../db/schema.js";
+import { recordResource } from "./bruno/fixtures.js";
+import { readRunManifest } from "./bruno/runStore.js";
+import type { OwnedResource, RunRef } from "./bruno/types.js";
 import { buildBrunoPaymentWebhookRuntime } from "./brunoPaymentWebhook.js";
 import { BRUNO_SEED_IDS } from "./brunoSeedData.js";
+
+export type BrunoPaymentEventVariant =
+  | "paid"
+  | "unpaid"
+  | "wrong-owner"
+  | "wrong-course"
+  | "missing-metadata"
+  | "unknown-enrollment";
+type PaymentRuntimeResource = Extract<OwnedResource, { kind: "stripe-customer" | "stripe-session" }>;
+
+const paymentStripe = new Stripe(config.stripeSecretKey, {
+  apiVersion: "2025-12-15.clover" as NonNullable<ConstructorParameters<typeof Stripe>[1]>["apiVersion"],
+});
 
 type PaymentRuntimeEnv = Record<string, string | undefined>;
 
@@ -58,4 +76,122 @@ export async function exportBrunoPaymentWebhookRuntime(env: PaymentRuntimeEnv = 
     },
     webhookSecret
   );
+}
+
+async function readRunPaymentState(ref: RunRef) {
+  if (ref.suite !== "payment") throw new Error("payment helpers require the payment suite");
+  const manifest = await readRunManifest(ref);
+  if (manifest?.status !== "active") throw new Error("active payment run was not found");
+  const userId = manifest.actors.learnerA.id;
+  const courseId = manifest.ids.pendingCourse;
+  if (!courseId) throw new Error("payment course fixture is missing");
+  const [user, enrollment] = await Promise.all([
+    db.query.user.findFirst({ where: eq(schema.user.id, userId) }),
+    db.query.enrollment.findFirst({
+      where: and(eq(schema.enrollment.userId, userId), eq(schema.enrollment.courseId, courseId)),
+    }),
+  ]);
+  if (!user?.stripeCustomerId) throw new Error("payment actor has no Stripe customer after checkout initiation");
+  if (enrollment?.status !== "Pending") throw new Error("payment enrollment is not pending");
+  if (!Number.isSafeInteger(enrollment.amount * 100)) throw new Error("payment enrollment amount is invalid");
+  return {
+    userId,
+    learnerBId: manifest.actors.learnerB.id,
+    courseId,
+    wrongCourseId: manifest.ids.activeCourse,
+    enrollmentId: enrollment.id,
+    amountMinor: enrollment.amount * 100,
+    stripeCustomerId: user.stripeCustomerId,
+  };
+}
+
+export async function buildRunPaymentEvent(
+  ref: RunRef,
+  variant: BrunoPaymentEventVariant,
+  env: PaymentRuntimeEnv = process.env
+) {
+  const state = await readRunPaymentState(ref);
+  const runId = ref.runId.replaceAll("-", "");
+  const input = {
+    stripeCustomerId: state.stripeCustomerId,
+    enrollmentId: state.enrollmentId,
+    userId: state.userId,
+    courseId: state.courseId,
+    amountTotal: state.amountMinor,
+    eventId: `evt_bruno_${runId}_${variant.replaceAll("-", "_")}`,
+    sessionId: `cs_test_bruno_${runId}_${variant.replaceAll("-", "_")}`,
+  };
+  const variantInput =
+    variant === "unpaid"
+      ? { ...input, paymentStatus: "unpaid" as const }
+      : variant === "wrong-owner"
+        ? {
+            ...input,
+            metadata: { userId: state.learnerBId, courseId: state.courseId, enrollmentId: state.enrollmentId },
+          }
+        : variant === "wrong-course"
+          ? {
+              ...input,
+              metadata: { userId: state.userId, courseId: state.wrongCourseId, enrollmentId: state.enrollmentId },
+            }
+          : variant === "missing-metadata"
+            ? { ...input, metadata: { userId: state.userId } }
+            : variant === "unknown-enrollment"
+              ? { ...input, enrollmentId: `missing-${runId}` }
+              : input;
+  const runtime = buildBrunoPaymentWebhookRuntime(variantInput, getBrunoPaymentWebhookSecret(env));
+  return { payload: runtime.paymentWebhookPayload, signature: runtime.paymentWebhookSignature };
+}
+
+export async function trackRunPaymentSession(ref: RunRef, sessionId: string) {
+  if (!/^cs_test_[A-Za-z0-9_]+$/.test(sessionId)) throw new Error("Stripe checkout session ID is invalid");
+  const state = await readRunPaymentState(ref);
+  const session = await paymentStripe.checkout.sessions.retrieve(sessionId);
+  const customerId = session.customer;
+  if (
+    typeof customerId !== "string" ||
+    customerId !== state.stripeCustomerId ||
+    session.metadata?.userId !== state.userId ||
+    session.metadata?.courseId !== state.courseId ||
+    session.metadata?.enrollmentId !== state.enrollmentId
+  ) {
+    throw new Error("Stripe checkout session does not belong to this payment run");
+  }
+  await recordResource(ref, { kind: "stripe-customer", id: customerId });
+  await recordResource(ref, { kind: "stripe-session", id: session.id });
+  return { customerId, sessionId: session.id };
+}
+
+export async function cleanupRunPaymentResource(
+  ref: RunRef,
+  resource: PaymentRuntimeResource
+): Promise<"deleted" | "retained"> {
+  const manifest = await readRunManifest(ref);
+  if (
+    !manifest ||
+    manifest.status === "cleaned" ||
+    !manifest.resources.some((entry) => entry.kind === resource.kind && entry.id === resource.id)
+  ) {
+    throw new Error("Stripe resource is not registered to this run");
+  }
+
+  if (resource.kind === "stripe-session") {
+    const session = await paymentStripe.checkout.sessions.retrieve(resource.id);
+    if (
+      session.metadata?.userId !== manifest.actors.learnerA.id ||
+      session.metadata?.courseId !== manifest.ids.pendingCourse ||
+      !session.metadata?.enrollmentId
+    ) {
+      throw new Error("Stripe checkout session is not owned by this run");
+    }
+    if (session.status === "open") {
+      await paymentStripe.checkout.sessions.expire(resource.id);
+      return "retained";
+    }
+    if (session.status === "expired") return "retained";
+    return "retained";
+  }
+
+  const deleted = await paymentStripe.customers.del(resource.id);
+  return deleted.deleted ? "deleted" : "retained";
 }
