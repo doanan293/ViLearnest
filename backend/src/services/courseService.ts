@@ -1,7 +1,7 @@
 import crypto from "node:crypto";
 import type Stripe from "stripe";
 import { config } from "../config/index.js";
-import type { CourseRepository } from "../db/repository/courseRepository.js";
+import type { CourseRepository, ReorderItem } from "../db/repository/courseRepository.js";
 import { BadRequestError, ForbiddenError, NotFoundError } from "../lib/errors.js";
 
 interface SessionUser {
@@ -277,11 +277,8 @@ export class CourseService {
     return { status: "success" as const, message: "Chapter deleted successfully" };
   }
 
-  async reorderChapters(chapters: { id: string; position: number }[]) {
-    if (!chapters.length) {
-      throw new BadRequestError("No chapters provided");
-    }
-    await Promise.all(chapters.map((chapter) => this.courses.updateChapterPosition(chapter.id, chapter.position)));
+  async reorderChapters(chapters: ReorderItem[]) {
+    await this.courses.reorderChapters(chapters);
     return { status: "success" as const, message: "Chapters reordered successfully" };
   }
 
@@ -332,11 +329,8 @@ export class CourseService {
     return { status: "success" as const, message: "Lesson deleted successfully" };
   }
 
-  async reorderLessons(lessons: { id: string; position: number }[]) {
-    if (!lessons.length) {
-      throw new BadRequestError("No lessons provided");
-    }
-    await Promise.all(lessons.map((lesson) => this.courses.updateLessonPosition(lesson.id, lesson.position)));
+  async reorderLessons(lessons: ReorderItem[]) {
+    await this.courses.reorderLessons(lessons);
     return { status: "success" as const, message: "Lessons reordered successfully" };
   }
 

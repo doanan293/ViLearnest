@@ -132,12 +132,12 @@ Define `RunFixtures = { ref: RunRef; actors: Record<Actor, { id: string; email: 
 
 **Interfaces:** `ReorderItem = { id: string; position: number }`; repository `reorderChapters(items: ReorderItem[]): Promise<void>` and `reorderLessons(items: ReorderItem[]): Promise<void>` perform validation and all writes in one transaction. Services retain their existing public success envelope.
 
-- [ ] Add regressions: two siblings swap positions; empty/duplicate/mixed-parent/zero/negative/fractional/missing-ID batches reject and preserve all rows; positions colliding with an untouched sibling reject. Include forced write failure after the first update and verify rollback. Invalid batches return 400; unknown referenced IDs return 404.
-- [ ] Run integration tests red. Validate IDs, positive integer positions, one parent and final sibling-position uniqueness inside a transaction; serialize competing reorder operations for the same parent before validation. Do not use `Promise.all` as a substitute for transaction atomicity.
-- [ ] Add `ADMIN-crud`, `ADMIN-order`, `ADMIN-cascade`, `ADMIN-stats`, `ADMIN-authorization` requests: create/read/update/read; two chapters/two lessons; exact order read-back; delete with descendants; dashboard deltas for owned changes; recent-course membership using controlled timestamps rather than arbitrary first-row assumptions.
-- [ ] Verify deleting a chapter removes its lessons/progress and deleting a course removes chapters, lessons/enrollments/progress. Use fresh owned fixtures per destructive scenario; assert surviving sibling resources.
-- [ ] Run `npm run test:integration --workspace=@andv-lms/backend -- --runInBand course-ordering course-deletion` and `bru run 05-admin-courses --env local`. Verify all admin routes deny learners with valid request payloads.
-- [ ] Commit with `fix: validate and atomically persist course ordering`.
+- [x] Add regressions: two siblings swap positions; empty/duplicate/mixed-parent/zero/negative/fractional/missing-ID batches reject and preserve all rows; positions colliding with an untouched sibling reject. Include forced write failure after the first update and verify rollback. Invalid batches return 400; unknown referenced IDs return 404.
+- [x] Run integration tests red. Validate IDs, positive integer positions, one parent and final sibling-position uniqueness inside a transaction; serialize competing reorder operations for the same parent before validation. Do not use `Promise.all` as a substitute for transaction atomicity.
+- [x] Add `ADMIN-crud`, `ADMIN-order`, `ADMIN-cascade`, `ADMIN-stats`, `ADMIN-authorization` requests: create/read/update/read; two chapters/two lessons; exact order read-back; delete with descendants; dashboard deltas for owned changes; recent-course membership using controlled timestamps rather than arbitrary first-row assumptions.
+- [x] Verify deleting a chapter removes its lessons/progress and deleting a course removes chapters, lessons/enrollments/progress. Use fresh owned fixtures per destructive scenario; assert surviving sibling resources.
+- [x] Run `npm run test:integration --workspace=@andv-lms/backend -- --runInBand course-ordering course-deletion` and `bru run 05-admin-courses --env local`. Verify all admin routes deny learners with valid request payloads.
+- [x] Commit with `fix: validate and atomically persist course ordering`.
 
 ## Task 8: Verify storage bytes and support recoverable provider cleanup
 

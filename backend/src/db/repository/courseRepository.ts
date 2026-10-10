@@ -1,5 +1,6 @@
 import crypto from "node:crypto";
-import { and, asc, desc, eq, gte, sql } from "drizzle-orm";
+import { and, asc, desc, eq, gte, inArray, sql } from "drizzle-orm";
+import { BadRequestError, NotFoundError } from "../../lib/errors.js";
 import type { db as dbInstance } from "../index.js";
 import * as schema from "../schema.js";
 
@@ -17,6 +18,7 @@ export type PublicCourse = Pick<
 };
 
 export type LessonAccess = { id: string; courseId: string };
+export type ReorderItem = { id: string; position: number };
 
 export class CourseRepository {
   constructor(private readonly db: Database) {}
@@ -218,8 +220,37 @@ export class CourseRepository {
     return this.db.delete(schema.chapter).where(eq(schema.chapter.id, id));
   }
 
-  updateChapterPosition(id: string, position: number) {
-    return this.db.update(schema.chapter).set({ position }).where(eq(schema.chapter.id, id));
+  async reorderChapters(items: ReorderItem[]): Promise<void> {
+    await this.db.transaction(async (tx) => {
+      this.validateReorderItems(items);
+      const selected = await tx
+        .select({ id: schema.chapter.id, courseId: schema.chapter.courseId })
+        .from(schema.chapter)
+        .where(
+          inArray(
+            schema.chapter.id,
+            items.map(({ id }) => id)
+          )
+        );
+      if (selected.length !== items.length) throw new NotFoundError("Chapter not found");
+      const courseIds = [...new Set(selected.map(({ courseId }) => courseId))];
+      if (courseIds.length !== 1) throw new BadRequestError("Chapters must belong to the same course");
+      const [courseRow] = await tx
+        .select({ id: schema.course.id })
+        .from(schema.course)
+        .where(eq(schema.course.id, courseIds[0]!))
+        .for("update");
+      if (!courseRow) throw new NotFoundError("Course not found");
+      const siblings = await tx
+        .select({ id: schema.chapter.id, position: schema.chapter.position })
+        .from(schema.chapter)
+        .where(eq(schema.chapter.courseId, courseRow.id))
+        .for("update");
+      this.validateFinalPositions(items, siblings);
+      for (const item of items) {
+        await tx.update(schema.chapter).set({ position: item.position }).where(eq(schema.chapter.id, item.id));
+      }
+    });
   }
 
   async getNextLessonPosition(chapterId: string) {
@@ -242,8 +273,59 @@ export class CourseRepository {
     return this.db.delete(schema.lesson).where(eq(schema.lesson.id, id));
   }
 
-  updateLessonPosition(id: string, position: number) {
-    return this.db.update(schema.lesson).set({ position }).where(eq(schema.lesson.id, id));
+  async reorderLessons(items: ReorderItem[]): Promise<void> {
+    await this.db.transaction(async (tx) => {
+      this.validateReorderItems(items);
+      const selected = await tx
+        .select({ id: schema.lesson.id, chapterId: schema.lesson.chapterId })
+        .from(schema.lesson)
+        .where(
+          inArray(
+            schema.lesson.id,
+            items.map(({ id }) => id)
+          )
+        );
+      if (selected.length !== items.length) throw new NotFoundError("Lesson not found");
+      const chapterIds = [...new Set(selected.map(({ chapterId }) => chapterId))];
+      if (chapterIds.length !== 1) throw new BadRequestError("Lessons must belong to the same chapter");
+      const [chapterRow] = await tx
+        .select({ id: schema.chapter.id })
+        .from(schema.chapter)
+        .where(eq(schema.chapter.id, chapterIds[0]!))
+        .for("update");
+      if (!chapterRow) throw new NotFoundError("Chapter not found");
+      const siblings = await tx
+        .select({ id: schema.lesson.id, position: schema.lesson.position })
+        .from(schema.lesson)
+        .where(eq(schema.lesson.chapterId, chapterRow.id))
+        .for("update");
+      this.validateFinalPositions(items, siblings);
+      for (const item of items) {
+        await tx.update(schema.lesson).set({ position: item.position }).where(eq(schema.lesson.id, item.id));
+      }
+    });
+  }
+
+  private validateReorderItems(items: ReorderItem[]) {
+    if (!items.length) throw new BadRequestError("At least one item is required");
+    const ids = new Set<string>();
+    for (const item of items) {
+      if (!item.id || ids.has(item.id)) throw new BadRequestError("IDs must be unique");
+      if (!Number.isInteger(item.position) || item.position < 1) {
+        throw new BadRequestError("Positions must be positive integers");
+      }
+      ids.add(item.id);
+    }
+  }
+
+  private validateFinalPositions(items: ReorderItem[], siblings: Array<{ id: string; position: number }>) {
+    const requested = new Map(items.map(({ id, position }) => [id, position]));
+    const positions = new Set<number>();
+    for (const sibling of siblings) {
+      const position = requested.get(sibling.id) ?? sibling.position;
+      if (positions.has(position)) throw new BadRequestError("Final sibling positions must be unique");
+      positions.add(position);
+    }
   }
 
   upsertLessonProgress(userId: string, lessonId: string) {
