@@ -84,11 +84,11 @@ Define `RunFixtures = { ref: RunRef; actors: Record<Actor, { id: string; email: 
 
 **Interfaces:** Request variable `actor` is `anonymous | admin | learnerA | learnerB | external`. Runtime keys are `runId`, `suite`, `fixtures` and `session.<actor>`; no generic `authToken`. A folder's setup clears its runtime state, accepts a CLI-provided `runId` or generates one using an API supported by pinned Bruno, and stores returned fixture IDs. Every subsequent request identifies its actor.
 
-- [ ] Write behavioral runtime tests asserting anonymous requests have no Authorization/Cookie, learner A uses only A's credential, absent required credentials fail before HTTP, and `external` storage requests receive no LMS or helper token. Execute Bruno scripts through the installed runner/runtime rather than substring assertions.
-- [ ] Run tests red; implement small collection/folder scripts using verified CLI 3.5.0 APIs. Configure cookie handling explicitly and exercise a stale Desktop-style cookie jar; if bearer handling differs from assumptions, use the actual Better Auth session-cookie format consistently.
-- [ ] Add setup/login/cleanup as visible requests using Task 2 interfaces; keep helper token on helper requests only. Assert logged-in user ID, not merely HTTP success.
-- [ ] Run `npm run test --workspace=@andv-lms/backend -- --runInBand bruno-collection-runtime`; run the three new auth requests with local `bru run` from `bruno/` to verify real state propagation before building further scenarios.
-- [ ] Commit with `refactor: make Bruno request authentication explicit`.
+- [x] Write behavioral runtime tests asserting anonymous requests have no Authorization/Cookie, learner A uses only A's credential, absent required credentials fail before HTTP, and `external` storage requests receive no LMS or helper token. Execute Bruno scripts through the installed runner/runtime rather than substring assertions.
+- [x] Run tests red; implement small collection/folder scripts using verified CLI 3.5.0 APIs. Configure cookie handling explicitly and exercise a stale Desktop-style cookie jar; if bearer handling differs from assumptions, use the actual Better Auth session-cookie format consistently.
+- [x] Add setup/login/cleanup as visible requests using Task 2 interfaces; keep helper token on helper requests only. Assert logged-in user ID, not merely HTTP success.
+- [x] Run `npm run test --workspace=@andv-lms/backend -- --runInBand bruno-collection-runtime`; run the three new auth requests with local `bru run` from `bruno/` to verify real state propagation before building further scenarios.
+- [x] Commit with `refactor: make Bruno request authentication explicit`.
 
 ## Task 4: Cover real authentication lifecycle and credential invalidation
 

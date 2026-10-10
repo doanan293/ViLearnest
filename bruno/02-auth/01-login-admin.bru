@@ -1,0 +1,44 @@
+meta {
+  name: Login run admin
+  type: http
+  seq: 2
+}
+
+post {
+  url: {{baseUrl}}/api/auth/sign-in/email
+  body: json
+}
+
+headers {
+  content-type: application/json
+  origin: {{frontendUrl}}
+}
+
+body:json {
+  {
+    "email": "{{adminEmail}}",
+    "password": "{{adminPassword}}"
+  }
+}
+
+vars:pre-request {
+  actor: anonymous
+}
+
+script:post-response {
+  if (res.status !== 200) throw new Error("Run admin login failed: " + res.status);
+  if (res.body.user.id !== bru.getVar("adminId")) throw new Error("Login returned an unexpected admin");
+  const rawCookies = res.headers["set-cookie"];
+  const cookies = Array.isArray(rawCookies) ? rawCookies : [rawCookies];
+  const session = cookies.find((cookie) => cookie && /(?:__Secure-)?better-auth\.session_token=/.test(cookie));
+  if (!session) throw new Error("Better Auth session cookie is missing");
+  bru.setVar("session.admin", session.split(";")[0]);
+}
+
+tests {
+  test("authenticates as this run's owned admin fixture", function() {
+    expect(res.status).to.equal(200);
+    expect(res.body.user.id).to.equal(bru.getVar("adminId"));
+    expect(bru.getVar("session.admin")).to.be.a("string");
+  });
+}
