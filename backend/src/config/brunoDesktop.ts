@@ -8,6 +8,10 @@ export type BrunoDesktopHelpersConfig = {
 export function getBrunoDesktopHelpersConfig(env: BrunoDesktopHelpersEnv = process.env): BrunoDesktopHelpersConfig {
   const enabled = env.BRUNO_DESKTOP_HELPERS_ENABLED === "true";
 
+  if (enabled && env.NODE_ENV === "production") {
+    throw new Error("Bruno Desktop helpers cannot be enabled in production");
+  }
+
   if (!enabled) {
     return {
       enabled: false,

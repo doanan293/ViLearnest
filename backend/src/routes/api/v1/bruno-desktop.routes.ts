@@ -1,5 +1,8 @@
 import type { FastifyPluginAsync } from "fastify";
 import { config } from "../../../config/index.js";
+import { cleanupRun, setupRun } from "../../../scripts/bruno/fixtures.js";
+import { validateRunRef } from "../../../scripts/bruno/runStore.js";
+import type { RunRef } from "../../../scripts/bruno/types.js";
 import type { BrunoAuthLifecycleOtpType } from "../../../scripts/brunoAuthLifecycle.js";
 import { exportBrunoAuthLifecycleOtp } from "../../../scripts/brunoAuthLifecycleRuntime.js";
 import { assertBrunoPaymentEnv } from "../../../scripts/brunoPaymentEnv.js";
@@ -10,6 +13,8 @@ import { resetAndSeedBrunoApi } from "../../../scripts/seed-bruno-api.js";
 type BrunoDesktopRouteDependencies = {
   token: string;
   resetAndSeedBrunoApi: typeof resetAndSeedBrunoApi;
+  setupRun: typeof setupRun;
+  cleanupRun: typeof cleanupRun;
   assertBrunoStorageEnv: typeof assertBrunoStorageEnv;
   assertBrunoPaymentEnv: typeof assertBrunoPaymentEnv;
   exportBrunoPaymentWebhookRuntime: typeof exportBrunoPaymentWebhookRuntime;
@@ -22,6 +27,22 @@ type BrunoDesktopRouteDependencies = {
 type AuthLifecycleOtpBody = {
   type?: BrunoAuthLifecycleOtpType;
 };
+
+const runRefBodySchema = {
+  type: "object",
+  required: ["runId", "suite"],
+  additionalProperties: false,
+  properties: {
+    runId: {
+      type: "string",
+      pattern: "^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89aAbB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}$",
+    },
+    suite: {
+      type: "string",
+      enum: ["auth", "profile", "public-courses", "admin-courses", "learning-access", "payment", "storage"],
+    },
+  },
+} as const;
 
 const authLifecycleOtpBodySchema = {
   type: "object",
@@ -58,6 +79,14 @@ export function createBrunoDesktopRoutes(dependencies: BrunoDesktopRouteDependen
       };
     });
 
+    fastify.post<{ Body: RunRef }>("/runs/setup", { schema: { body: runRefBodySchema } }, async (request) =>
+      dependencies.setupRun(validateRunRef(request.body))
+    );
+
+    fastify.post<{ Body: RunRef }>("/runs/cleanup", { schema: { body: runRefBodySchema } }, async (request) =>
+      dependencies.cleanupRun(validateRunRef(request.body))
+    );
+
     fastify.get("/storage-env", async () => {
       dependencies.assertBrunoStorageEnv();
       return { ok: true };
@@ -85,6 +114,8 @@ export function createBrunoDesktopRoutes(dependencies: BrunoDesktopRouteDependen
 export const brunoDesktopRoutes = createBrunoDesktopRoutes({
   token: config.brunoDesktopHelpers.token,
   resetAndSeedBrunoApi,
+  setupRun,
+  cleanupRun,
   assertBrunoStorageEnv,
   assertBrunoPaymentEnv,
   exportBrunoPaymentWebhookRuntime,

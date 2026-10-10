@@ -45,6 +45,7 @@ dist/
 # git worktrees
 .worktrees/
 worktrees/
+/.bruno-runs/
 
 # generated sample course media and metadata
 /sample-course/

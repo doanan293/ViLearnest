@@ -18,7 +18,15 @@ export async function resetAndSeedBrunoApi(password = getBrunoPassword()) {
   const rows = buildBrunoSeedRows(passwordHash);
 
   await db.transaction(async (tx) => {
-    await tx.delete(schema.course).where(like(schema.course.slug, "bruno-%"));
+    await tx
+      .delete(schema.course)
+      .where(
+        inArray(schema.course.id, [
+          BRUNO_SEED_IDS.course,
+          BRUNO_SEED_IDS.paymentCourse,
+          BRUNO_SEED_IDS.unenrolledCourse,
+        ])
+      );
     await tx.delete(schema.verification).where(like(schema.verification.identifier, `%${BRUNO_AUTH_LIFECYCLE_EMAIL}`));
     await tx.delete(schema.user).where(inArray(schema.user.email, [...BRUNO_OWNED_EMAILS]));
 
