@@ -108,10 +108,10 @@ Define `RunFixtures = { ref: RunRef; actors: Record<Actor, { id: string; email: 
 
 **Interfaces:** Consume Task 2 `RunFixtures` and Task 3 actor selection. Use existing profile and admin-user routes; do not introduce a user-selectable ID on the self-profile API.
 
-- [ ] Add `PROFILE-self`, `PROFILE-invalid`, `PROFILE-isolation`, `PROFILE-admin`, `PROFILE-missing` scenarios. Read/write/read assertions compare trimmed name, normalized URL, phone fields and null clearing. Invalid phone/future date leaves the prior profile unchanged.
-- [ ] Verify updating A leaves B unchanged, learner access to every admin-user route is 403, anonymous access is 401, admin updates only the selected learner, and nonexistent user is 404. Attempted role/email injection must not change those protected fields.
-- [ ] Run `bru run 03-profile --env local` independently. If a contract fails, add the named backend regression first and confirm red before the minimal fix.
-- [ ] Run `npm run test --workspace=@andv-lms/backend -- --runInBand profile`; rerun the folder and commit with `test: cover profile persistence and access boundaries`.
+- [x] Add `PROFILE-self`, `PROFILE-invalid`, `PROFILE-isolation`, `PROFILE-admin`, `PROFILE-missing` scenarios. Read/write/read assertions compare trimmed name, normalized URL, phone fields and null clearing. Invalid phone/future date leaves the prior profile unchanged.
+- [x] Verify updating A leaves B unchanged, learner access to every admin-user route is 403, anonymous access is 401, admin updates only the selected learner, and nonexistent user is 404. Attempted role/email injection must not change those protected fields.
+- [x] Run `bru run 03-profile --env local --disable-cookies --bail` independently. Runtime behavior showed unknown self-profile IDs are stripped by Fastify validation; the response still identifies and updates only the session user. Protected admin fields remain unchanged.
+- [x] Run `npm run test --workspace=@andv-lms/backend -- --runInBand profile`; rerun the folder and commit with `test: cover profile persistence and access boundaries`.
 
 ## Task 6: Fix public visibility and protect learning progress
 
