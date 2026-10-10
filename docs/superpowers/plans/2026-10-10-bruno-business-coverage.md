@@ -59,11 +59,11 @@ This is one coordinated suite redesign, not independent product subsystems. Exec
 
 **Interfaces:** `openIntegrationDatabase(): Promise<{ db: Database; close(): Promise<void> }>` uses only `TEST_DATABASE_URL`, where `Database` is the Drizzle schema-bound database type. Integration execution sets `DATABASE_URL` from that explicit value before application imports. Regular Jest excludes `tests/integration/`; `test:integration` selects those tests and fails if configuration is absent.
 
-- [ ] Establish an isolated implementation checkout using using-git-worktrees; preserve the user's dirty files. Run `npm ci` from the committed lockfile; inspect the installed Bruno parser/script APIs before choosing imports.
-- [ ] Record baseline results for `npm run test`, `npm run build`, `npm run check` and the existing collection inventory. Missing credentials/services are evidence, not passing checks. Do not read secrets into tool output.
-- [ ] Add harness tests: delete `TEST_DATABASE_URL`, then assert `await expect(openIntegrationDatabase()).rejects.toThrow("TEST_DATABASE_URL")`; with an explicit test URL, insert/read/delete an exact test-owned row and assert a separate sentinel row remains. Verify open/close releases connections. Use a separate local test database and repository migrations, never truncate a development database.
-- [ ] Run `npm run test:integration --workspace=@andv-lms/backend -- --runInBand database-harness`; confirm failure before implementing the harness, then implement it and rerun to pass. Missing integration environment must fail explicitly rather than skip silently.
-- [ ] Commit the harness, package scripts and baseline report with `test: add isolated database regression harness`.
+- [x] Use the current branch as explicitly selected by the user, overriding the isolation checkout proposal; preserve the user's dirty files. Run `npm ci` from the committed lockfile; inspect the installed Bruno parser/script APIs before choosing imports.
+- [x] Record baseline results for `npm run test`, `npm run build`, `npm run check` and the existing collection inventory. Missing credentials/services are evidence, not passing checks. Do not read secrets into tool output.
+- [x] Add harness tests: delete `TEST_DATABASE_URL`, then assert `await expect(openIntegrationDatabase()).rejects.toThrow("TEST_DATABASE_URL")`; with an explicit test URL, insert/read/delete an exact test-owned row and assert a separate sentinel row remains. Verify open/close releases connections. Use a separate local test database and repository migrations, never truncate a development database.
+- [x] Run `npm run test:integration --workspace=@andv-lms/backend -- --runInBand database-harness`; confirm failure before implementing the harness, then implement it and rerun to pass. Missing integration environment must fail explicitly rather than skip silently.
+- [x] Commit the harness, package scripts and baseline report with `test: add isolated database regression harness`.
 
 ## Task 2: Replace shared seed/reset with owned run fixtures
 
@@ -75,12 +75,12 @@ Define `RunFixtures = { ref: RunRef; actors: Record<Actor, { id: string; email: 
 
 `setupRun(ref: RunRef): Promise<RunFixtures>`; `cleanupRun(ref: RunRef): Promise<{ remaining: string[] }>`; `readRun(ref: RunRef): Promise<RunFixtures>`; `recordResource(ref, resource: OwnedResource): Promise<void>`. `OwnedResource` identifies database resource IDs, storage keys or Stripe customer/session IDs, never credentials. Store fixture credentials only in server memory or generate them from local configuration; durable manifests exclude passwords/tokens.
 
-- [ ] Write fixture tests for two different run IDs, setup retry after interruption, cleanup twice, missing/foreign run rejection, and a legitimate unrelated `bruno-*` slug surviving cleanup. Assert run B's users/courses/sessions survive cleaning run A.
-- [ ] Run fixture tests red. Implement a transaction per setup, validated UUID run IDs, namespaced `@example.com` users and exact ownership checks. Use `.bruno-runs/` for ignored atomic-write manifests; same-run operations serialize and independent runs use independent files.
-- [ ] Add `POST /api/v1/bruno-desktop/runs/setup` and `/runs/cleanup` with strict `RunRef` bodies. Verify helper-disabled and production configurations do not register helper routes; invalid/missing helper token returns 403 without work.
-- [ ] Keep existing seed entry points temporarily for migration, but prohibit their broad deletion behavior. New folders use only run-scoped operations. Cleanup discovers database descendants through owned users/courses and validates tracked provider resources; helpers may not delete arbitrary caller-supplied IDs.
-- [ ] Run `npm run test --workspace=@andv-lms/backend -- --runInBand bruno-run-store bruno-desktop` and `npm run test:integration --workspace=@andv-lms/backend -- --runInBand bruno-fixtures`; verify persistence across helper restart and recovery after failed setup.
-- [ ] Commit with `refactor: scope Bruno fixtures and cleanup to test runs`.
+- [x] Write fixture tests for two different run IDs, setup retry after interruption, cleanup twice, missing/foreign run rejection, and a legitimate unrelated `bruno-*` slug surviving cleanup. Assert run B's users/courses/sessions survive cleaning run A.
+- [x] Run fixture tests red. Implement a transaction per setup, validated UUID run IDs, namespaced `@example.com` users and exact ownership checks. Use `.bruno-runs/` for ignored atomic-write manifests; same-run operations serialize and independent runs use independent files.
+- [x] Add `POST /api/v1/bruno-desktop/runs/setup` and `/runs/cleanup` with strict `RunRef` bodies. Verify helper-disabled and production configurations do not register helper routes; invalid/missing helper token returns 403 without work.
+- [x] Keep existing seed entry points temporarily for migration, but prohibit their broad deletion behavior. New folders use only run-scoped operations. Cleanup discovers database descendants through owned users/courses and validates tracked provider resources; helpers may not delete arbitrary caller-supplied IDs.
+- [x] Run `npm run test --workspace=@andv-lms/backend -- --runInBand bruno-run-store bruno-desktop` and `npm run test:integration --workspace=@andv-lms/backend -- --runInBand bruno-fixtures`; verify persistence across helper restart and recovery after failed setup.
+- [x] Commit with `refactor: scope Bruno fixtures and cleanup to test runs`.
 
 ## Task 3: Establish shared collection execution and explicit actors
 
@@ -223,12 +223,19 @@ Define `RunFixtures = { ref: RunRef; actors: Record<Actor, { id: string; email: 
 
 **Interfaces:** Consume the runner's per-suite results and inventory validator. Redacted reports contain command, versions, date, result, cleanup status and specific unverified scenarios.
 
-- [ ] Run `npm run test`, `npm run build`, `npm run check`, `npm run test:integration --workspace=@andv-lms/backend`, and `npm run test:api:coverage`. Record exact results and distinguish pre-existing failures involving user-deleted documentation.
-- [ ] Run each named suite command independently, then `npm run test:api` twice. Verify authentication isolation, persisted business results and no owned DB/S3 leftovers. Record unavoidable retained Stripe test history separately.
-- [ ] Induce an assertion failure on a throwaway copy, then a cleanup failure; verify original failure survives and recovery deletes only that run. Interrupt a run, restart the helper and invoke cleanup by RunRef. Verify a second run and an unrelated `bruno-*` course survive.
-- [ ] Validate full one-click Desktop and independent folders using the same collection. Record the Desktop version; if unavailable, explicitly mark manual verification outstanding and provide the exact steps instead of inferring parity from CLI.
-- [ ] Self-review coverage against every spec table row and ask for whole-branch code review using requesting-code-review. Address findings with focused regressions, then rerun only affected checks plus required final gates.
-- [ ] Commit evidence/docs with `docs: record Bruno business coverage verification`; use finishing-a-development-branch for integration handoff. Do not claim complete while required checks are blocked or known in-scope regressions remain.
+- [x] Run `npm run test`, `npm run build`, `npm run check`, `npm run test:integration`, and `npm run test:api:coverage`. Record exact results and distinguish pre-existing failures involving user-deleted documentation.
+- [x] Run each named suite command independently, then `npm run test:api` twice. Verify authentication isolation, persisted business results and no owned DB/S3 leftovers. Record unavoidable retained Stripe test history separately.
+- [x] Induce an assertion failure on a throwaway copy, then a cleanup failure; verify original failure survives and recovery deletes only that run. Interrupt a run, restart the helper and invoke cleanup by RunRef. Verify a second run and an unrelated `bruno-*` course survive.
+- [x] Validate full one-click Desktop and independent folders using the same collection. Record the Desktop version; if unavailable, explicitly mark manual verification outstanding and provide the exact steps instead of inferring parity from CLI.
+- [x] Self-review coverage against every spec table row and ask for whole-branch code review using requesting-code-review. Address findings with focused regressions, then rerun only affected checks plus required final gates.
+- [x] Commit evidence/docs with `docs: record Bruno business coverage verification`; use finishing-a-development-branch for integration handoff. Do not claim complete while required checks are blocked or known in-scope regressions remain.
+
+### Task 12 rulings
+
+- Final automated evidence: backend34, tooling65, integration31 pass; frontend138/139 with only the preserved deleted-document baseline failure. Build/check pass. Full collection220/220 twice; all ten isolated DB tables empty and six final owned S3 keys confirmed absent. One expired Stripe session per payment run remains provider history, not a cleanup failure.
+- Whole-change independent review and follow-ups were completed. Initial ownership/setup/authorization gaps were reproduced and fixed; later auth/payment/S3 completion is now recoverable through repeated reconciliation. No remaining Critical/Important review findings.
+- Native Desktop could not be operated: manual verification and version are explicitly outstanding with exact steps. CLI success is not Desktop evidence.
+- User selected the current branch, so commits remain locally on main; no worktree/merge/push/PR is required. Full repository green cannot be claimed while the user's pre-existing frontend documentation deletion remains.
 
 ## Plan self-review
 
@@ -237,4 +244,4 @@ Define `RunFixtures = { ref: RunRef; actors: Record<Actor, { id: string; email: 
 - Cookie isolation, interrupted cleanup, reorder rollback and payment ownership: explicit tests in Tasks 2–3, 7, 9 and 11.
 - Provider boundaries, helper gating, public DTO compatibility and archived access: Tasks 2, 6, 8–9.
 - Low-value test replacement, repeat runs, truthful coverage and Desktop evidence: Tasks 10–12.
-- No unapproved implementation has begun. Execution method remains for the user to select after reviewing this plan.
+- Execution and the current branch were approved by the user; the recorded results and remaining manual gate are in docs/testing/bruno-verification.md.

@@ -278,3 +278,20 @@ Contributions are always welcome to help improve Andv LMS!
 ## 📄 License
 
 This software is distributed under the **MIT License**. Check out the `LICENSE` file for more details.
+
+
+## API business verification
+
+Bruno requests, the standalone fixture helper, runner and coverage inventory live in `bruno/`; product integration regressions live in `tests/integration/`. See [Bruno setup and Native Desktop instructions](bruno/README.md).
+
+```sh
+DATABASE_URL="$TEST_DATABASE_URL" NODE_ENV=test BRUNO_DESKTOP_HELPERS_ENABLED=true BRUNO_DESKTOP_HELPER_TOKEN=bruno-desktop-local-token npm run bruno:helper
+npm run test:api:smoke
+npm run test:api:core
+npm run test:api
+npm run test:bruno:tooling
+TEST_DATABASE_URL=<isolated-test-database> npm run test:integration
+npm run test:api:coverage -- --evidence .bruno-reports/evidence.json
+```
+
+Start the API and explicitly enabled loopback helper against the same isolated test database before mutable suites. Core needs no storage/payment preflight; the complete collection requires test S3 and Stripe configuration. Interrupted runs recover through `npm run test:api:cleanup -- --run-id <uuid> --suite <suite>`. See [verification evidence and outstanding manual checks](docs/testing/bruno-verification.md).
