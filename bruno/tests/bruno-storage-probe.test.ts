@@ -25,11 +25,12 @@ function manifest(resources: RunManifest["resources"] = []): RunManifest {
     },
     ids: {},
     resources,
+    retained: [],
   };
 }
 
 async function createProbe(response: unknown) {
-  const send = jest.fn(async () => response);
+  const send = jest.fn(async (_command: DeleteObjectCommand | GetObjectCommand) => response);
   const client = { send } as unknown as S3Client;
   return { probe: new BrunoStorageProbe(client, "bruno-test-bucket"), send };
 }

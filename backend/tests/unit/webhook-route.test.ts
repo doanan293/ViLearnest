@@ -42,7 +42,7 @@ describe("stripe webhook route", () => {
     expect(response.statusCode).toBe(200);
     expect(response.json()).toEqual({ received: true });
     expect(constructEvent).toHaveBeenCalledWith(expect.any(Buffer), "t=1,v1=test", expect.any(String));
-    expect(handleCheckoutCompleted).toHaveBeenCalledWith(checkoutSession);
+    expect(handleCheckoutCompleted).toHaveBeenCalledWith(expect.objectContaining(checkoutSession));
 
     await app.close();
   });

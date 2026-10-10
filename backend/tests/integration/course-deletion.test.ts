@@ -1,21 +1,21 @@
+import { randomUUID } from "node:crypto";
+import { cleanupProductFixtures, setupProductFixtures, type ProductFixtures } from "../support/productFixtures.js";
 import { afterAll, beforeAll, describe, expect, it } from "@jest/globals";
 import { eq } from "drizzle-orm";
 import type { FastifyInstance } from "fastify";
 import { build } from "../../src/app.js";
 import { client } from "../../src/db/index.js";
 import * as schema from "../../src/db/schema.js";
-import { cleanupRun, setupRun } from "../../../bruno/tooling/fixtures/fixtures.js";
-import type { RunFixtures, RunRef } from "../../../bruno/tooling/fixtures/types.js";
 import { openIntegrationDatabase } from "../support/integrationDatabase.js";
 
-const ref: RunRef = { runId: "a23e4567-e89b-42d3-a456-426614174000", suite: "admin-courses" };
+const scope = randomUUID();
 let app: FastifyInstance;
-let fixtures: RunFixtures;
+let fixtures: ProductFixtures;
 let adminCookie: string;
 
 describe("administration deletion cascades", () => {
   beforeAll(async () => {
-    fixtures = await setupRun(ref);
+    fixtures = await setupProductFixtures(scope);
     app = await build();
     await app.ready();
     const login = await app.inject({
@@ -31,8 +31,7 @@ describe("administration deletion cascades", () => {
 
   afterAll(async () => {
     if (app) await app.close();
-    await client.end();
-    await cleanupRun(ref);
+    try { if (fixtures) await cleanupProductFixtures(fixtures); } finally { await client.end(); }
   });
 
   it("deleting a chapter removes its lessons and progress while preserving its course sibling", async () => {

@@ -1,3 +1,5 @@
+import { randomUUID } from "node:crypto";
+import { cleanupProductFixtures, setupProductFixtures, type ProductFixtures } from "../support/productFixtures.js";
 import { afterAll, beforeAll, describe, expect, it, jest } from "@jest/globals";
 import { eq } from "drizzle-orm";
 import type { FastifyInstance } from "fastify";
@@ -6,17 +8,11 @@ import { build } from "../../src/app.js";
 import { config } from "../../src/config/index.js";
 import { client, db } from "../../src/db/index.js";
 import * as schema from "../../src/db/schema.js";
-import {
-  buildBrunoCheckoutCompletedPayload,
-  buildStripeWebhookSignature,
-} from "../../../bruno/tooling/brunoPaymentWebhook.js";
-import { cleanupRun, setupRun } from "../../../bruno/tooling/fixtures/fixtures.js";
-import { readRunManifest } from "../../../bruno/tooling/fixtures/runStore.js";
-import type { RunFixtures, RunRef } from "../../../bruno/tooling/fixtures/types.js";
+import { checkoutCompletedPayload, signWebhook } from "../support/paymentEvents.js";
 
-const ref: RunRef = { runId: "d23e4567-e89b-42d3-a456-426614174000", suite: "payment" };
+const scope = randomUUID();
 let app: FastifyInstance;
-let fixtures: RunFixtures;
+let fixtures: ProductFixtures;
 let learnerACookie: string;
 let learnerBCookie: string;
 let checkoutSession: Partial<Stripe.Checkout.Session>;
@@ -49,22 +45,13 @@ async function postWebhook(
   metadata?: { userId?: string; courseId?: string; enrollmentId?: string },
   amountTotal = 4900
 ) {
-  const payload = buildBrunoCheckoutCompletedPayload({
-    stripeCustomerId: "cus_bruno_payment_owned",
-    enrollmentId: `${fixtures.ids.pendingCourse}-enrollment-a`,
-    userId: fixtures.actors.learnerA.id,
-    courseId: fixtures.ids.pendingCourse,
-    amountTotal,
-    paymentStatus,
-    metadata,
-    eventId,
-  });
+  const payload = checkoutCompletedPayload({ customer: "cus_bruno_payment_owned", payment_status: paymentStatus, amount_total: amountTotal, metadata: metadata ?? { userId: fixtures.actors.learnerA.id, courseId: fixtures.ids.pendingCourse, enrollmentId: `${fixtures.ids.pendingCourse}-enrollment-a` } }, eventId);
   return app.inject({
     method: "POST",
     url: "/api/v1/webhooks/stripe",
     headers: {
       "content-type": "application/json",
-      "stripe-signature": buildStripeWebhookSignature(payload, config.stripeWebhookSecret),
+      "stripe-signature": signWebhook(payload, config.stripeWebhookSecret),
     },
     payload,
   });
@@ -72,14 +59,7 @@ async function postWebhook(
 
 describe("checkout confirmation and signed payment webhooks", () => {
   beforeAll(async () => {
-    if (await readRunManifest(ref))
-      await cleanupRun(
-        ref,
-        undefined,
-        async () => "deleted",
-        async () => []
-      );
-    fixtures = await setupRun(ref);
+    fixtures = await setupProductFixtures(scope);
     app = await build();
     await app.ready();
     learnerACookie = await login(fixtures.actors.learnerA.email, fixtures.actors.learnerA.password);
@@ -102,18 +82,12 @@ describe("checkout confirmation and signed payment webhooks", () => {
     } as never);
     jest
       .spyOn(app.services.stripe.checkout.sessions, "retrieve")
-      .mockImplementation(async () => checkoutSession as Stripe.Checkout.Session);
+      .mockImplementation(async () => checkoutSession as Stripe.Response<Stripe.Checkout.Session>);
   });
 
   afterAll(async () => {
     if (app) await app.close();
-    await client.end();
-    await cleanupRun(
-      ref,
-      undefined,
-      async () => "deleted",
-      async () => []
-    );
+    try { if (fixtures) await cleanupProductFixtures(fixtures); } finally { await client.end(); }
   });
 
   it("creates a real pending checkout, rejects invalid confirmation, and activates once via signed webhook replay", async () => {
@@ -148,7 +122,7 @@ describe("checkout confirmation and signed payment webhooks", () => {
       amount_total: 4900,
       customer: "cus_bruno_payment_owned",
       metadata: { userId: fixtures.actors.learnerA.id, courseId: fixtures.ids.pendingCourse, enrollmentId },
-    } as Stripe.Checkout.Session;
+    };
     expect((await confirm(learnerACookie)).statusCode).toBe(400);
     expect((await db.query.enrollment.findFirst({ where: eq(schema.enrollment.id, enrollmentId) }))?.status).toBe(
       "Pending"
@@ -186,7 +160,7 @@ describe("checkout confirmation and signed payment webhooks", () => {
       amount_total: 4900,
       customer: "cus_bruno_payment_owned",
       metadata: { userId: fixtures.actors.learnerB.id, courseId: fixtures.ids.pendingCourse, enrollmentId },
-    } as Stripe.Checkout.Session;
+    };
     expect((await confirm(learnerACookie)).statusCode).toBe(403);
     expect((await confirm(learnerBCookie)).statusCode).toBe(403);
 
@@ -197,7 +171,7 @@ describe("checkout confirmation and signed payment webhooks", () => {
       amount_total: 4900,
       customer: "cus_bruno_payment_learner_b",
       metadata: { userId: fixtures.actors.learnerA.id, courseId: fixtures.ids.pendingCourse, enrollmentId },
-    } as Stripe.Checkout.Session;
+    };
     expect((await confirm(learnerACookie)).statusCode).toBe(403);
 
     checkoutSession = {
@@ -207,7 +181,7 @@ describe("checkout confirmation and signed payment webhooks", () => {
       amount_total: 4900,
       customer: "cus_bruno_payment_owned",
       metadata: { userId: fixtures.actors.learnerA.id, courseId: fixtures.ids.activeCourse, enrollmentId },
-    } as Stripe.Checkout.Session;
+    };
     expect((await confirm(learnerACookie)).statusCode).toBe(400);
     checkoutSession = {
       id: "cs_test_owned_payment",
@@ -216,7 +190,7 @@ describe("checkout confirmation and signed payment webhooks", () => {
       amount_total: 4900,
       customer: "cus_bruno_payment_owned",
       metadata: { userId: fixtures.actors.learnerA.id },
-    } as Stripe.Checkout.Session;
+    };
     expect((await confirm(learnerACookie)).statusCode).toBe(400);
     checkoutSession = {
       id: "cs_test_owned_payment",
@@ -229,7 +203,7 @@ describe("checkout confirmation and signed payment webhooks", () => {
         courseId: fixtures.ids.pendingCourse,
         enrollmentId: "missing-enrollment",
       },
-    } as Stripe.Checkout.Session;
+    };
     expect((await confirm(learnerACookie)).statusCode).toBe(404);
     checkoutSession = {
       id: "cs_test_owned_payment",
@@ -242,7 +216,7 @@ describe("checkout confirmation and signed payment webhooks", () => {
         courseId: fixtures.ids.pendingCourse,
         enrollmentId: `${fixtures.ids.pendingCourse}-enrollment-b`,
       },
-    } as Stripe.Checkout.Session;
+    };
     expect((await confirm(learnerACookie)).statusCode).toBe(403);
 
     const unpaidWebhook = await postWebhook("unpaid", "evt_bruno_unpaid_before_paid");
@@ -258,7 +232,7 @@ describe("checkout confirmation and signed payment webhooks", () => {
       amount_total: 4900,
       customer: "cus_bruno_payment_owned",
       metadata: { userId: fixtures.actors.learnerA.id, courseId: fixtures.ids.pendingCourse, enrollmentId },
-    } as Stripe.Checkout.Session;
+    };
     expect((await confirm(learnerACookie)).statusCode).toBe(200);
     const webhookReplays = await Promise.all([
       postWebhook("paid", "evt_bruno_paid_replay_a"),

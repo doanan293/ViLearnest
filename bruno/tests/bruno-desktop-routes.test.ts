@@ -8,19 +8,19 @@ function createDependencies() {
     token: "local-helper-token",
     setupRun: jest.fn(async (ref: RunRef) => ({
       ref,
-      actors: {},
+      actors: { admin: { id: "admin", email: "admin@example.com", password: "test" }, learnerA: { id: "learnerA", email: "a@example.com", password: "test" }, learnerB: { id: "learnerB", email: "b@example.com", password: "test" } },
       ids: { publishedCourse: "course-id" },
     })),
-    cleanupRun: jest.fn(async () => ({ remaining: [] as string[], retained: [] as string[] })),
+    cleanupRun: jest.fn(async (_ref: RunRef) => ({ remaining: [] as string[], retained: [] as string[] })),
     assertBrunoStorageEnv: jest.fn(() => undefined),
     assertBrunoPaymentEnv: jest.fn(() => undefined),
-    readRunOtp: jest.fn(async () => ({ email: "learner@example.com", otp: "123456" })),
-    recordRegisteredActor: jest.fn(async (_ref: RunRef, _actor: "learnerA", userId: string) => ({
+    readRunOtp: jest.fn(async (_ref: RunRef, _actor: string, _type: string) => ({ email: "learner@example.com", otp: "123456" })),
+    recordRegisteredActor: jest.fn(async (_ref: RunRef, _actor: "admin" | "learnerA" | "learnerB", userId: string) => ({
       id: userId,
       email: "learner@example.com",
     })),
-    trackOwnedStorage: jest.fn(async () => undefined),
-    inspectOwnedObject: jest.fn(async () => ({ exists: false as const })),
+    trackOwnedStorage: jest.fn(async (_ref: RunRef, _key: string) => undefined),
+    inspectOwnedObject: jest.fn(async (_ref: RunRef, _key: string) => ({ exists: false as const })),
     trackRunPaymentSession: jest.fn(async (_ref: RunRef, sessionId: string) => ({
       customerId: "cus_owned",
       sessionId,
@@ -169,7 +169,7 @@ describe("bruno desktop helper routes", () => {
     const dependencies = createDependencies();
     const app = await buildHelperApp(dependencies);
     const headers = { "x-bruno-helper-token": "local-helper-token" };
-    const ref = { runId: "123e4567-e89b-42d3-a456-426614174000", suite: "payment" };
+    const ref: RunRef = { runId: "123e4567-e89b-42d3-a456-426614174000", suite: "payment" };
     const tracked = await app.inject({
       method: "POST",
       url: "/runs/payment/track",

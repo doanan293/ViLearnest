@@ -17,7 +17,7 @@ function createRepository(overrides: Partial<ProfileRepositoryPort> = {}): Profi
       ...baseUser,
       profile: { phoneNumber: "+84901234567", phoneVerified: true },
     })),
-    updateProfile: jest.fn(async (_userId, input) => ({
+    updateProfile: jest.fn<ProfileRepositoryPort["updateProfile"]>(async (_userId, input) => ({
       ...baseUser,
       name: input.name,
       image: input.image ?? null,

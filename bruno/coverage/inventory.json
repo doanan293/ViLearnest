@@ -1309,7 +1309,7 @@
         "id": "backend/post-api-v1-admin-chapters-reorder",
         "layer": "backend",
         "files": [
-          "tests/integration/course-ordering.test.ts"
+          "backend/tests/integration/course-ordering.test.ts"
         ],
         "purpose": "Atomic reorder validation and rollback"
       },
@@ -1424,7 +1424,7 @@
         "id": "backend/post-api-v1-admin-lessons-reorder",
         "layer": "backend",
         "files": [
-          "tests/integration/course-ordering.test.ts"
+          "backend/tests/integration/course-ordering.test.ts"
         ],
         "purpose": "Cross-parent rejection and consistent positions"
       },
@@ -1490,7 +1490,7 @@
         "id": "backend/post-api-v1-courses-checkout-confirm",
         "layer": "backend",
         "files": [
-          "tests/integration/checkout-confirmation.test.ts"
+          "backend/tests/integration/checkout-confirmation.test.ts"
         ],
         "purpose": "Paid confirmation and ownership/customer/current-user failures with concurrent replay"
       },
@@ -1702,7 +1702,7 @@
         "id": "backend/post-api-v1-webhooks-stripe",
         "layer": "backend",
         "files": [
-          "tests/integration/checkout-confirmation.test.ts"
+          "backend/tests/integration/checkout-confirmation.test.ts"
         ],
         "purpose": "Signed amount/ownership failures and concurrent idempotent activation"
       }

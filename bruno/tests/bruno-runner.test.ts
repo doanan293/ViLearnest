@@ -3,8 +3,8 @@ import { CORE_SUITES, redactReport, runSuites, selectSuites } from "../tooling/r
 
 function dependencies() {
   return {
-    runProcess: jest.fn(async () => ({ exitCode: 0 })),
-    cleanupRun: jest.fn(async () => ({ remaining: [], retained: [] })),
+    runProcess: jest.fn(async (_options: { executable: string; args: string[]; cwd: string; env: Record<string, string | undefined>; signal?: AbortSignal }) => ({ exitCode: 0 })),
+    cleanupRun: jest.fn(async (_ref: unknown, _options: { timeoutMs: number }) => ({ remaining: [] as string[], retained: [] as string[] })),
     readReport: jest.fn(async () => [
       { results: [{ test: { filename: "mock/request.bru" }, status: "pass", testResults: [] }] },
     ]),
@@ -26,7 +26,7 @@ it("core selects only system/auth/profile/catalog/admin/learning and has no prov
 it("creates one fresh UUID per stateful folder and sends secrets only in the process environment", async () => {
   const deps = dependencies();
   const result = await runSuites({ suites: ["auth", "profile"], helperToken: "private-helper-token" }, deps);
-  expect(new Set(result.results.map((entry) => entry.runRef.runId)).size).toBe(2);
+  expect(new Set(result.results.map((entry) => ("runRef" in entry ? entry.runRef?.runId : undefined))).size).toBe(2);
   for (const [options] of deps.runProcess.mock.calls) {
     expect(options.env.BRUNO_DESKTOP_HELPER_TOKEN).toBe("private-helper-token");
     expect(options.args).not.toContain("private-helper-token");
@@ -42,8 +42,8 @@ it("cleans a failed Bruno process and preserves its original failure when cleanu
   expect(result.exitCode).toBe(7);
   expect(deps.cleanupRun).toHaveBeenCalledTimes(1);
   expect(result.results[0].outcome).toBe("failed");
-  expect(result.results[0].recovery).toContain("npm run test:api:cleanup -- --run-id");
-  expect(result.results[0].recovery).toContain("--suite profile");
+  expect("recovery" in result.results[0] ? result.results[0].recovery : undefined).toContain("npm run test:api:cleanup -- --run-id");
+  expect("recovery" in result.results[0] ? result.results[0].recovery : undefined).toContain("--suite profile");
 });
 
 it("fails when tests pass but cleanup has retryable resources", async () => {
@@ -66,7 +66,7 @@ it("SIGINT stops new folders and starts bounded cleanup for the interrupted run"
   expect(deps.cleanupRun).toHaveBeenCalledTimes(1);
   expect(deps.cleanupRun.mock.calls[0][1].timeoutMs).toBe(5000);
   expect(result.results[1].outcome).toBe("not-run");
-  expect(result.results[0].recovery).toContain("test:api:cleanup");
+  expect("recovery" in result.results[0] ? result.results[0].recovery : undefined).toContain("test:api:cleanup");
 });
 
 it("retains only request filenames/status/counts instead of cookies, tokens, OTPs or signed URLs", () => {
@@ -107,7 +107,7 @@ it("preserves the primary process failure if writing the sanitized report also f
   const result = await runSuites({ suites: ["profile"] }, deps);
   expect(result.exitCode).toBe(7);
   expect(deps.cleanupRun).toHaveBeenCalledTimes(1);
-  expect(result.results[0].reportWriteFailed).toBe(true);
+  expect(result.results[0]).toMatchObject({ reportWriteFailed: true });
 });
 
 it("marks CLI pass status as failed when its assertion or script test fails", () => {
