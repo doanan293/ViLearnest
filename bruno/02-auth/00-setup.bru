@@ -47,9 +47,9 @@ script:pre-request {
 script:post-response {
   if (res.status !== 200) throw new Error("Auth fixture setup failed: " + res.status);
   bru.setVar("fixtures", res.body);
-  bru.setVar("adminEmail", res.body.actors.admin.email);
-  bru.setVar("adminPassword", res.body.actors.admin.password);
-  bru.setVar("adminId", res.body.actors.admin.id);
+  bru.setVar("learnerAEmail", res.body.actors.learnerA.email);
+  bru.setVar("learnerAPassword", res.body.actors.learnerA.password);
+  bru.setVar("learnerAId", res.body.actors.learnerA.id);
 }
 
 tests {

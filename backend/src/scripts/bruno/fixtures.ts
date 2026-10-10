@@ -267,6 +267,37 @@ export async function readRun(ref: RunRef): Promise<RunFixtures> {
   return hydrateFixtures(manifest);
 }
 
+export async function recordRegisteredActor(ref: RunRef, actor: Actor, userId: string) {
+  return withRunLock(ref, async () => {
+    const manifest = await readRunManifest(ref);
+    if (manifest?.status !== "active") throw new Error("active run was not found");
+    if (ref.suite !== "auth" || actor !== "learnerA") {
+      throw new Error("only the reserved auth learnerA account can be registered");
+    }
+
+    const reserved = manifest.actors[actor];
+    const user = await withDatabase((database) =>
+      database.query.user.findFirst({ where: and(eq(schema.user.id, userId), eq(schema.user.email, reserved.email)) })
+    );
+    if (!user || user.email !== reserved.email) {
+      throw new Error("registered account does not belong to this run actor");
+    }
+    if (reserved.id !== makeIds(ref).learnerA && reserved.id !== userId) {
+      throw new Error("auth learnerA is already bound to another account");
+    }
+
+    const next = {
+      ...manifest,
+      actors: { ...manifest.actors, [actor]: { ...reserved, id: userId } },
+      resources: manifest.resources.some((resource) => resource.kind === "database" && resource.id === userId)
+        ? manifest.resources
+        : [...manifest.resources, { kind: "database" as const, id: userId }],
+    };
+    await writeRunManifest(ref, next);
+    return { id: user.id, email: user.email };
+  });
+}
+
 export async function recordResource(ref: RunRef, resource: OwnedResource) {
   await updateRunManifest(ref, (manifest) => {
     if (resource.kind === "database") {

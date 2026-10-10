@@ -96,11 +96,11 @@ Define `RunFixtures = { ref: RunRef; actors: Record<Actor, { id: string; email: 
 
 **Interfaces:** `readRunOtp(ref: RunRef, actor: Actor, type: "email-verification" | "forget-password"): Promise<{ otp: string }>` validates the stored run and owned account. `POST /runs/otp` accepts those fields only. Auth setup reserves learner A's email without inserting its user row; registration creates that initially unverified account, whose server-returned ID is recorded after validating the reserved email. Other suites receive verified seeded users.
 
-- [ ] Add helper tests rejecting another run's actor/email and unsupported OTP type. Assert returned OTP belongs to the intended account and request type. Run tests red, implement scoped lookup, then rerun green.
-- [ ] Add ordered `.bru` scenarios with stable IDs `AUTH-register`, `AUTH-verify`, `AUTH-login`, `AUTH-reset`, `AUTH-logout`. Assertions include wrong OTP rejected, correct verification permits login, wrong password denied, reset changes password, consumed OTP denied, old password denied, new password accepted, and exact old credential denied after sign-out.
-- [ ] Execute `bru run 02-auth --env local` from `bruno/`. A failed lifecycle expectation requires inspecting configured Better Auth behavior and reproducing it before any backend change; do not weaken it to a missing-token check.
-- [ ] Verify anonymous `/api/v1/auth/session` and direct `/api/auth/session` independently against their explicit contracts. Auth wildcard coverage refers to concrete operations, not every Better Auth plugin route.
-- [ ] Commit with `test: verify authentication lifecycle and session revocation`.
+- [x] Add helper tests rejecting another run's actor/email and unsupported OTP type. Assert returned OTP belongs to the intended account and request type. Run tests red, implement scoped lookup, then rerun green.
+- [x] Add ordered `.bru` scenarios with stable IDs `AUTH-register`, `AUTH-verify`, `AUTH-login`, `AUTH-reset`, `AUTH-logout`. Assertions include wrong OTP rejected, correct verification permits login, wrong password denied, reset changes password, consumed OTP denied, old password denied, new password accepted, and exact old credential denied after sign-out.
+- [x] Execute `bru run 02-auth --env local --disable-cookies --bail` from `bruno/`. Better Auth source and live runs confirmed verification OTP must be explicitly requested after registration; the scenario now exercises that operation.
+- [x] Verify anonymous `/api/v1/auth/session` and direct `/api/auth/session` independently against their explicit contracts. Auth wildcard coverage refers to concrete operations, not every Better Auth plugin route.
+- [x] Commit with `test: verify authentication lifecycle and session revocation`.
 
 ## Task 5: Cover profile persistence, validation and administrator boundaries
 

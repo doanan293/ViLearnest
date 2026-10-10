@@ -26,6 +26,11 @@ function createDependencies() {
       lifecycleEmail: "bruno.lifecycle@example.com",
       lifecycleOtp: "123456",
     })),
+    readRunOtp: jest.fn(async () => ({ email: "learner@example.com", otp: "123456" })),
+    recordRegisteredActor: jest.fn(async (_ref: RunRef, _actor: "learnerA", userId: string) => ({
+      id: userId,
+      email: "learner@example.com",
+    })),
   };
 }
 

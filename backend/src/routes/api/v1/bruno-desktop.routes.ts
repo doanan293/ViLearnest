@@ -1,10 +1,10 @@
 import type { FastifyPluginAsync } from "fastify";
 import { config } from "../../../config/index.js";
-import { cleanupRun, setupRun } from "../../../scripts/bruno/fixtures.js";
+import { cleanupRun, recordRegisteredActor, setupRun } from "../../../scripts/bruno/fixtures.js";
 import { validateRunRef } from "../../../scripts/bruno/runStore.js";
-import type { RunRef } from "../../../scripts/bruno/types.js";
+import type { Actor, RunRef } from "../../../scripts/bruno/types.js";
 import type { BrunoAuthLifecycleOtpType } from "../../../scripts/brunoAuthLifecycle.js";
-import { exportBrunoAuthLifecycleOtp } from "../../../scripts/brunoAuthLifecycleRuntime.js";
+import { exportBrunoAuthLifecycleOtp, readRunOtp } from "../../../scripts/brunoAuthLifecycleRuntime.js";
 import { assertBrunoPaymentEnv } from "../../../scripts/brunoPaymentEnv.js";
 import { exportBrunoPaymentWebhookRuntime } from "../../../scripts/brunoPaymentRuntime.js";
 import { assertBrunoStorageEnv } from "../../../scripts/brunoStorageEnv.js";
@@ -22,6 +22,8 @@ type BrunoDesktopRouteDependencies = {
     lifecycleEmail: string;
     lifecycleOtp: string;
   }>;
+  readRunOtp: typeof readRunOtp;
+  recordRegisteredActor: typeof recordRegisteredActor;
 };
 
 type AuthLifecycleOtpBody = {
@@ -52,6 +54,30 @@ const authLifecycleOtpBodySchema = {
       type: "string",
       enum: ["email-verification", "sign-in", "forget-password", "change-email"],
     },
+  },
+} as const;
+
+const runOtpBodySchema = {
+  type: "object",
+  required: ["runId", "suite", "actor", "type"],
+  additionalProperties: false,
+  properties: {
+    runId: runRefBodySchema.properties.runId,
+    suite: runRefBodySchema.properties.suite,
+    actor: { type: "string", enum: ["admin", "learnerA", "learnerB"] },
+    type: { type: "string", enum: ["email-verification", "forget-password"] },
+  },
+} as const;
+
+const registeredActorBodySchema = {
+  type: "object",
+  required: ["runId", "suite", "actor", "userId"],
+  additionalProperties: false,
+  properties: {
+    runId: runRefBodySchema.properties.runId,
+    suite: runRefBodySchema.properties.suite,
+    actor: { type: "string", enum: ["learnerA"] },
+    userId: { type: "string", minLength: 1 },
   },
 } as const;
 
@@ -87,6 +113,24 @@ export function createBrunoDesktopRoutes(dependencies: BrunoDesktopRouteDependen
       dependencies.cleanupRun(validateRunRef(request.body))
     );
 
+    fastify.post<{ Body: RunRef & { actor: Actor; type: "email-verification" | "forget-password" } }>(
+      "/runs/otp",
+      { schema: { body: runOtpBodySchema } },
+      async (request) => {
+        const ref = validateRunRef(request.body);
+        return dependencies.readRunOtp(ref, request.body.actor, request.body.type);
+      }
+    );
+
+    fastify.post<{ Body: RunRef & { actor: "learnerA"; userId: string } }>(
+      "/runs/actors/registered",
+      { schema: { body: registeredActorBodySchema } },
+      async (request) => {
+        const ref = validateRunRef(request.body);
+        return dependencies.recordRegisteredActor(ref, request.body.actor, request.body.userId);
+      }
+    );
+
     fastify.get("/storage-env", async () => {
       dependencies.assertBrunoStorageEnv();
       return { ok: true };
@@ -120,4 +164,6 @@ export const brunoDesktopRoutes = createBrunoDesktopRoutes({
   assertBrunoPaymentEnv,
   exportBrunoPaymentWebhookRuntime,
   exportBrunoAuthLifecycleOtp,
+  readRunOtp,
+  recordRegisteredActor,
 });

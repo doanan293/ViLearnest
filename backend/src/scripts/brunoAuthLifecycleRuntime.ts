@@ -1,6 +1,8 @@
 import { and, eq, gt } from "drizzle-orm";
-import { db } from "../db/index.js";
 import * as schema from "../db/schema.js";
+import { readRun } from "./bruno/fixtures.js";
+import { openIntegrationDatabase } from "./bruno/integrationDatabase.js";
+import type { Actor, RunRef } from "./bruno/types.js";
 import {
   BRUNO_AUTH_LIFECYCLE_EMAIL,
   type BrunoAuthLifecycleOtpType,
@@ -16,6 +18,22 @@ const allowedTypes = new Set<BrunoAuthLifecycleOtpType>([
   "forget-password",
   "change-email",
 ]);
+const allowedRunOtpTypes = new Set(["email-verification", "forget-password"]);
+type RunOtpType = "email-verification" | "forget-password";
+type Database = typeof import("../db/index.js").db;
+
+async function withDatabase<T>(operation: (database: Database) => Promise<T>): Promise<T> {
+  if (process.env.TEST_DATABASE_URL) {
+    const integration = await openIntegrationDatabase();
+    try {
+      return await operation(integration.db as Database);
+    } finally {
+      await integration.close();
+    }
+  }
+  const { db } = await import("../db/index.js");
+  return operation(db);
+}
 
 export function getBrunoAuthLifecycleOtpType(env: AuthLifecycleRuntimeEnv = process.env) {
   const value = env.BRUNO_AUTH_LIFECYCLE_OTP_TYPE?.trim() || "forget-password";
@@ -27,15 +45,17 @@ export function getBrunoAuthLifecycleOtpType(env: AuthLifecycleRuntimeEnv = proc
 
 export async function readBrunoAuthLifecycleOtp(type: BrunoAuthLifecycleOtpType) {
   const identifier = getBrunoAuthLifecycleOtpIdentifier(type);
-  const verification = await db.query.verification.findFirst({
-    where: and(eq(schema.verification.identifier, identifier), gt(schema.verification.expiresAt, new Date())),
+  return withDatabase(async (database) => {
+    const verification = await database.query.verification.findFirst({
+      where: and(eq(schema.verification.identifier, identifier), gt(schema.verification.expiresAt, new Date())),
+    });
+
+    if (!verification) {
+      throw new Error(`No unexpired Better Auth OTP found for ${identifier}`);
+    }
+
+    return parseBrunoAuthLifecycleOtpValue(verification.value);
   });
-
-  if (!verification) {
-    throw new Error(`No unexpired Better Auth OTP found for ${identifier}`);
-  }
-
-  return parseBrunoAuthLifecycleOtpValue(verification.value);
 }
 
 export async function exportBrunoAuthLifecycleOtp(type = getBrunoAuthLifecycleOtpType()) {
@@ -45,4 +65,25 @@ export async function exportBrunoAuthLifecycleOtp(type = getBrunoAuthLifecycleOt
     lifecycleEmail: BRUNO_AUTH_LIFECYCLE_EMAIL,
     lifecycleOtp,
   };
+}
+
+export async function readRunOtp(ref: RunRef, actor: Actor, type: RunOtpType) {
+  if (!allowedRunOtpTypes.has(type)) throw new Error("OTP type is not supported");
+  const fixtures = await readRun(ref);
+  const fixture = fixtures.actors[actor];
+
+  return withDatabase(async (database) => {
+    const user = await database.query.user.findFirst({
+      where: and(eq(schema.user.id, fixture.id), eq(schema.user.email, fixture.email)),
+    });
+    if (!user) throw new Error("active run actor account was not found");
+
+    const identifier = getBrunoAuthLifecycleOtpIdentifier(type, fixture.email);
+    const verification = await database.query.verification.findFirst({
+      where: and(eq(schema.verification.identifier, identifier), gt(schema.verification.expiresAt, new Date())),
+    });
+    if (!verification) throw new Error(`No unexpired Better Auth OTP found for ${identifier}`);
+
+    return { email: fixture.email, otp: parseBrunoAuthLifecycleOtpValue(verification.value) };
+  });
 }
