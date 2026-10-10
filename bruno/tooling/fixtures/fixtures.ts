@@ -1,8 +1,9 @@
+import { buildLmsRows } from "../../../backend/tests/support/lmsRows.js";
 import { hashPassword } from "better-auth/crypto";
 import { and, eq, inArray, like } from "drizzle-orm";
 import * as schema from "../../../backend/src/db/schema.js";
 import { openIntegrationDatabase } from "../../../backend/tests/support/integrationDatabase.js";
-import { getBrunoPassword, tipTapDocument } from "./content.js";
+import { getBrunoPassword } from "./content.js";
 import { readRunManifest, updateRunManifest, withRunLock, writeRunManifest } from "./runStore.js";
 import { assertOwnedStorageKey, deleteOwnedObject } from "./storageProbe.js";
 import type { Actor, ActorFixture, OwnedResource, RunFixtures, RunManifest, RunRef } from "./types.js";
@@ -86,153 +87,6 @@ function makeManifest(fixtures: RunFixtures): RunManifest {
   };
 }
 
-function makeRows(ref: RunRef, fixtures: RunFixtures, passwordHash: string, now: Date) {
-  const ids = fixtures.ids;
-  const users: Array<typeof schema.user.$inferInsert> = actorOrder
-    .filter((actor) => ref.suite !== "auth" || actor !== "learnerA")
-    .map((actor) => ({
-      id: fixtures.actors[actor].id,
-      name: actor === "admin" ? "Bruno Run Admin" : `Bruno ${actor}`,
-      email: fixtures.actors[actor].email,
-      emailVerified: true,
-      role: actor === "admin" ? "admin" : "user",
-      createdAt: now,
-      updatedAt: now,
-    }));
-  const accounts: Array<typeof schema.account.$inferInsert> = users.map((user) => ({
-    id: `${user.id}-credential`,
-    accountId: user.id,
-    providerId: "credential",
-    userId: user.id,
-    password: passwordHash,
-    createdAt: now,
-    updatedAt: now,
-  }));
-  const userProfiles: Array<typeof schema.userProfile.$inferInsert> = users.map((user) => ({
-    userId: user.id,
-    phoneVerified: false,
-    createdAt: now,
-    updatedAt: now,
-  }));
-
-  const courseSpecs = [
-    ["publishedCourse", "publishedSlug", "Bruno Published Fixture", "Published", 0],
-    ["draftCourse", "draftSlug", "Bruno Draft Fixture", "Draft", 0],
-    ["archivedCourse", "archivedSlug", "Bruno Archived Fixture", "Archived", 0],
-    ["activeCourse", "activeSlug", "Bruno Active Course Fixture", "Published", 0],
-    ["pendingCourse", "pendingSlug", "Bruno Pending Course Fixture", "Published", 49],
-    ["unenrolledCourse", "unenrolledSlug", "Bruno Unenrolled Course Fixture", "Published", 0],
-  ] as const;
-  const courses: Array<typeof schema.course.$inferInsert> = courseSpecs.map(
-    ([idKey, slugKey, title, status, price]) => ({
-      id: ids[idKey],
-      title,
-      description: tipTapDocument(title),
-      fileKey: `bruno-fixtures/${ref.runId}/${idKey}.png`,
-      price,
-      duration: 30,
-      level: "Beginner",
-      stripePriceId: `mock-price-${ids[idKey]}`,
-      category: "Testing",
-      smallDescription: title,
-      slug: ids[slugKey],
-      status,
-      userId: fixtures.actors.admin.id,
-      createdAt: now,
-      updatedAt: now,
-    })
-  );
-
-  const chapterSpecs = [
-    [ids.chapterA, "Chapter A", ids.publishedCourse],
-    [ids.chapterB, "Chapter B", ids.publishedCourse],
-    [ids.activeChapter, "Active Chapter", ids.activeCourse],
-    [ids.pendingChapter, "Pending Chapter", ids.pendingCourse],
-    [ids.unenrolledChapter, "Unenrolled Chapter", ids.unenrolledCourse],
-  ] as const;
-  const chapters: Array<typeof schema.chapter.$inferInsert> = chapterSpecs.map(([id, title, courseId], index) => ({
-    id,
-    title,
-    courseId,
-    position: index + 1,
-    createdAt: now,
-    updatedAt: now,
-  }));
-  const lessonSpecs = [
-    [ids.lessonA, "Lesson A", ids.chapterA],
-    [ids.lessonB, "Lesson B", ids.chapterB],
-    [ids.activeLesson, "Active Lesson", ids.activeChapter],
-    [ids.pendingLesson, "Pending Lesson", ids.pendingChapter],
-    [ids.unenrolledLesson, "Unenrolled Lesson", ids.unenrolledChapter],
-  ] as const;
-  const lessons: Array<typeof schema.lesson.$inferInsert> = lessonSpecs.map(([id, title, chapterId], index) => ({
-    id,
-    title,
-    chapterId,
-    description: tipTapDocument(title),
-    thumbnailKey: `bruno-fixtures/${ref.runId}/${id}.png`,
-    videoKey: `bruno-fixtures/${ref.runId}/${id}.mp4`,
-    position: index + 1,
-    createdAt: now,
-    updatedAt: now,
-  }));
-  const possibleEnrollments: Array<typeof schema.enrollment.$inferInsert> = [
-    {
-      id: `${ids.activeCourse}-enrollment-a`,
-      userId: fixtures.actors.learnerA.id,
-      courseId: ids.activeCourse,
-      amount: 0,
-      status: "Active",
-    },
-    {
-      id: `${ids.activeCourse}-enrollment-b`,
-      userId: fixtures.actors.learnerB.id,
-      courseId: ids.activeCourse,
-      amount: 0,
-      status: "Active",
-    },
-    {
-      id: `${ids.pendingCourse}-enrollment-a`,
-      userId: fixtures.actors.learnerA.id,
-      courseId: ids.pendingCourse,
-      amount: 49,
-      status: "Pending",
-    },
-    ...(ref.suite === "learning-access"
-      ? [
-          {
-            id: `${ids.archivedCourse}-enrollment-a`,
-            userId: fixtures.actors.learnerA.id,
-            courseId: ids.archivedCourse,
-            amount: 0,
-            status: "Active" as const,
-          },
-          {
-            id: `${ids.archivedCourse}-enrollment-b`,
-            userId: fixtures.actors.learnerB.id,
-            courseId: ids.archivedCourse,
-            amount: 0,
-            status: "Active" as const,
-          },
-        ]
-      : []),
-  ];
-  const enrollments = possibleEnrollments.filter((enrollment) => users.some((user) => user.id === enrollment.userId));
-  const lessonProgress: Array<typeof schema.lessonProgress.$inferInsert> = users.some(
-    (user) => user.id === fixtures.actors.learnerA.id
-  )
-    ? [
-        {
-          id: `${ids.activeLesson}-progress-a`,
-          userId: fixtures.actors.learnerA.id,
-          lessonId: ids.activeLesson,
-          completed: false,
-        },
-      ]
-    : [];
-
-  return { users, accounts, userProfiles, courses, chapters, lessons, enrollments, lessonProgress };
-}
 
 function hydrateFixtures(manifest: RunManifest): RunFixtures {
   const password = getBrunoPassword();
@@ -258,7 +112,7 @@ export async function setupRun(ref: RunRef, persistManifest = writeRunManifest):
       actorOrder.map((actor) => [actor, makeActor(ref, actor, ids[actor], password)])
     ) as Record<Actor, ActorFixture>;
     const fixtures: RunFixtures = { ref, actors, ids };
-    const rows = makeRows(ref, fixtures, passwordHash, new Date());
+    const rows = buildLmsRows({ actors, ids, passwordHash, now: new Date(), assetPrefix: `bruno-fixtures/${ref.runId}`, omitLearnerA: ref.suite === "auth", includeArchivedEnrollments: ref.suite === "learning-access" });
     const courseIds = rows.courses.map((course) => course.id);
     const userIds = [...new Set([...rows.users.map((user) => user.id), ids.learnerA])];
 
