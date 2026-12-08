@@ -38,7 +38,7 @@ Pull requests should summarize changes, list verification commands, note migrati
 
 ## Security & Configuration Tips
 
-Keep `backend/.env` and `frontend/.env` local; `.env*` files are ignored. Do not commit secrets, API keys, Stripe webhook values, database URLs, or S3 credentials. Document any new required variables in README or PR notes.
+Keep `backend/.env` and `frontend/.env` local; `.env` and `.env.*` are ignored except `.env.example`. Do not commit secrets, API keys, Stripe webhook values, database URLs, or S3 credentials. Add every new variable to the matching `.env.example` with a placeholder and a one-line comment.
 
 ## Testing Boundaries
 
