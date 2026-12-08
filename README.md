@@ -108,28 +108,38 @@ sequenceDiagram
 
 ### 📋 Prerequisites
 Ensure you have the following installed:
-*   [Node.js runtime](https://nodejs.org) (v20 or higher)
-*   [PostgreSQL Database](https://www.postgresql.org/) (running locally or cloud instances like Neon/Supabase)
+*   [Node.js runtime](https://nodejs.org) (v20 or higher) and npm
+*   [PostgreSQL Database](https://www.postgresql.org/) (running locally, e.g. in Docker, or a cloud instance like Neon/Supabase)
 *   [Stripe CLI](https://docs.stripe.com/stripe-cli) (for testing payments locally)
+
+External services to provision (keys go into the `.env` files below):
+*   **PostgreSQL**: an app database, plus an isolated `*_test` database for integration, Bruno and browser tests.
+*   **S3-compatible storage** (AWS S3, Cloudflare R2, Tigris, ...): one bucket and an access key pair, with CORS as shown in [S3 Storage Bucket Policy](#-s3-storage-bucket-policy).
+*   **Stripe** (test mode): secret key and webhook signing secret.
+*   **Resend**: API key and a verified sender (optional locally; emails are logged when the key is empty).
+*   **Arcjet**: a site key.
+*   **OAuth apps**: GitHub OAuth app and Google OAuth client, with callbacks `<API_BASE_URL>/api/auth/callback/github` and `.../google`.
 
 ### 💻 Step-by-Step Installation
 
 1.  **Clone the Repository:**
     ```bash
-    git clone https://github.com/your-username/ViLearnest.git
+    git clone https://github.com/doanan293/ViLearnest.git
     cd ViLearnest
     ```
 
 2.  **Install Dependencies:**
-    Using npm workspaces from the root folder:
+    One lockfile at the root covers both npm workspaces:
     ```bash
-    npm install
+    npm ci
     ```
 
 3.  **Populate Local Environment Variables:**
-    Copy the sample and fill in your custom API credentials for both workspaces:
-    - Set up `backend/.env` for the Fastify server.
-    - Set up `frontend/.env` for the Next.js application.
+    Copy each template and fill in the values; every variable is described in its file:
+    ```bash
+    cp backend/.env.example backend/.env
+    cp frontend/.env.example frontend/.env
+    ```
 
 4.  **Database Migration & Schema Sync:**
     From the root, generate and run database migrations using Drizzle:
@@ -157,9 +167,10 @@ Ensure you have the following installed:
     # Format and check quality using Biome
     npm run check
 
-    # Run unified test suites
+    # Run unified test suites (unit tests; no database or external service needed)
     npm run test
     ```
+    Integration, Bruno and browser suites need services; see [Test ownership and browser verification](#test-ownership-and-browser-verification).
 
 7.  **Run Development Servers:**
     Spin up the dev environment concurrently for both workspaces:
@@ -168,6 +179,12 @@ Ensure you have the following installed:
     ```
 
     Open the web app at [http://localhost:3000](http://localhost:3000) (Next.js) and check Fastify backend routing at [http://localhost:5000](http://localhost:5000).
+
+8.  **Sample Courses (optional):**
+    The sample course media (`sample-courses/`, `backend/sample-courses/`) is too large for git and is ignored. It will be restored from a private Kaggle dataset; until then, regenerate it with `npm run sample-courses:prepare` (needs `yt-dlp`; `ffmpeg` for full downloads), then load it with `npm run db:import-courses`.
+
+### 📄 Final Report and Slides
+The final report (`report.docx`) and slide decks (`*.pptx`) are not tracked in git. Download them from the [docs-2026 GitHub Release](https://github.com/doanan293/ViLearnest/releases/tag/docs-2026). The slides can be rebuilt with `node docs/presentation/build_presentation.js`.
 
 ---
 
@@ -259,7 +276,7 @@ Ensure your S3 bucket (or Cloudflare R2 bucket) has appropriate CORS (Cross-Orig
 ### 🌐 Deploying to Production
 1.  **Frontend (Next.js)**: Connect your GitHub repository to [Vercel](https://vercel.com). Configure all environment variables and build using `npm run build`.
 2.  **Backend (Fastify)**: Deploy the backend server to Render, Heroku, Fly.io, or any VPS solution. Make sure it points to the production database and CORS allows requests from the frontend domain.
-3.  Ensure `BETTER_AUTH_URL` is set to the auth server url, and the frontend links to the production API domain correctly.
+3.  Ensure `API_BASE_URL` is set to the public backend URL, and the frontend's `PUBLIC_API_URL` / `INTERNAL_API_URL` point to the production API domain.
 
 ---
 
