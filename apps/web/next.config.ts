@@ -11,7 +11,7 @@ const nextConfig: NextConfig = {
   // The API client is TypeScript source.
   transpilePackages: ["@vilearnest/api-client"],
   cacheComponents: true,
-  // `next dev` would add its own chapter to our `AGENTS.md`.
+  // `next dev` would write an `AGENTS.md` here. The repository has one, in the root.
   agentRules: false,
   experimental: {
     agentUpgrade: false,

@@ -23,6 +23,26 @@ Learning platform: a Next.js web app, a Rust API, and later a React Native app, 
 - `npm run dev`: start the API and the web
 - `npm run test:backend:db`, `test:e2e`, `test:api:core`: need a database, see `docs/testing/`
 
+### API, in `apps/backend`
+
+- `cargo` commands run in that folder, `npm run` commands in the root
+- `cargo clippy --workspace --all-targets -- -D warnings` and `cargo nextest run`: quick feedback
+- `cargo add -p backend-<layer> <crate>`: add a dependency; the layer decides what is allowed
+- `npm run sqlx`: after changing SQL, renew `.sqlx`; needs `sqlx-cli` 0.9.1
+- `npm run migrate`: apply the migrations. A new one is a new file in `migrations/`
+- Unit tests sit beside the code. A crate's other tests are modules of one program, `tests/all/`
+
+### Web, in `apps/web`
+
+- `npm run typecheck` and `npm test` in that folder: quick feedback
+- Check a visible change in both languages, light and dark, at phone and desktop width
+- Next.js here is newer than what you may know: read `node_modules/next/dist/docs/` first
+
+### Shared code, in `packages`
+
+- A package never imports `apps/` or `bruno/`
+- A new rule in `repo-checks` needs a test with a bad example
+
 ## Workflow
 
 - Before saying a task is done, run `npm run verify`. It must pass.
