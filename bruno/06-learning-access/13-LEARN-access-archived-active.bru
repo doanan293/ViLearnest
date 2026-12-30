@@ -15,6 +15,6 @@ vars:pre-request {
 tests {
   test("preserves protected access for an existing active archived-course learner", function() {
     expect(res.status).to.equal(200);
-    expect(res.body.course.slug).to.equal(bru.getVar("archivedSlug"));
+    expect(res.body.slug).to.equal(bru.getVar("archivedSlug"));
   });
 }

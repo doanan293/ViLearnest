@@ -5,7 +5,7 @@ meta {
 }
 
 post {
-  url: {{baseUrl}}/api/auth/sign-up/email
+  url: {{baseUrl}}/api/v1/auth/sign-up
   body: json
 }
 
@@ -26,15 +26,8 @@ vars:pre-request {
   actor: anonymous
 }
 
-script:post-response {
-  if (res.status !== 200 || !res.body.user || !res.body.user.id) throw new Error("Learner A registration failed");
-  bru.setVar("learnerAUserId", res.body.user.id);
-}
-
 tests {
-  test("registers the reserved run learner as unverified", function() {
-    expect(res.status).to.equal(200);
-    expect(res.body.user).to.have.property("email", bru.getVar("learnerAEmail"));
-    expect(res.body.user).to.have.property("emailVerified", false);
+  test("accepts the sign-up without saying whether the address was free", function() {
+    expect(res.status).to.equal(204);
   });
 }

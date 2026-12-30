@@ -1,11 +1,11 @@
 meta {
-  name: Require session: POST /api/v1/courses/enroll
+  name: Require session: POST /api/v1/enrollments/confirm
   type: http
   seq: 80
 }
 
 post {
-  url: {{baseUrl}}/api/v1/courses/enroll
+  url: {{baseUrl}}/api/v1/enrollments/confirm
   body: json
 }
 
@@ -14,7 +14,7 @@ headers {
 }
 
 body:json {
-  { "courseId": "{{pendingCourseId}}" }
+  { "sessionId": "{{checkoutSessionId}}" }
 }
 
 

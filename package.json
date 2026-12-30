@@ -22,7 +22,7 @@
     "test:api:payment": "node bruno/tooling/run.mjs payment",
     "test:api:edge": "node bruno/tooling/run-bruno-edge-lifecycle.mjs",
     "test:api:all": "node bruno/tooling/run.mjs all",
-    "bruno:helper": "tsx --env-file=backend/.env bruno/tooling/server.ts",
+    "bruno:helper": "tsx bruno/tooling/server.ts",
     "test:bruno:tooling": "NODE_OPTIONS='--experimental-vm-modules --disable-warning=ExperimentalWarning' jest --config bruno/jest.config.mjs",
     "openapi": "cargo run --quiet --locked --bin export_openapi --",
     "openapi:types": "openapi-typescript apps/backend/openapi.json --output packages/api-client/src/schema.gen.ts --root-types --root-types-no-schema-prefix",
@@ -31,7 +31,7 @@
     "test:backend:coverage": "cargo llvm-cov nextest --locked -p backend-domain -p backend-application --fail-under-lines 80 --summary-only",
     "test:integration": "NODE_OPTIONS='--experimental-vm-modules --disable-warning=ExperimentalWarning' jest --config backend/jest.integration.config.mjs",
     "build:bruno": "npm run typecheck --workspace=@vilearnest/bruno",
-    "test:api:coverage": "tsx --env-file=backend/.env bruno/tooling/check-coverage.ts",
+    "test:api:coverage": "tsx bruno/tooling/check-coverage.ts",
     "test:api:core": "node bruno/tooling/run.mjs core",
     "test:api:auth": "node bruno/tooling/run.mjs auth",
     "test:api:profile": "node bruno/tooling/run.mjs profile",
@@ -55,7 +55,7 @@
     "check:client": "npm run openapi:types -- --check && npm test --workspace=@vilearnest/api-client",
     "check:unused": "knip --no-progress",
     "check:rust": "cargo fmt --all --check && cargo clippy --workspace --all-targets --locked -- -D warnings && cargo nextest run --workspace --locked && npm run openapi -- --check && cargo deny --log-level error check",
-    "test:tools": "npm run test:bruno:tooling && npm test --workspace=@vilearnest/repo-checks",
+    "test:tools": "npm run test:bruno:tooling && npm test --workspace=@vilearnest/repo-checks && npm test --workspace=@vilearnest/test-support",
     "prepare": "lefthook install"
   },
   "devDependencies": {

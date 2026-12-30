@@ -1,9 +1,6 @@
 import { afterAll, beforeAll, describe, expect, it } from "@jest/globals";
-import { eq } from "drizzle-orm";
-import { client, db } from "../../../backend/src/db/index.js";
-import * as schema from "../../../backend/src/db/schema.js";
 import { buildRunPaymentEvent } from "../../tooling/brunoPaymentRuntime.js";
-import { cleanupRun, setupRun } from "../../tooling/fixtures/fixtures.js";
+import { cleanupRun, setupRun, withDatabase } from "../../tooling/fixtures/fixtures.js";
 import type { RunFixtures, RunRef } from "../../tooling/fixtures/types.js";
 
 const ref: RunRef = { runId: "c23e4567-e89b-42d3-a456-426614174000", suite: "payment" };
@@ -13,22 +10,18 @@ describe("run payment event generation", () => {
     fixtures = await setupRun(ref);
   });
   afterAll(async () => {
-    try {
-      await cleanupRun(
-        ref,
-        undefined,
-        async () => "deleted",
-        async () => [],
-      );
-    } finally {
-      await client.end();
-    }
+    await cleanupRun(
+      ref,
+      undefined,
+      async () => "deleted",
+      async () => [],
+    );
   });
   it("builds signed payment variants only from this run's pending enrollment", async () => {
-    await db
-      .update(schema.user)
-      .set({ stripeCustomerId: "cus_bruno_owned_payment" })
-      .where(eq(schema.user.id, fixtures.actors.learnerA.id));
+    await withDatabase(
+      (database) => database`UPDATE "user" SET "stripeCustomerId" = 'cus_bruno_owned_payment'
+        WHERE id = ${fixtures.actors.learnerA.id}`,
+    );
     const secret = "whsec_bruno_payment_test";
     const variants = await Promise.all(
       (

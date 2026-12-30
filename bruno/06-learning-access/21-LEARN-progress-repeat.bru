@@ -4,19 +4,9 @@ meta {
   seq: 21
 }
 
-post {
-  url: {{baseUrl}}/api/v1/courses/lesson/complete
-  body: json
-}
-
-headers {
-  content-type: application/json
-}
-
-body:json {
-  {
-    "lessonId": "{{activeLessonId}}"
-  }
+put {
+  url: {{baseUrl}}/api/v1/lessons/{{activeLessonId}}/completion
+  body: none
 }
 
 vars:pre-request {
@@ -25,6 +15,6 @@ vars:pre-request {
 
 tests {
   test("repeated completion remains successful and idempotent", function() {
-    expect(res.status).to.equal(200);
+    expect(res.status).to.equal(204);
   });
 }

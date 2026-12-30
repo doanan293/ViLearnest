@@ -32,8 +32,8 @@ function createDependencies() {
       email: "learner@example.com",
       otp: "123456",
     })),
-    recordRegisteredActor: jest.fn(async (_ref: RunRef, _actor: Actor, userId: string) => ({
-      id: userId,
+    recordRegisteredActor: jest.fn(async (_ref: RunRef, _actor: Actor) => ({
+      id: "registered",
       email: "learner@example.com",
     })),
   };
@@ -62,7 +62,7 @@ describe("run-scoped Bruno auth helpers", () => {
         runId: "123e4567-e89b-42d3-a456-426614174000",
         suite: "auth",
         actor: "learnerA",
-        type: "email-verification",
+        type: "verify-email",
       },
     });
 
@@ -71,7 +71,7 @@ describe("run-scoped Bruno auth helpers", () => {
     expect(dependencies.readRunOtp).toHaveBeenCalledWith(
       { runId: "123e4567-e89b-42d3-a456-426614174000", suite: "auth" },
       "learnerA",
-      "email-verification",
+      "verify-email",
     );
     await app.close();
   });
@@ -92,7 +92,7 @@ describe("run-scoped Bruno auth helpers", () => {
       method: "POST",
       url: "/runs/actors/registered",
       headers,
-      payload: { ...ref, actor: "admin", userId: "another-run-user" },
+      payload: { ...ref, actor: "admin" },
     });
 
     expect(unsupportedOtp.statusCode).toBe(400);

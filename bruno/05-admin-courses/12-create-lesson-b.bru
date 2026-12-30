@@ -22,12 +22,12 @@ vars:pre-request {
 }
 
 script:post-response {
-  if (res.status === 200) bru.setVar("createdLessonBId", res.body.lesson.id);
+  if (res.status === 201) bru.setVar("createdLessonBId", res.body.id);
 }
 
 tests {
   test("creates a second sibling lesson", function() {
-    expect(res.status).to.equal(200);
-    expect(res.body.lesson.position).to.equal(2);
+    expect(res.status).to.equal(201);
+    expect(res.body.position).to.equal(2);
   });
 }

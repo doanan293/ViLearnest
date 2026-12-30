@@ -1,6 +1,6 @@
 import { createHmac } from "node:crypto";
 
-type WebhookInput = {
+export type WebhookInput = {
   stripeCustomerId: string;
   enrollmentId: string;
   userId: string;

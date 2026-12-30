@@ -37,8 +37,15 @@ impl DeleteFile {
     ///
     /// # Errors
     ///
+    /// `VALIDATION_ERROR` for an empty key, because storage could take it for the whole bucket;
     /// `FILE_NOT_YOURS`.
     pub async fn execute(&self, actor: &Actor, key: &str) -> Result<(), AppError> {
+        if key.trim().is_empty() {
+            return Err(AppError::invalid_input(
+                "VALIDATION_ERROR",
+                "Name the file to delete",
+            ));
+        }
         let is_allowed = actor.require_admin().is_ok()
             || is_own_avatar(key, &actor.user_id)
             || self.is_own_legacy_picture(actor, key).await?;

@@ -1,0 +1,29 @@
+meta {
+  name: STORAGE-authorization learner denied course upload
+  type: http
+  seq: 43
+}
+
+post {
+  url: {{baseUrl}}/api/v1/storage/uploads
+  body: json
+}
+
+headers {
+  content-type: application/json
+}
+
+body:json {
+  { "purpose": "course-media", "filename": "a.png", "contentType": "image/png", "size": 68 }
+}
+
+vars:pre-request {
+  actor: learnerA
+}
+
+tests {
+  test("denies uploads of course files to a learner", function() {
+    expect(res.status).to.equal(403);
+    expect(res.body.code).to.equal("ADMIN_REQUIRED");
+  });
+}

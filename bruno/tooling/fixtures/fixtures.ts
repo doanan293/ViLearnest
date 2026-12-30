@@ -1,8 +1,10 @@
-import { hashPassword } from "better-auth/crypto";
-import { and, eq, inArray, like } from "drizzle-orm";
-import * as schema from "../../../backend/src/db/schema.js";
-import { openIntegrationDatabase } from "../../../backend/tests/support/integrationDatabase.js";
-import { buildLmsRows } from "../../../backend/tests/support/lmsRows.js";
+import {
+  buildRows,
+  hashPassword,
+  insertRows,
+  openTestDatabase,
+  type TestDatabase,
+} from "@vilearnest/test-support";
 import { getBrunoPassword } from "./content.js";
 import { readRunManifest, updateRunManifest, withRunLock, writeRunManifest } from "./runStore.js";
 import { assertOwnedStorageKey, deleteOwnedObject } from "./storageProbe.js";
@@ -16,19 +18,34 @@ import type {
 } from "./types.js";
 
 const actorOrder: Actor[] = ["admin", "learnerA", "learnerB"];
-type Database = typeof import("../../../backend/src/db/index.js").db;
 
-async function withDatabase<T>(operation: (database: Database) => Promise<T>): Promise<T> {
-  if (process.env.TEST_DATABASE_URL) {
-    const integration = await openIntegrationDatabase();
-    try {
-      return await operation(integration.db as Database);
-    } finally {
-      await integration.close();
-    }
+/** Opens the test database for one piece of work. */
+export async function withDatabase<T>(
+  work: (database: ReturnType<typeof openTestDatabase>) => Promise<T>,
+): Promise<T> {
+  const database = openTestDatabase();
+  try {
+    return await work(database);
+  } finally {
+    await database.end();
   }
-  const { db } = await import("../../../backend/src/db/index.js");
-  return operation(db);
+}
+
+async function deleteOwnedRows(
+  database: TestDatabase,
+  { courses, users, emails }: { courses: string[]; users: string[]; emails: string[] },
+) {
+  await database`DELETE FROM "Course" WHERE id = ANY(${courses})`;
+  await database`DELETE FROM "user" WHERE id = ANY(${users})`;
+  await database`DELETE FROM "EmailCode" WHERE email = ANY(${emails})`;
+}
+
+async function findUserByEmail(email: string) {
+  const [user] = await withDatabase(
+    (database) => database<{ id: string; email: string }[]>`
+      SELECT id, email FROM "user" WHERE email = ${email}`,
+  );
+  return user;
 }
 
 function makeIds(ref: RunRef) {
@@ -120,37 +137,25 @@ export async function setupRun(
       actorOrder.map((actor) => [actor, makeActor(ref, actor, ids[actor], password)]),
     ) as Record<Actor, ActorFixture>;
     const fixtures: RunFixtures = { ref, actors, ids };
-    const rows = buildLmsRows({
+    const rows = buildRows({
       actors,
       ids,
       passwordHash,
-      now: new Date(),
       assetPrefix: `bruno-fixtures/${ref.runId}`,
       omitLearnerA: ref.suite === "auth",
       includeArchivedEnrollments: ref.suite === "learning-access",
     });
-    const courseIds = rows.courses.map((course) => course.id);
-    const userIds = [...new Set([...rows.users.map((user) => user.id), ids.learnerA])];
-
     await persistManifest(ref, { ...makeManifest(fixtures), status: "preparing" });
     await withDatabase((database) =>
-      database.transaction(async (tx) => {
-        await tx.delete(schema.course).where(inArray(schema.course.id, courseIds));
-        await tx.delete(schema.user).where(inArray(schema.user.id, userIds));
-        await tx.insert(schema.user).values(rows.users);
-        await tx.insert(schema.account).values(rows.accounts);
-        await tx.insert(schema.userProfile).values(rows.userProfiles);
-        await tx.insert(schema.course).values(rows.courses);
-        await tx.insert(schema.chapter).values(rows.chapters);
-        await tx.insert(schema.lesson).values(rows.lessons);
-        if (rows.enrollments.length) await tx.insert(schema.enrollment).values(rows.enrollments);
-        if (rows.lessonProgress.length)
-          await tx.insert(schema.lessonProgress).values(rows.lessonProgress);
-        if (ref.suite === "auth") {
-          await tx
-            .delete(schema.verification)
-            .where(like(schema.verification.identifier, `%${actors.learnerA.email}`));
-        }
+      database.begin(async (transaction) => {
+        await deleteOwnedRows(transaction, {
+          courses: Object.entries(ids)
+            .filter(([name]) => name.endsWith("Course"))
+            .map(([, id]) => id),
+          users: actorOrder.map((actor) => actors[actor].id),
+          emails: actorOrder.map((actor) => actors[actor].email),
+        });
+        await insertRows(transaction, rows);
       }),
     );
 
@@ -165,7 +170,7 @@ export async function readRun(ref: RunRef): Promise<RunFixtures> {
   return hydrateFixtures(manifest);
 }
 
-export async function recordRegisteredActor(ref: RunRef, actor: Actor, userId: string) {
+export async function recordRegisteredActor(ref: RunRef, actor: Actor) {
   return withRunLock(ref, async () => {
     const manifest = await readRunManifest(ref);
     if (manifest?.status !== "active") throw new Error("active run was not found");
@@ -174,17 +179,9 @@ export async function recordRegisteredActor(ref: RunRef, actor: Actor, userId: s
     }
 
     const reserved = manifest.actors[actor];
-    const user = await withDatabase((database) =>
-      database.query.user.findFirst({
-        where: and(eq(schema.user.id, userId), eq(schema.user.email, reserved.email)),
-      }),
-    );
-    if (!user || user.email !== reserved.email) {
-      throw new Error("registered account does not belong to this run actor");
-    }
-    if (reserved.id !== makeIds(ref).learnerA && reserved.id !== userId) {
-      throw new Error("auth learnerA is already bound to another account");
-    }
+    const user = await findUserByEmail(reserved.email);
+    if (!user) throw new Error("nobody signed up with the reserved email of this run");
+    const userId = user.id;
 
     const next = {
       ...manifest,
@@ -249,9 +246,7 @@ export async function cleanupRun(
       const expected = makeActor(ref, "learnerA", makeIds(ref).learnerA, "");
       if (manifest.actors.learnerA.email !== expected.email)
         throw new Error("reserved auth email is not run-owned");
-      const user = await withDatabase((database) =>
-        database.query.user.findFirst({ where: eq(schema.user.email, expected.email) }),
-      );
+      const user = await findUserByEmail(expected.email);
       if (user)
         manifest = {
           ...manifest,
@@ -301,18 +296,11 @@ export async function cleanupRun(
       .map((resource) => resource.id);
     const providerResources = manifest.resources.filter((resource) => resource.kind !== "database");
 
-    const cleanupActors = Object.values(manifest.actors);
+    const emails = Object.values(manifest.actors).map((actor) => actor.email);
     await withDatabase((database) =>
-      database.transaction(async (tx) => {
-        if (courseIds.length)
-          await tx.delete(schema.course).where(inArray(schema.course.id, courseIds));
-        if (actorIds.length) await tx.delete(schema.user).where(inArray(schema.user.id, actorIds));
-        for (const actor of cleanupActors) {
-          await tx
-            .delete(schema.verification)
-            .where(like(schema.verification.identifier, `%${actor.email}`));
-        }
-      }),
+      database.begin((transaction) =>
+        deleteOwnedRows(transaction, { courses: courseIds, users: actorIds, emails }),
+      ),
     );
 
     const cleanupOrder = [...providerResources].sort((left, right) => {

@@ -4,19 +4,9 @@ meta {
   seq: 32
 }
 
-post {
-  url: {{baseUrl}}/api/v1/courses/lesson/complete
-  body: json
-}
-
-headers {
-  content-type: application/json
-}
-
-body:json {
-  {
-    "lessonId": "bruno-missing-lesson"
-  }
+put {
+  url: {{baseUrl}}/api/v1/lessons/bruno-missing-lesson/completion
+  body: none
 }
 
 vars:pre-request {

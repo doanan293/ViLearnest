@@ -9,7 +9,7 @@ import { BrunoStorageProbe } from "../tooling/fixtures/storageProbe.js";
 import type { RunManifest, RunRef } from "../tooling/fixtures/types.js";
 
 const ref: RunRef = { runId: "b23e4567-e89b-42d3-a456-426614174000", suite: "storage" };
-const ownedKey = `uploads/123-${ref.runId}-upload.txt`;
+const ownedKey = `courses/123-${ref.runId}-upload.txt`;
 const originalRunsDir = process.env.BRUNO_RUNS_DIR;
 let runsDir = "";
 
@@ -54,7 +54,7 @@ describe("Bruno storage probe", () => {
     await expect(
       probe.trackOwnedStorage(ref, "https://bucket.example/object?signature=secret"),
     ).rejects.toThrow("storage key must be a run-owned object key");
-    await expect(probe.trackOwnedStorage(ref, `uploads/123-foreign.txt`)).rejects.toThrow(
+    await expect(probe.trackOwnedStorage(ref, `courses/123-foreign.txt`)).rejects.toThrow(
       "storage filename must contain the run ID",
     );
     expect(send).not.toHaveBeenCalled();

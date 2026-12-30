@@ -10,18 +10,17 @@ import {
 } from "../tooling/coverage.js";
 
 const productRoute: RouteEntry = { method: "GET", path: "/api/v1/courses/:courseId/" };
-const publicScenario: CoverageEntry = {
-  route: productRoute,
-  access: "public",
-  scenarios: [
-    {
-      id: "course-detail",
-      layer: "bruno",
-      files: ["courses/01-course.bru"],
-      purpose: "public course detail is available",
-    },
-  ],
+const courseDetail = {
+  id: "course-detail",
+  layer: "bruno" as const,
+  files: ["courses/01-course.bru"],
+  purpose: "public course detail is available",
 };
+const publicScenario = {
+  route: productRoute,
+  access: "public" as const,
+  scenarios: [courseDetail],
+} satisfies CoverageEntry;
 
 describe("executable Bruno coverage inventory", () => {
   let root: string;
@@ -60,9 +59,9 @@ describe("executable Bruno coverage inventory", () => {
   });
 
   it("rejects inventory references to stale Bruno request files", () => {
-    const stale = {
+    const stale: CoverageEntry = {
       ...publicScenario,
-      scenarios: [{ ...publicScenario.scenarios[0], files: ["missing.bru"] }],
+      scenarios: [{ ...courseDetail, files: ["missing.bru"] }],
     };
     expect(validateCoverage([productRoute], [], [stale])).toContain(
       "inventory scenario course-detail references missing request missing.bru",
@@ -93,9 +92,9 @@ describe("executable Bruno coverage inventory", () => {
       "01-course.bru",
       'get {\n  url: {{baseUrl}}/api/v1/courses/{{id}}\n}\ntests {\n  test("anonymous unauthorized", function() { expect(res.status).to.equal(401); });\n}\n',
     );
-    const negativeOnly = {
+    const negativeOnly: CoverageEntry = {
       ...publicScenario,
-      scenarios: [{ ...publicScenario.scenarios[0], purpose: "401 anonymous request is rejected" }],
+      scenarios: [{ ...courseDetail, purpose: "401 anonymous request is rejected" }],
     };
     const errors = validateCoverage([productRoute], await parseBrunoRequests(root), [negativeOnly]);
     expect(errors).toContain(

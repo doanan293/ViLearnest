@@ -14,9 +14,8 @@ vars:pre-request {
 
 tests {
   test("reads completed progress after mutation", function() {
-    const lesson = res.body.course.chapter.flatMap((chapter) => chapter.lessons).find((entry) => entry.id === bru.getVar("activeLessonId"));
+    const lesson = res.body.chapters.flatMap((chapter) => chapter.lessons).find((entry) => entry.id === bru.getVar("activeLessonId"));
     expect(res.status).to.equal(200);
-    expect(lesson.lessonProgess).to.have.length(1);
-    expect(lesson.lessonProgess[0].completed).to.equal(true);
+    expect(lesson.completed).to.equal(true);
   });
 }

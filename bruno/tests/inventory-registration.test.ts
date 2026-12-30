@@ -9,27 +9,27 @@ import {
   validateCoverage,
 } from "../tooling/coverage.js";
 
-it("maps actual Fastify registrations and concrete auth operations to maintained scenario files", async () => {
+it("has a request for every operation in the API's document", async () => {
   const inventory = JSON.parse(
     await readFile(join(process.cwd(), "bruno/coverage/inventory.json"), "utf8"),
   ) as CoverageEntry[];
   const requests = await parseBrunoRequests(join(process.cwd(), "bruno"));
-  const routes = await collectRegisteredRoutes();
-  expect(routes).toContainEqual({ method: "POST", path: "/api/v1/courses/checkout/confirm" });
+  const routes = await collectRegisteredRoutes(join(process.cwd(), "apps/backend/openapi.json"));
+  expect(routes).toContainEqual({ method: "POST", path: "/api/v1/enrollments/confirm" });
   expect(routes.some((route) => route.path.includes("bruno-desktop"))).toBe(false);
   expect(validateCoverage(routes, requests, inventory)).toEqual([]);
   for (const file of inventory
     .flatMap((entry) => entry.scenarios)
     .filter((scenario) => scenario.layer === "backend")
     .flatMap((scenario) => scenario.files)) {
-    await expect(readFile(join(process.cwd(), file), "utf8")).resolves.toContain("it(");
+    await expect(readFile(join(process.cwd(), file), "utf8")).resolves.toContain("#[");
   }
 });
 
 it("does not turn inventory presence into passing execution evidence", () => {
   const inventory: CoverageEntry[] = [
     {
-      route: { method: "GET", path: "/api/v1/health" },
+      route: { method: "GET", path: "/health" },
       access: "public",
       scenarios: [
         {

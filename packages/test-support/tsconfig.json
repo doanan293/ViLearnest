@@ -1,0 +1,10 @@
+{
+  "extends": "@vilearnest/tsconfig/node.json",
+  "compilerOptions": {
+    "types": ["node"],
+    "allowImportingTsExtensions": true,
+    "erasableSyntaxOnly": true,
+    "noEmit": true
+  },
+  "include": ["src", "tests"]
+}

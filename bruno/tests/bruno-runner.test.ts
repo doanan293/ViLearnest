@@ -61,13 +61,12 @@ it("cleans a failed Bruno process and preserves its original failure when cleanu
   const result = await runSuites({ suites: ["profile"], helperToken: "local-token" }, deps);
   expect(result.exitCode).toBe(7);
   expect(deps.cleanupRun).toHaveBeenCalledTimes(1);
-  expect(result.results[0].outcome).toBe("failed");
-  expect("recovery" in result.results[0] ? result.results[0].recovery : undefined).toContain(
-    "npm run test:api:cleanup -- --run-id",
+  expect(result.results[0]?.outcome).toBe("failed");
+  expect(result.results[0]).toHaveProperty(
+    "recovery",
+    expect.stringContaining("npm run test:api:cleanup -- --run-id"),
   );
-  expect("recovery" in result.results[0] ? result.results[0].recovery : undefined).toContain(
-    "--suite profile",
-  );
+  expect(result.results[0]).toHaveProperty("recovery", expect.stringContaining("--suite profile"));
 });
 
 it("fails when tests pass but cleanup has retryable resources", async () => {
@@ -75,7 +74,7 @@ it("fails when tests pass but cleanup has retryable resources", async () => {
   deps.cleanupRun.mockResolvedValue({ remaining: ["uploads/owned-key"], retained: [] });
   const result = await runSuites({ suites: ["storage"], helperToken: "local-token" }, deps);
   expect(result.exitCode).toBe(1);
-  expect(result.results[0].cleanupRemaining).toEqual(["uploads/owned-key"]);
+  expect(result.results[0]?.cleanupRemaining).toEqual(["uploads/owned-key"]);
 });
 
 it("SIGINT stops new folders and starts bounded cleanup for the interrupted run", async () => {
@@ -88,11 +87,9 @@ it("SIGINT stops new folders and starts bounded cleanup for the interrupted run"
   const result = await runSuites({ suites: ["auth", "profile"], signal: controller.signal }, deps);
   expect(result.exitCode).toBe(130);
   expect(deps.cleanupRun).toHaveBeenCalledTimes(1);
-  expect(deps.cleanupRun.mock.calls[0][1].timeoutMs).toBe(5000);
-  expect(result.results[1].outcome).toBe("not-run");
-  expect("recovery" in result.results[0] ? result.results[0].recovery : undefined).toContain(
-    "test:api:cleanup",
-  );
+  expect(deps.cleanupRun.mock.calls[0]?.[1].timeoutMs).toBe(5000);
+  expect(result.results[1]?.outcome).toBe("not-run");
+  expect(result.results[0]).toHaveProperty("recovery", expect.stringContaining("test:api:cleanup"));
 });
 
 it("retains only request filenames/status/counts instead of cookies, tokens, OTPs or signed URLs", () => {

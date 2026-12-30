@@ -4,19 +4,9 @@ meta {
   seq: 31
 }
 
-post {
-  url: {{baseUrl}}/api/v1/courses/lesson/complete
-  body: json
-}
-
-headers {
-  content-type: application/json
-}
-
-body:json {
-  {
-    "lessonId": "{{unenrolledLessonId}}"
-  }
+put {
+  url: {{baseUrl}}/api/v1/lessons/{{unenrolledLessonId}}/completion
+  body: none
 }
 
 vars:pre-request {

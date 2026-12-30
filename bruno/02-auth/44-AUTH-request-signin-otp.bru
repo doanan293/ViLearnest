@@ -5,7 +5,7 @@ meta {
 }
 
 post {
-  url: {{baseUrl}}/api/auth/email-otp/send-verification-otp
+  url: {{baseUrl}}/api/v1/auth/codes
   body: json
 }
 
@@ -15,7 +15,7 @@ headers {
 }
 
 body:json {
-  { "email": "{{learnerAEmail}}", "type": "sign-in" }
+  { "email": "{{learnerAEmail}}", "purpose": "sign-in" }
 }
 
 vars:pre-request {
@@ -24,6 +24,6 @@ vars:pre-request {
 
 tests {
   test("44-AUTH-request-signin-otp", function() {
-    expect(res.status).to.equal(200);
+    expect(res.status).to.equal(204);
   });
 }

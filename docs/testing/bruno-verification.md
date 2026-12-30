@@ -155,3 +155,13 @@ Native Desktop could not be operated in this session; Desktop version and runtim
 External OAuth/browser redirects remain explicitly excluded/unverified. Stripe test checkout initiation plus synthetic signed webhooks does not verify card payment or provider delivery. Stripe retains expired session history, which is reported separately from retryable cleanup. Per-user storage object authorization remains a separate product policy gap described above.
 
 The finishing-a-development-branch workflow (from the agent's superpowers skill set) cannot certify the full repository green: its Step 1 says, “If tests fail, report the failures and stop.” The single preserved frontend documentation failure remains. The user already selected the current branch; changes remain committed locally there, with no push/PR/merge action.
+
+## Rust API
+
+Run on 2026-12-30 against `apps/backend` and a new local database:
+
+| Suites | Result |
+| --- | --- |
+| `core` (system, auth, profile, public courses, admin courses, learning access) | All 162 requests passed, nothing left after cleanup |
+| `storage`, against a local MinIO container | All 21 requests passed; both files were really uploaded, read back and deleted |
+| `payment` | Not run: it needs a Stripe test key. The Rust tests cover the same cases with a fake Stripe |

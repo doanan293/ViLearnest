@@ -1,11 +1,11 @@
 import { createHash } from "node:crypto";
 import { DeleteObjectCommand, GetObjectCommand, S3Client } from "@aws-sdk/client-s3";
-import { config } from "../../../backend/src/config/index.js";
 import { readRunManifest, updateRunManifest, validateRunRef } from "./runStore.js";
 import type { RunRef } from "./types.js";
 
 export type StorageInspection =
-  { exists: false } | { exists: true; sha256: string; contentType?: string; bytes: number };
+  | { exists: false }
+  | { exists: true; sha256: string; contentType?: string | undefined; bytes: number };
 
 export function assertOwnedStorageKey(value: RunRef, key: string) {
   const ref = validateRunRef(value);
@@ -13,24 +13,9 @@ export function assertOwnedStorageKey(value: RunRef, key: string) {
     throw new Error("storage key must be a run-owned object key");
   }
 
-  const prefix = "uploads/";
-  if (!key.startsWith(prefix)) throw new Error("storage resource is not owned by this run");
-  const filename = key.slice(prefix.length);
-  if (
-    !filename ||
-    filename.includes("/") ||
-    filename.includes("\\") ||
-    filename === "." ||
-    filename === ".." ||
-    [...filename].some(
-      (character) => character.charCodeAt(0) < 32 || character.charCodeAt(0) === 127,
-    )
-  ) {
-    throw new Error("storage key must be a run-owned object key");
-  }
-  if (!new RegExp(`^\\d+-${ref.runId}-.+$`).test(filename)) {
-    throw new Error("storage filename must contain the run ID");
-  }
+  const match = /^(?:courses|avatars\/[\w-]+)\/([\w-]+\.[a-z0-9]+)$/.exec(key);
+  if (!match) throw new Error("storage resource is not owned by this run");
+  if (!match[1]?.includes(ref.runId)) throw new Error("storage filename must contain the run ID");
   return { ref, key };
 }
 
@@ -111,20 +96,21 @@ export class BrunoStorageProbe {
   }
 }
 
+const { env } = process;
 const storageProbe = new BrunoStorageProbe(
   new S3Client({
-    region: config.awsRegion,
-    endpoint: config.awsEndpointUrlS3,
-    forcePathStyle: false,
-    credentials:
-      process.env.AWS_ACCESS_KEY_ID && process.env.AWS_SECRET_ACCESS_KEY
-        ? {
-            accessKeyId: process.env.AWS_ACCESS_KEY_ID,
-            secretAccessKey: process.env.AWS_SECRET_ACCESS_KEY,
-          }
-        : undefined,
+    region: env.AWS_REGION || "us-east-1",
+    ...(env.AWS_ENDPOINT_URL_S3 ? { endpoint: env.AWS_ENDPOINT_URL_S3 } : {}),
+    ...(env.AWS_ACCESS_KEY_ID && env.AWS_SECRET_ACCESS_KEY
+      ? {
+          credentials: {
+            accessKeyId: env.AWS_ACCESS_KEY_ID,
+            secretAccessKey: env.AWS_SECRET_ACCESS_KEY,
+          },
+        }
+      : {}),
   }),
-  config.s3BucketName,
+  env.NEXT_PUBLIC_S3_BUCKET_NAME_IMAGES || env.AWS_BUCKET_NAME || "",
 );
 
 export const trackOwnedStorage = (ref: RunRef, key: string) =>

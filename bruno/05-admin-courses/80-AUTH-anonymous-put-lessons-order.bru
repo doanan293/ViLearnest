@@ -1,11 +1,11 @@
 meta {
-  name: Require session: POST /api/v1/admin/lessons/reorder
+  name: Require session: PUT /api/v1/admin/chapters/:chapter_id/lessons/order
   type: http
   seq: 80
 }
 
-post {
-  url: {{baseUrl}}/api/v1/admin/lessons/reorder
+put {
+  url: {{baseUrl}}/api/v1/admin/chapters/{{activeChapterId}}/lessons/order
   body: json
 }
 

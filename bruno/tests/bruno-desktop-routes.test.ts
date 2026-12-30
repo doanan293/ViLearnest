@@ -1,6 +1,6 @@
 import { afterEach, describe, expect, it, jest } from "@jest/globals";
 import Fastify from "fastify";
-import type { RunRef } from "../tooling/fixtures/types.js";
+import type { Actor, RunRef } from "../tooling/fixtures/types.js";
 import { createBrunoDesktopRoutes } from "../tooling/helperRoutes.js";
 
 function createDependencies() {
@@ -25,12 +25,10 @@ function createDependencies() {
       email: "learner@example.com",
       otp: "123456",
     })),
-    recordRegisteredActor: jest.fn(
-      async (_ref: RunRef, _actor: "admin" | "learnerA" | "learnerB", userId: string) => ({
-        id: userId,
-        email: "learner@example.com",
-      }),
-    ),
+    recordRegisteredActor: jest.fn(async (_ref: RunRef, _actor: Actor) => ({
+      id: "registered",
+      email: "learner@example.com",
+    })),
     trackOwnedStorage: jest.fn(async (_ref: RunRef, _key: string) => undefined),
     inspectOwnedObject: jest.fn(async (_ref: RunRef, _key: string) => ({ exists: false as const })),
     trackRunPaymentSession: jest.fn(async (_ref: RunRef, sessionId: string) => ({

@@ -41,6 +41,8 @@ script:post-response {
   if (res.status !== 200) throw new Error("Storage fixture setup failed");
   bru.setVar("fixtures", res.body);
   bru.setVar("learnerAId", res.body.actors.learnerA.id);
+  bru.setVar("adminEmail", res.body.actors.admin.email);
+  bru.setVar("adminPassword", res.body.actors.admin.password);
   bru.setVar("learnerAEmail", res.body.actors.learnerA.email);
   bru.setVar("learnerAPassword", res.body.actors.learnerA.password);
 }

@@ -1,5 +1,5 @@
 meta {
-  name: PAYMENT-invalid reject wrong-course event
+  name: PAYMENT-invalid acknowledge wrong-course event
   type: http
   seq: 15
 }
@@ -27,5 +27,5 @@ script:pre-request {
 }
 
 tests {
-  test("rejects a signed event with a different course ID", function() { expect(res.status).to.equal(400); });
+  test("acknowledges without giving access: a signed event with a different course ID", function() { expect(res.status).to.equal(200); });
 }

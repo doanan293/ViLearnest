@@ -1,7 +1,7 @@
 import { pathToFileURL } from "node:url";
 import cors from "@fastify/cors";
+import { requireTestDatabaseUrl } from "@vilearnest/test-support";
 import Fastify from "fastify";
-import { client } from "../../backend/src/db/index.js";
 import { getBrunoDesktopHelpersConfig } from "./helperConfig.js";
 import { defaultHelperRoutes } from "./helperRoutes.js";
 
@@ -11,12 +11,10 @@ export async function buildHelperServer() {
     throw new Error(
       "Enable the standalone helper explicitly with BRUNO_DESKTOP_HELPERS_ENABLED=true",
     );
+  requireTestDatabaseUrl();
   const app = Fastify({ logger: false });
   await app.register(cors, { origin: false });
   await app.register(defaultHelperRoutes(), { prefix: "/api/v1/bruno-desktop" });
-  app.addHook("onClose", async () => {
-    await client.end();
-  });
   return app;
 }
 

@@ -1,5 +1,5 @@
 import type { FastifyPluginAsync } from "fastify";
-import { readRunOtp } from "./brunoAuthLifecycleRuntime.js";
+import { type CodePurpose, readRunOtp } from "./brunoAuthLifecycleRuntime.js";
 import { assertBrunoPaymentEnv } from "./brunoPaymentEnv.js";
 import { buildRunPaymentEvent, trackRunPaymentSession } from "./brunoPaymentRuntime.js";
 import { assertBrunoStorageEnv } from "./brunoStorageEnv.js";
@@ -56,19 +56,18 @@ const runOtpBodySchema = {
     runId: runRefBodySchema.properties.runId,
     suite: runRefBodySchema.properties.suite,
     actor: { type: "string", enum: ["admin", "learnerA", "learnerB"] },
-    type: { type: "string", enum: ["email-verification", "forget-password", "sign-in"] },
+    type: { type: "string", enum: ["verify-email", "sign-in", "reset-password"] },
   },
 } as const;
 
 const registeredActorBodySchema = {
   type: "object",
-  required: ["runId", "suite", "actor", "userId"],
+  required: ["runId", "suite", "actor"],
   additionalProperties: false,
   properties: {
     runId: runRefBodySchema.properties.runId,
     suite: runRefBodySchema.properties.suite,
     actor: { type: "string", enum: ["learnerA"] },
-    userId: { type: "string", minLength: 1 },
   },
 } as const;
 
@@ -149,18 +148,18 @@ export function createBrunoDesktopRoutes(
     );
 
     fastify.post<{
-      Body: RunRef & { actor: Actor; type: "email-verification" | "forget-password" | "sign-in" };
+      Body: RunRef & { actor: Actor; type: CodePurpose };
     }>("/runs/otp", { schema: { body: runOtpBodySchema } }, async (request) => {
       const ref = validateRunRef(request.body);
       return dependencies.readRunOtp(ref, request.body.actor, request.body.type);
     });
 
-    fastify.post<{ Body: RunRef & { actor: "learnerA"; userId: string } }>(
+    fastify.post<{ Body: RunRef & { actor: "learnerA" } }>(
       "/runs/actors/registered",
       { schema: { body: registeredActorBodySchema } },
       async (request) => {
         const ref = validateRunRef(request.body);
-        return dependencies.recordRegisteredActor(ref, request.body.actor, request.body.userId);
+        return dependencies.recordRegisteredActor(ref, request.body.actor);
       },
     );
 

@@ -5,7 +5,7 @@ meta {
 }
 
 post {
-  url: {{baseUrl}}/api/v1/storage/presigned
+  url: {{baseUrl}}/api/v1/storage/uploads
   body: json
 }
 
@@ -14,11 +14,11 @@ headers {
 }
 
 body:json {
-  { "filename": "{{runId}}-course-cover.png", "contentType": "image/png" }
+  { "purpose": "course-media", "filename": "{{runId}}-course-cover.png", "contentType": "image/png", "size": 68 }
 }
 
 vars:pre-request {
-  actor: learnerA
+  actor: admin
 }
 
 script:post-response {

@@ -78,3 +78,19 @@ async fn admins_delete_any_file() {
         assert!(delete(&admin, "", key).await, "{key}");
     }
 }
+
+#[tokio::test]
+async fn a_file_without_a_name_never_reaches_the_storage() {
+    for role in [Role::Admin, Role::User] {
+        for key in ["", "  "] {
+            let files = Arc::new(FakeFiles::default());
+            let profiles = Arc::new(FakeProfiles::with(&[("an", None)]));
+            let error = DeleteFile::new(files.clone(), files.clone(), profiles)
+                .execute(&actor("an", role), key)
+                .await
+                .unwrap_err();
+            assert_eq!(error.code, "VALIDATION_ERROR");
+            assert!(files.deleted.lock().unwrap().is_empty());
+        }
+    }
+}

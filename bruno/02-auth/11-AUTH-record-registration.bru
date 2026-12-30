@@ -18,8 +18,7 @@ body:json {
   {
     "runId": "{{runId}}",
     "suite": "auth",
-    "actor": "learnerA",
-    "userId": "{{learnerAUserId}}"
+    "actor": "learnerA"
   }
 }
 
@@ -30,7 +29,8 @@ vars:pre-request {
 tests {
   test("records only the registered run learner", function() {
     expect(res.status).to.equal(200);
-    expect(res.body).to.have.property("id", bru.getVar("learnerAUserId"));
+    expect(res.body.id).to.be.a("string");
+    bru.setVar("learnerAUserId", res.body.id);
     expect(res.body).to.have.property("email", bru.getVar("learnerAEmail"));
   });
 }

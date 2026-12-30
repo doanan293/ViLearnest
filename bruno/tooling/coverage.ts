@@ -1,9 +1,6 @@
 import { readdir, readFile } from "node:fs/promises";
 import { join, relative, sep } from "node:path";
 import { parseRequest } from "@usebruno/filestore";
-import type { onRouteHookHandler } from "fastify";
-import { build } from "../../backend/src/build-app.js";
-import { client } from "../../backend/src/db/index.js";
 
 export type RouteEntry = { method: string; path: string };
 type Scenario = { id: string; layer: "bruno" | "backend"; files: string[]; purpose: string };
@@ -17,24 +14,24 @@ export type ParsedBrunoRequest = RouteEntry & {
   file: string;
   url: string;
   expectedStatuses: number[];
-  actor?: string;
+  actor?: string | undefined;
 };
 export type ScenarioEvidence = Record<string, "passed" | "failed" | "not-run">;
 
-export async function collectRegisteredRoutes(): Promise<RouteEntry[]> {
-  const routes: RouteEntry[] = [];
-  const onRoute: onRouteHookHandler = (options) => {
-    const methods = Array.isArray(options.method) ? options.method : [options.method];
-    for (const method of methods) routes.push({ method: method.toUpperCase(), path: options.url });
+const METHODS = ["get", "put", "post", "delete", "patch"];
+
+/** Lists every operation in the API's document. The API checks that nothing is missing there. */
+export async function collectRegisteredRoutes(document: string): Promise<RouteEntry[]> {
+  const { paths } = JSON.parse(await readFile(document, "utf8")) as {
+    paths: Record<string, object>;
   };
-  const app = await build({ logger: false }, { onRoute });
-  try {
-    await app.ready();
-    return uniqueRoutes(routes);
-  } finally {
-    await app.close();
-    await client.end();
-  }
+  return Object.entries(paths)
+    .flatMap(([path, item]) =>
+      Object.keys(item)
+        .filter((method) => METHODS.includes(method))
+        .map((method) => normalizeRoute({ method, path })),
+    )
+    .sort((left, right) => routeKey(left).localeCompare(routeKey(right)));
 }
 
 export async function parseBrunoRequests(root: string): Promise<ParsedBrunoRequest[]> {
@@ -58,6 +55,7 @@ export async function parseBrunoRequests(root: string): Promise<ParsedBrunoReque
     } catch (error) {
       throw new Error(
         `Could not parse Bruno request ${relative(root, absolutePath)}: ${String(error)}`,
+        { cause: error },
       );
     }
     if (parsed.type !== "http-request" || !parsed.request?.method || !parsed.request?.url) continue;
@@ -96,7 +94,7 @@ export function validateCoverage(
   for (const entry of inventory) {
     const route = normalizeRoute(entry.route);
     const key = routeKey(route);
-    const isRegistered = normalizedActual.has(key) || isDelegatedAuthRoute(route, routes);
+    const isRegistered = normalizedActual.has(key);
     if (!entry.exclusion && !isRegistered) errors.push(`inventory route ${key} is not registered`);
     if (entry.exclusion !== undefined && !entry.exclusion.trim())
       errors.push(`excluded route ${key} needs an explicit reason`);
@@ -128,8 +126,7 @@ export function validateCoverage(
       .filter((scenario) => scenario.layer === "bruno")
       .flatMap((scenario) => scenario.files);
     const declaredRequests = requests.filter((request) => declaredFiles.includes(request.file));
-    // Better Auth delegated endpoints intentionally use 200/null or an error envelope for anonymous sessions.
-    if (["session", "admin"].includes(entry.access) && route.path.startsWith("/api/v1/")) {
+    if (["session", "admin"].includes(entry.access)) {
       if (
         !declaredRequests.some(
           (request) => request.actor === "anonymous" && request.expectedStatuses.includes(401),
@@ -248,16 +245,4 @@ function requestPathMatches(requestPathValue: string, routePathValue: string) {
     request.length === route.length &&
     route.every((segment, index) => segment.startsWith(":") || segment === request[index])
   );
-}
-
-function isDelegatedAuthRoute(route: RouteEntry, actualRoutes: RouteEntry[]) {
-  return (
-    route.path.startsWith("/api/auth/") &&
-    actualRoutes.some((actual) => actual.method === route.method && actual.path === "/api/auth/*")
-  );
-}
-
-function uniqueRoutes(routes: RouteEntry[]) {
-  const unique = new Map(routes.map((route) => [routeKey(route), normalizeRoute(route)]));
-  return [...unique.values()].sort((left, right) => routeKey(left).localeCompare(routeKey(right)));
 }

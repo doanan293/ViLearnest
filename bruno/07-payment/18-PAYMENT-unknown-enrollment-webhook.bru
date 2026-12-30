@@ -1,5 +1,5 @@
 meta {
-  name: PAYMENT-invalid reject unknown enrollment event
+  name: PAYMENT-invalid acknowledge unknown enrollment event
   type: http
   seq: 19
 }
@@ -27,5 +27,5 @@ script:pre-request {
 }
 
 tests {
-  test("rejects a signed event for an enrollment outside this run", function() { expect(res.status).to.equal(400); });
+  test("acknowledges without giving access: a signed event for an enrollment outside this run", function() { expect(res.status).to.equal(200); });
 }

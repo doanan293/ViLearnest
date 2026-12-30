@@ -137,7 +137,7 @@
       }
     },
     {
-      "includes": ["**/*.config.*", "apps/web/src/lib/env.ts", "bruno/tooling/**"],
+      "includes": ["**/*.config.*", "**/env.ts", "bruno/tooling/**"],
       "linter": {
         "rules": {
           "style": {
@@ -233,7 +233,6 @@
     },
     {
       "includes": [
-        "bruno/tooling/brunoAuthLifecycle.ts",
         "bruno/tooling/brunoAuthLifecycleRuntime.ts",
         "bruno/tooling/brunoPaymentEnv.ts",
         "bruno/tooling/brunoPaymentRuntime.ts",
@@ -260,7 +259,6 @@
     },
     {
       "includes": [
-        "bruno/tooling/brunoPaymentRuntime.ts",
         "bruno/tooling/fixtures/fixtures.ts",
         "bruno/tooling/fixtures/runStore.ts",
         "bruno/tooling/runner.mjs",
@@ -280,7 +278,7 @@
       }
     },
     {
-      "includes": ["bruno/tooling/coverage.ts", "apps/web/src/lib/api-client.ts"],
+      "includes": ["apps/web/src/lib/api-client.ts"],
       "linter": {
         "rules": {
           "style": {

@@ -17,6 +17,10 @@
       "project": ["tooling/**/*.{ts,mjs}", "tests/**/*.ts"],
       "ignoreDependencies": ["@usebruno/cli", "tsx"]
     },
+    "packages/test-support": {
+      "entry": ["src/cli.ts", "tests/**/*.test.ts"],
+      "project": ["src/**/*.ts", "tests/**/*.ts"]
+    },
     "packages/repo-checks": {
       "entry": ["tests/*.test.mjs"],
       "project": ["src/**/*.mjs"]

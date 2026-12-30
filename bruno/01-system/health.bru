@@ -5,17 +5,14 @@ meta {
 }
 
 get {
-  url: {{baseUrl}}/api/v1/health
+  url: {{baseUrl}}/health
 }
 
 tests {
-  test("returns 200 OK", function() {
-    expect(res.status).to.equal(200);
+  test("answers without content", function() {
+    expect(res.status).to.equal(204);
   });
 
-  test("returns the health payload", function() {
-    expect(res.body).to.deep.equal({ status: "ok" });
-  });
 }
 
 vars:pre-request {

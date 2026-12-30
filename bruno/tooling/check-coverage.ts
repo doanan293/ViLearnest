@@ -15,7 +15,7 @@ const inventory = JSON.parse(
   await readFile(join(root, "bruno/coverage/inventory.json"), "utf8"),
 ) as CoverageEntry[];
 const requests = await parseBrunoRequests(join(root, "bruno"));
-const routes = await collectRegisteredRoutes();
+const routes = await collectRegisteredRoutes(join(root, "apps/backend/openapi.json"));
 const errors = validateCoverage(routes, requests, inventory);
 for (const scenario of inventory
   .flatMap((entry) => entry.scenarios)
@@ -34,12 +34,12 @@ if (errors.length) {
 } else {
   const evidenceArg = process.argv.indexOf("--evidence");
   const evidence: ScenarioEvidence =
-    evidenceArg < 0 ? {} : JSON.parse(await readFile(process.argv[evidenceArg + 1], "utf8"));
+    evidenceArg < 0 ? {} : JSON.parse(await readFile(process.argv[evidenceArg + 1] ?? "", "utf8"));
   await writeFile(
     join(root, "docs/testing/bruno-business-coverage.md"),
     renderCoverageReport(inventory, evidence),
   );
   console.log(
-    `Coverage inventory valid: ${routes.length} registered routes, ${inventory.filter((entry) => !entry.exclusion).length} product/delegated operations. Execution evidence is ${evidenceArg < 0 ? "not-run" : "supplied separately"}.`,
+    `Coverage inventory valid: ${routes.length} operations. Execution evidence is ${evidenceArg < 0 ? "not-run" : "supplied separately"}.`,
   );
 }

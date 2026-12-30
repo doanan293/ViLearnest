@@ -5,7 +5,7 @@ meta {
 }
 
 post {
-  url: {{baseUrl}}/api/auth/email-otp/send-verification-otp
+  url: {{baseUrl}}/api/v1/auth/codes
   body: json
 }
 
@@ -17,7 +17,7 @@ headers {
 body:json {
   {
     "email": "{{learnerAEmail}}",
-    "type": "email-verification"
+    "purpose": "verify-email"
   }
 }
 
@@ -27,6 +27,6 @@ vars:pre-request {
 
 tests {
   test("requests an email verification code for the newly registered user", function() {
-    expect(res.status).to.equal(200);
+    expect(res.status).to.equal(204);
   });
 }

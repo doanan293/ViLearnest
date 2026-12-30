@@ -4,8 +4,8 @@ meta {
   seq: 42
 }
 
-post {
-  url: {{baseUrl}}/api/v1/admin/lessons/reorder
+put {
+  url: {{baseUrl}}/api/v1/admin/chapters/{{activeChapterId}}/lessons/order
   body: json
 }
 

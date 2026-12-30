@@ -1,13 +1,13 @@
 meta {
-  name: Require session: GET /api/v1/courses/:courseId/is-enrolled
+  name: Require session: PUT /api/v1/lessons/:lesson_id/completion
   type: http
   seq: 80
 }
 
-get {
-  url: {{baseUrl}}/api/v1/courses/{{pendingCourseId}}/is-enrolled
+put {
+  url: {{baseUrl}}/api/v1/lessons/{{pendingLessonId}}/completion
+  body: none
 }
-
 
 vars:pre-request {
   actor: anonymous

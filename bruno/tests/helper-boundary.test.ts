@@ -1,31 +1,18 @@
 import { afterEach, describe, expect, it } from "@jest/globals";
-import { build } from "../../backend/src/build-app.js";
 import { buildHelperServer } from "../tooling/server.js";
 
 describe("standalone fixture helper boundary", () => {
   const originalEnabled = process.env.BRUNO_DESKTOP_HELPERS_ENABLED;
+  const originalDatabase = process.env.TEST_DATABASE_URL;
   const originalToken = process.env.BRUNO_DESKTOP_HELPER_TOKEN;
 
   afterEach(() => {
+    if (originalDatabase === undefined) delete process.env.TEST_DATABASE_URL;
+    else process.env.TEST_DATABASE_URL = originalDatabase;
     if (originalEnabled === undefined) delete process.env.BRUNO_DESKTOP_HELPERS_ENABLED;
     else process.env.BRUNO_DESKTOP_HELPERS_ENABLED = originalEnabled;
     if (originalToken === undefined) delete process.env.BRUNO_DESKTOP_HELPER_TOKEN;
     else process.env.BRUNO_DESKTOP_HELPER_TOKEN = originalToken;
-  });
-
-  it("does not expose fixture endpoints through the product even with helper flags enabled", async () => {
-    process.env.BRUNO_DESKTOP_HELPERS_ENABLED = "true";
-    process.env.BRUNO_DESKTOP_HELPER_TOKEN = "boundary-local-token";
-    const app = await build({ logger: false });
-    try {
-      const response = await app.inject({
-        method: "POST",
-        url: "/api/v1/bruno-desktop/runs/setup",
-      });
-      expect(response.statusCode).toBe(404);
-    } finally {
-      await app.close();
-    }
   });
 
   it("requires explicit activation and authentication on the separate helper", async () => {
@@ -33,6 +20,9 @@ describe("standalone fixture helper boundary", () => {
     await expect(buildHelperServer()).rejects.toThrow("Enable the standalone helper explicitly");
     process.env.BRUNO_DESKTOP_HELPERS_ENABLED = "true";
     process.env.BRUNO_DESKTOP_HELPER_TOKEN = "boundary-local-token";
+    process.env.TEST_DATABASE_URL = "postgres://localhost/live";
+    await expect(buildHelperServer()).rejects.toThrow("TEST_DATABASE_URL");
+    process.env.TEST_DATABASE_URL = "postgres://localhost/any_test";
     const helper = await buildHelperServer();
     try {
       const response = await helper.inject({

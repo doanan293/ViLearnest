@@ -5,7 +5,7 @@ meta {
 }
 
 get {
-  url: {{baseUrl}}/api/v1/courses/enrolled
+  url: {{baseUrl}}/api/v1/enrollments
 }
 
 vars:pre-request {
@@ -15,6 +15,6 @@ vars:pre-request {
 tests {
   test("includes the paid course in learner A's enrolled list", function() {
     expect(res.status).to.equal(200);
-    expect(res.body.some((row) => row.courseId === bru.getVar("pendingCourseId"))).to.equal(true);
+    expect(res.body.some((row) => row.id === bru.getVar("pendingCourseId"))).to.equal(true);
   });
 }

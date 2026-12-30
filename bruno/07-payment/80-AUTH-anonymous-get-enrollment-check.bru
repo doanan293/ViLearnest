@@ -1,11 +1,11 @@
 meta {
-  name: Require session: GET /api/v1/courses/enrolled
+  name: Require session: GET /api/v1/enrollments/courses/:courseId
   type: http
   seq: 80
 }
 
 get {
-  url: {{baseUrl}}/api/v1/courses/enrolled
+  url: {{baseUrl}}/api/v1/enrollments/courses/{{pendingCourseId}}
 }
 
 

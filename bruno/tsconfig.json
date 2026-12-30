@@ -1,10 +1,9 @@
 {
-  "extends": "../backend/tsconfig.json",
+  "extends": "@vilearnest/tsconfig/node.json",
   "compilerOptions": {
-    "rootDir": "..",
-    "outDir": "../.bruno-build",
-    "isolatedModules": true,
+    "types": ["node"],
+    "allowImportingTsExtensions": true,
     "noEmit": true
   },
-  "include": ["tooling/**/*.ts", "../backend/tests/support/**/*.ts"]
+  "include": ["tooling/**/*.ts"]
 }

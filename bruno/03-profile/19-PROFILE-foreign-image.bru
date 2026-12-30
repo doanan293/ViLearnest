@@ -1,0 +1,29 @@
+meta {
+  name: PROFILE-foreign-image
+  type: http
+  seq: 19
+}
+
+put {
+  url: {{baseUrl}}/api/v1/profile/me
+  body: json
+}
+
+headers {
+  content-type: application/json
+}
+
+body:json {
+  { "name": "Bruno Profile A", "image": "courses/cover.png" }
+}
+
+vars:pre-request {
+  actor: learnerA
+}
+
+tests {
+  test("refuses a course file as a profile picture", function() {
+    expect(res.status).to.equal(400);
+    expect(res.body.code).to.equal("AVATAR_NOT_ALLOWED");
+  });
+}

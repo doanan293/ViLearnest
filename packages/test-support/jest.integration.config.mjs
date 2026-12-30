@@ -1,0 +1,4 @@
+import unitConfig from "./jest.config.mjs";
+
+/** @type {import("jest").Config} */
+export default { ...unitConfig, testMatch: ["<rootDir>/tests/integration/*.test.ts"] };

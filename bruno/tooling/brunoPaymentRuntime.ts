@@ -1,10 +1,6 @@
-import { and, eq } from "drizzle-orm";
 import Stripe from "stripe";
-import { config } from "../../backend/src/config/index.js";
-import { db } from "../../backend/src/db/index.js";
-import * as schema from "../../backend/src/db/schema.js";
-import { buildBrunoPaymentWebhookRuntime } from "./brunoPaymentWebhook.js";
-import { recordResource } from "./fixtures/fixtures.js";
+import { buildBrunoPaymentWebhookRuntime, type WebhookInput } from "./brunoPaymentWebhook.js";
+import { recordResource, withDatabase } from "./fixtures/fixtures.js";
 import { readRunManifest } from "./fixtures/runStore.js";
 import type { OwnedResource, RunRef } from "./fixtures/types.js";
 
@@ -15,7 +11,8 @@ type PaymentRuntimeResource = Extract<
   { kind: "stripe-customer" | "stripe-session" }
 >;
 
-const paymentStripe = new Stripe(config.stripeSecretKey);
+const stripeSecretKey = process.env.STRIPE_SECRET_KEY?.trim() || "sk_test_missing";
+const paymentStripe = new Stripe(stripeSecretKey);
 
 type PaymentRuntimeEnv = Record<string, string | undefined>;
 
@@ -29,6 +26,13 @@ export function getBrunoPaymentWebhookSecret(env: PaymentRuntimeEnv = process.en
   return webhookSecret;
 }
 
+type PaymentRow = {
+  stripeCustomerId: string | null;
+  id: string;
+  status: string;
+  amountMinor: number;
+};
+
 async function readRunPaymentState(ref: RunRef) {
   if (ref.suite !== "payment") throw new Error("payment helpers require the payment suite");
   const manifest = await readRunManifest(ref);
@@ -36,25 +40,23 @@ async function readRunPaymentState(ref: RunRef) {
   const userId = manifest.actors.learnerA.id;
   const courseId = manifest.ids.pendingCourse;
   if (!courseId) throw new Error("payment course fixture is missing");
-  const [user, enrollment] = await Promise.all([
-    db.query.user.findFirst({ where: eq(schema.user.id, userId) }),
-    db.query.enrollment.findFirst({
-      where: and(eq(schema.enrollment.userId, userId), eq(schema.enrollment.courseId, courseId)),
-    }),
-  ]);
-  if (!user?.stripeCustomerId)
+  const [row] = await withDatabase(
+    (database) => database<PaymentRow[]>`
+      SELECT u."stripeCustomerId", e.id, e.status, e."amountMinor"
+      FROM "user" u JOIN "Enrollment" e ON e."userId" = u.id
+      WHERE u.id = ${userId} AND e."courseId" = ${courseId}`,
+  );
+  if (!row?.stripeCustomerId)
     throw new Error("payment actor has no Stripe customer after checkout initiation");
-  if (enrollment?.status !== "Pending") throw new Error("payment enrollment is not pending");
-  if (!Number.isSafeInteger(enrollment.amount * 100))
-    throw new Error("payment enrollment amount is invalid");
+  if (row.status !== "Pending") throw new Error("payment enrollment is not pending");
   return {
     userId,
     learnerBId: manifest.actors.learnerB.id,
     courseId,
-    wrongCourseId: manifest.ids.activeCourse,
-    enrollmentId: enrollment.id,
-    amountMinor: enrollment.amount * 100,
-    stripeCustomerId: user.stripeCustomerId,
+    wrongCourseId: manifest.ids.activeCourse ?? "",
+    enrollmentId: row.id,
+    amountMinor: row.amountMinor,
+    stripeCustomerId: row.stripeCustomerId,
   };
 }
 
@@ -74,32 +76,17 @@ export async function buildRunPaymentEvent(
     eventId: `evt_bruno_${runId}_${variant.replaceAll("-", "_")}`,
     sessionId: `cs_test_bruno_${runId}_${variant.replaceAll("-", "_")}`,
   };
-  const variantInput =
-    variant === "unpaid"
-      ? { ...input, paymentStatus: "unpaid" as const }
-      : variant === "wrong-owner"
-        ? {
-            ...input,
-            metadata: {
-              userId: state.learnerBId,
-              courseId: state.courseId,
-              enrollmentId: state.enrollmentId,
-            },
-          }
-        : variant === "wrong-course"
-          ? {
-              ...input,
-              metadata: {
-                userId: state.userId,
-                courseId: state.wrongCourseId,
-                enrollmentId: state.enrollmentId,
-              },
-            }
-          : variant === "missing-metadata"
-            ? { ...input, metadata: { userId: state.userId } }
-            : variant === "unknown-enrollment"
-              ? { ...input, enrollmentId: `missing-${runId}` }
-              : input;
+  const { userId, courseId, enrollmentId } = state;
+  // What each variant changes in an event that would give access.
+  const changes = {
+    paid: {},
+    unpaid: { paymentStatus: "unpaid" },
+    "wrong-owner": { metadata: { userId: state.learnerBId, courseId, enrollmentId } },
+    "wrong-course": { metadata: { userId, courseId: state.wrongCourseId, enrollmentId } },
+    "missing-metadata": { metadata: { userId } },
+    "unknown-enrollment": { enrollmentId: `missing-${runId}` },
+  } satisfies Record<BrunoPaymentEventVariant, Partial<WebhookInput>>;
+  const variantInput: WebhookInput = { ...input, ...changes[variant] };
   const runtime = buildBrunoPaymentWebhookRuntime(variantInput, getBrunoPaymentWebhookSecret(env));
   return { payload: runtime.paymentWebhookPayload, signature: runtime.paymentWebhookSignature };
 }
@@ -164,7 +151,7 @@ export async function discoverRunPaymentResources(
   stripe: Stripe = paymentStripe,
 ): Promise<OwnedResource[]> {
   if (ref.suite !== "payment") throw new Error("payment discovery requires the payment suite");
-  if (stripe === paymentStripe && !config.stripeSecretKey.startsWith("sk_test_"))
+  if (stripe === paymentStripe && !stripeSecretKey.startsWith("sk_test_"))
     throw new Error("payment cleanup requires Stripe test credentials");
   const actor = manifest.actors.learnerA;
   const expectedEmail = `bruno-payment-${ref.runId.replaceAll("-", "")}-learner-a@example.com`;

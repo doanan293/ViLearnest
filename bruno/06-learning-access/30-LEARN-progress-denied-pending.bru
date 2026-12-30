@@ -4,19 +4,9 @@ meta {
   seq: 30
 }
 
-post {
-  url: {{baseUrl}}/api/v1/courses/lesson/complete
-  body: json
-}
-
-headers {
-  content-type: application/json
-}
-
-body:json {
-  {
-    "lessonId": "{{pendingLessonId}}"
-  }
+put {
+  url: {{baseUrl}}/api/v1/lessons/{{pendingLessonId}}/completion
+  body: none
 }
 
 vars:pre-request {

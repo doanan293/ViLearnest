@@ -6,23 +6,32 @@ The collection has eight independently runnable folders: system, auth, profile, 
 
 - `bruno/tooling`: standalone helper, fixtures, provider probes, CLI runner and coverage validator.
 - `bruno/tests`: tooling unit and fixture integration tests.
-- `backend/tests/integration` and `backend/tests/support`: product integration regressions and the isolated PostgreSQL harness.
-- `backend/`: product code, product unit/integration tests and shared data builders. It has no Bruno routes, imports or helper settings.
+- `packages/test-support`: the sample rows and the connection to the test database.
+- `apps/backend/`: the API. It has no Bruno routes or settings, and Bruno reads nothing from it but `openapi.json`.
 
 ## Local prerequisites
 
-Install with `npm ci`, migrate an isolated test database and configure the local backend environment. Run the LMS backend and the helper against the same database. Export an explicit `TEST_DATABASE_URL` for integration tests; use that database as `DATABASE_URL` for both servers. Do not use a development database for these mutable suites.
-
-Start the backend, then start the separate helper:
+Install with `npm ci`. The API and the helper use the same isolated PostgreSQL database, whose name must contain `test`; the helper refuses any other name and reads no `.env` file.
 
 ```sh
-DATABASE_URL="$TEST_DATABASE_URL" NODE_ENV=test npm run dev --workspace=@vilearnest/backend
-DATABASE_URL="$TEST_DATABASE_URL" NODE_ENV=test BRUNO_DESKTOP_HELPERS_ENABLED=true BRUNO_DESKTOP_HELPER_TOKEN=bruno-desktop-local-token npm run bruno:helper
+export TEST_DATABASE_URL=postgres://postgres:local@localhost:5440/vilearnest_test
+DATABASE_URL="$TEST_DATABASE_URL" cargo run --bin migrate
+APP_ENV=development DATABASE_URL="$TEST_DATABASE_URL" cargo run --bin backend-http
 ```
 
-The helper reads `backend/.env` for database/provider configuration, binds only `127.0.0.1:5001`, requires explicit activation and a helper token, and refuses production activation. The product runs on port 5000. Use one helper process per run store.
+Then, in another terminal:
 
-Core suites need the backend, database and helper. They do not preflight or contact S3/Stripe. Payment needs a real Stripe **test** secret key and webhook secret; storage needs S3-compatible test credentials/bucket configuration.
+```sh
+BRUNO_DESKTOP_HELPERS_ENABLED=true BRUNO_DESKTOP_HELPER_TOKEN=bruno-desktop-local-token npm run bruno:helper
+```
+
+The helper binds only `127.0.0.1:5001`, requires explicit activation and a helper token, and refuses production activation. The API runs on port 5000. Use one helper process per run store.
+
+The API stores only hashes of emailed codes, so the helper finds a code by trying all of them. Sign-ins are limited per visitor; the collection therefore signs a new visitor address for each, with `proxySharedSecret` from the environment, which must equal the API's `PROXY_SHARED_SECRET`.
+
+Core suites need the backend, database and helper. They do not preflight or contact S3/Stripe. Payment needs a real Stripe **test** secret key and webhook secret. Storage needs an S3-compatible service, for example a local MinIO container: give the API and the helper the same `AWS_*` variables.
+
+Run one CLI command at a time: the admin suite compares totals of the whole database.
 
 ## CLI commands
 
@@ -49,7 +58,7 @@ Options include `--env`, `--base-url`, `--helper-url` and `--report-dir`. The ru
 
 Import `bruno/`, select `local`, and set `baseUrl` to `http://localhost:5000` and `helperUrl` to `http://127.0.0.1:5001`. Configure the helper token to match the standalone server. Run a complete folder from its setup request; folders never depend on another folder's credentials or fixtures. Run the collection for all eight folders in sequence. The same requests/assertions run in Desktop and CLI.
 
-Requests declare their actor. Collection scripts clear native cookies and select only that actor's explicit Better Auth session cookie. Setup clears runtime variables before each new folder. Helper tokens accompany only helper calls; LMS sessions do not accompany presigned uploads. Desktop execution is a separate manual verification step; CLI results do not establish Desktop runtime parity.
+Requests declare their actor. Collection scripts clear native cookies and select only that actor's explicit session cookie. Setup clears runtime variables before each new folder. Helper tokens accompany only helper calls; LMS sessions do not accompany presigned uploads. Desktop execution is a separate manual verification step; CLI results do not establish Desktop runtime parity.
 
 For manual verification, run auth, profile and learning-access separately twice; then run the full collection. Check actor identities, progress isolation, valid/invalid payment access and final cleanup. Record the Desktop version and results in `docs/testing/bruno-verification.md`.
 
@@ -70,9 +79,7 @@ Payment executes real test checkout initiation and synthetic signed webhook vali
 ```sh
 npm run test:bruno:tooling
 npm run test:bruno:integration
-npm run build:bruno
-TEST_DATABASE_URL=<isolated-test-database> npm run test:integration
 npm run test:api:coverage -- --evidence .bruno-reports/evidence.json
 ```
 
-The coverage inventory observes registered Fastify routes and parses actual Bruno files. It requires explicit exclusions and detects stale references and wrong methods. Without supplied execution evidence, its generated report says `not-run`. Integration tests cover atomic ordering rollback, progress authorization and concurrent payment activation using PostgreSQL.
+The coverage check compares the operations in `apps/backend/openapi.json` with the actual Bruno files. It requires explicit exclusions and detects stale references and wrong methods. Without supplied execution evidence, its generated report says `not-run`. Ordering, progress and concurrent payments are covered by the Rust tests, see `docs/testing/rust-test-map.md`.

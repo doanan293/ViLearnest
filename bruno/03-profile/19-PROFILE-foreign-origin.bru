@@ -1,0 +1,30 @@
+meta {
+  name: PROFILE-foreign-origin
+  type: http
+  seq: 19
+}
+
+put {
+  url: {{baseUrl}}/api/v1/profile/me
+  body: json
+}
+
+headers {
+  content-type: application/json
+  origin: https://evil.example
+}
+
+body:json {
+  { "name": "Changed by another site" }
+}
+
+vars:pre-request {
+  actor: learnerA
+}
+
+tests {
+  test("refuses a change that another site sends", function() {
+    expect(res.status).to.equal(403);
+    expect(res.body.code).to.equal("ORIGIN_NOT_ALLOWED");
+  });
+}

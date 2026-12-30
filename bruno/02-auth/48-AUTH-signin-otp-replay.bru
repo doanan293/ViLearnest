@@ -5,7 +5,7 @@ meta {
 }
 
 post {
-  url: {{baseUrl}}/api/auth/sign-in/email-otp
+  url: {{baseUrl}}/api/v1/auth/sign-in/code
   body: json
 }
 
@@ -15,7 +15,7 @@ headers {
 }
 
 body:json {
-  { "email": "{{learnerAEmail}}", "otp": "{{learnerASigninOtp}}" }
+  { "email": "{{learnerAEmail}}", "code": "{{learnerASigninOtp}}" }
 }
 
 vars:pre-request {

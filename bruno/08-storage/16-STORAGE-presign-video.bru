@@ -5,7 +5,7 @@ meta {
 }
 
 post {
-  url: {{baseUrl}}/api/v1/storage/presigned
+  url: {{baseUrl}}/api/v1/storage/uploads
   body: json
 }
 
@@ -14,11 +14,11 @@ headers {
 }
 
 body:json {
-  { "filename": "{{runId}}-lesson-video.mp4", "contentType": "video/mp4" }
+  { "purpose": "course-media", "filename": "{{runId}}-lesson-video.mp4", "contentType": "video/mp4", "size": 1608412 }
 }
 
 vars:pre-request {
-  actor: learnerA
+  actor: admin
 }
 
 script:post-response {

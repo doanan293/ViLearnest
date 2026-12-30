@@ -22,12 +22,12 @@ vars:pre-request {
 }
 
 script:post-response {
-  if (res.status === 200) bru.setVar("createdChapterAId", res.body.chapter.id);
+  if (res.status === 201) bru.setVar("createdChapterAId", res.body.id);
 }
 
 tests {
   test("creates the first owned chapter", function() {
-    expect(res.status).to.equal(200);
-    expect(res.body.chapter.position).to.equal(1);
+    expect(res.status).to.equal(201);
+    expect(res.body.position).to.equal(1);
   });
 }

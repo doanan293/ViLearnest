@@ -54,7 +54,6 @@ jobs:
       - run: npx drizzle-kit migrate
         working-directory: backend
       - run: npm run test:integration
-      - run: npm run test:bruno:integration
 
   backend:
     runs-on: ubuntu-24.04
@@ -71,11 +70,27 @@ jobs:
       - uses: actions/setup-node@v7
         with:
           node-version-file: .nvmrc
+          cache: npm
+      - run: npm ci
       - run: npm run test:backend:db
         env:
           SQLX_CHECK_DATABASE_URL: postgres://postgres:local@localhost:5432/vilearnest_test_sqlx
       - run: rustup component add llvm-tools
       - run: npm run test:backend:coverage
+      - run: cargo run --locked --bin migrate
+      - run: npm run test:db --workspace=@vilearnest/test-support
+      - run: npm run test:bruno:integration
+      - name: Bruno talks to the running API
+        run: |
+          cargo build --locked --package backend-http
+          APP_ENV=development target/debug/backend-http > api.log 2>&1 &
+          npm run bruno:helper > helper.log 2>&1 &
+          curl --fail --silent --retry 20 --retry-delay 1 --retry-all-errors http://localhost:5000/health
+          curl --silent --output /dev/null --retry 20 --retry-delay 1 --retry-connrefused http://127.0.0.1:5001/
+          npm run test:api:core || { cat api.log helper.log; exit 1; }
+        env:
+          BRUNO_DESKTOP_HELPERS_ENABLED: "true"
+          BRUNO_DESKTOP_HELPER_TOKEN: bruno-desktop-local-token
 
   backend-image:
     runs-on: ubuntu-24.04

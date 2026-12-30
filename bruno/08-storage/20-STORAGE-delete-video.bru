@@ -18,9 +18,9 @@ body:json {
 }
 
 vars:pre-request {
-  actor: learnerA
+  actor: admin
 }
 
 tests {
-  test("deletes the video through the authenticated storage API", function() { expect(res.status).to.equal(200); });
+  test("deletes the video through the authenticated storage API", function() { expect(res.status).to.equal(204); });
 }

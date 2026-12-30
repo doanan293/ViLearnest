@@ -3,7 +3,6 @@ import { fileURLToPath } from "node:url";
 /** @type {import("jest").Config} */
 export default {
   rootDir: "..",
-  setupFiles: ["<rootDir>/bruno/tests/jest.setup.ts"],
   testEnvironment: "node",
   extensionsToTreatAsEsm: [".ts"],
   moduleNameMapper: { "^(\\.{1,2}/.*)\\.js$": "$1" },

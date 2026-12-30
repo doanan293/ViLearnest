@@ -1,11 +1,11 @@
 meta {
-  name: Require session: POST /api/v1/courses/lesson/complete
+  name: Require session: PUT /api/v1/admin/courses/:course_id/chapters/order
   type: http
   seq: 80
 }
 
-post {
-  url: {{baseUrl}}/api/v1/courses/lesson/complete
+put {
+  url: {{baseUrl}}/api/v1/admin/courses/{{publishedCourseId}}/chapters/order
   body: json
 }
 
@@ -14,9 +14,7 @@ headers {
 }
 
 body:json {
-  {
-    "lessonId": "{{pendingLessonId}}"
-  }
+  { "items": [{ "id": "{{activeChapterId}}", "position": 1 }] }
 }
 
 

@@ -12,11 +12,26 @@ auth {
 }
 
 script:pre-request {
+  // The script sees the address before Bruno fills in its variables.
+  const url = req.getUrl().replace(/\{\{(baseUrl|helperUrl)\}\}/, (_, name) => bru.getEnvVar(name));
   const helperToken = bru.getProcessEnv("BRUNO_DESKTOP_HELPER_TOKEN");
   if (helperToken) {
     bru.setEnvVar("brunoDesktopHelperToken", helperToken);
-    if (req.getUrl().startsWith(bru.getEnvVar("helperUrl") + "/api/v1/bruno-desktop/")) {
+    if (url.startsWith(bru.getEnvVar("helperUrl") + "/api/v1/bruno-desktop/")) {
       req.setHeader("x-bruno-helper-token", helperToken);
+    }
+  }
+  if (url.startsWith(bru.getEnvVar("baseUrl"))) {
+    // Browsers name their site in every change, and the API refuses changes without it.
+    if (!req.getHeader("origin")) req.setHeader("origin", bru.getEnvVar("frontendUrl"));
+    if (url.includes("/api/v1/auth/")) {
+      // The API counts sign-ins per visitor, so each one comes from an address of its own, vouched
+      // for with the secret that the web server also uses.
+      const part = () => Math.floor(Math.random() * 256);
+      const signed = "10." + [part(), part(), part()].join(".") + " " + Math.floor(Date.now() / 1000);
+      const secret = bru.getProcessEnv("PROXY_SHARED_SECRET") || bru.getEnvVar("proxySharedSecret");
+      const signature = require("crypto-js").HmacSHA256(signed, secret).toString();
+      req.setHeader("x-client-address", signed + " " + signature);
     }
   }
   const actor = bru.getRequestVar("actor");
