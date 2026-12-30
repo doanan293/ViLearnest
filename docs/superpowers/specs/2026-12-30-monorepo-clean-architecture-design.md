@@ -383,7 +383,7 @@ guide together stay under 250 lines.
 | Format | `rustfmt` | Biome, one root config: 2 spaces, 100 columns, double quotes |
 | Lint | Clippy `pedantic` plus chosen strict rules, all denied; `unsafe` forbidden | Biome, every enabled rule an error: no `any`, no `!`, no floating promises, no `console` in `src`, no `process.env` outside settings |
 | Types | compiler | `tsc` with `strict`, `noUncheckedIndexedAccess`, `exactOptionalPropertyTypes` and the other strict flags; TypeScript 7.1 or later |
-| Size | functions at most 40 lines, cognitive complexity 10, nesting 4, 6 parameters, one `bool` parameter | 40 lines, 80 for JSX, complexity 10, 4 parameters |
+| Size | functions at most 50 lines, cognitive complexity 10, nesting 4, 6 parameters, one `bool` parameter | 50 lines, 80 for JSX, complexity 10, 4 parameters |
 | Magic numbers | in `domain` and `application`, every number except 0, 1 and 2 has a named constant; review elsewhere | review |
 | Use cases | every use case file holds a struct with an `execute` method | |
 | Layers | crate boundaries, architecture test | dependency-cruiser: features, packages, no cycles, no test code in products |
