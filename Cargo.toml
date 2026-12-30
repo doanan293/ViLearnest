@@ -1,0 +1,49 @@
+[workspace]
+resolver = "3"
+members = ["services/*/crates/*"]
+
+[workspace.package]
+version = "0.1.0"
+edition = "2024"
+rust-version = "1.101"
+license = "UNLICENSED"
+publish = false
+
+[workspace.lints.cargo]
+unused_dependencies = "deny"
+
+[workspace.lints.rust]
+unsafe_code = "forbid"
+missing_docs = "deny"
+unreachable_pub = "deny"
+unused = { level = "deny", priority = -1 }
+
+# The only place where a lint may be switched off, each with its reason.
+[workspace.lints.clippy]
+all = { level = "deny", priority = -1 }
+pedantic = { level = "deny", priority = -1 }
+# Functions stay short and simple (limits in clippy.toml).
+cognitive_complexity = "deny"
+excessive_nesting = "deny"
+# Lines punish readable formatting. `packages/repo-checks` counts statements instead.
+too_many_lines = "allow"
+# A server must not crash or skip an error.
+expect_used = "deny"
+get_unwrap = "deny"
+indexing_slicing = "deny"
+panic = "deny"
+todo = "deny"
+unimplemented = "deny"
+unwrap_used = "deny"
+let_underscore_must_use = "deny"
+# Logs go through `tracing`.
+dbg_macro = "deny"
+print_stderr = "deny"
+print_stdout = "deny"
+# Fix the code instead of silencing a lint.
+allow_attributes = "deny"
+
+[profile.release]
+codegen-units = 1
+lto = "thin"
+strip = "debuginfo"

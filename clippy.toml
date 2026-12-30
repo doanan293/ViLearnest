@@ -1,0 +1,13 @@
+cognitive-complexity-threshold = 10
+too-many-arguments-threshold = 6
+excessive-nesting-threshold = 4
+max-fn-params-bools = 1
+doc-valid-idents = ["ViLearnest", ".."]
+allow-expect-in-tests = true
+allow-indexing-slicing-in-tests = true
+allow-panic-in-tests = true
+allow-unwrap-in-tests = true
+disallowed-methods = [
+  { path = "std::env::var", reason = "settings are read once, in the `http` crate's settings module" },
+  { path = "std::env::vars", reason = "settings are read once, in the `http` crate's settings module" },
+]
