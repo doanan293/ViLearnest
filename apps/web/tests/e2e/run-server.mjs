@@ -3,7 +3,7 @@ import { createRequire } from "node:module";
 import { dirname, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 
-const root = resolve(dirname(fileURLToPath(import.meta.url)), "../../..");
+const root = resolve(dirname(fileURLToPath(import.meta.url)), "../../../..");
 const validation = spawnSync(
   process.execPath,
   [
@@ -63,16 +63,16 @@ async function main() {
       NODE_ENV: "test",
       PORT: "5002",
     });
-  } else if (process.argv[2] === "frontend") {
+  } else if (process.argv[2] === "web") {
     const next = createRequire(import.meta.url).resolve("next/dist/bin/next");
-    const cwd = resolve(root, "frontend");
+    const cwd = resolve(root, "apps/web");
     if (await run([next, "build", "--webpack"], cwd, { ...env, NODE_ENV: "production" })) {
       await run([next, "start", "-p", "3002", "-H", "localhost"], cwd, {
         ...env,
         NODE_ENV: "production",
       });
     }
-  } else throw new Error("Choose backend or frontend");
+  } else throw new Error("Choose backend or web");
 }
 main().catch((error) => {
   console.error(error.message);

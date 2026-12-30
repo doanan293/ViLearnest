@@ -35,7 +35,7 @@ function readSources(files) {
 
 function sourceProblems(sources) {
   const found = [...checkSource(sources), ...checkStatements(sources)];
-  const isOldWeb = ({ file, rule }) => rule === "jsdoc" && file.startsWith("frontend/");
+  const isOldWeb = ({ file, rule }) => rule === "jsdoc" && file.startsWith("apps/web/");
   const undocumented = found.filter(isOldWeb).map(({ file }) => `jsdoc: ${file}`);
   return [
     ...found
@@ -46,10 +46,10 @@ function sourceProblems(sources) {
 }
 
 function settingsProblems(sources) {
-  const isWeb = ({ path }) => /^frontend\/(?:src\/|next\.config)/.test(path);
+  const isWeb = ({ path }) => /^apps\/web\/(?:src\/|next\.config)/.test(path);
   const isApi = ({ path }) => path === "services/api/crates/http/src/settings.rs";
   return [
-    ["frontend/.env.example", isWeb],
+    ["apps/web/.env.example", isWeb],
     ["services/api/.env.example", isApi],
   ].flatMap(([examplePath, isReader]) =>
     checkEnvExample({ examplePath, example: read(examplePath), sources: sources.filter(isReader) }),
@@ -99,7 +99,7 @@ function lintProblems() {
 }
 
 async function importProblems() {
-  const violations = await findImportViolations(ROOT, ["frontend", "bruno", "packages"]);
+  const violations = await findImportViolations(ROOT, ["apps/web", "bruno", "packages"]);
   const found = violations.map(({ rule, from, to }) => `${rule}: ${from} -> ${to}`);
   return compareWithLegacy(found, readJson("packages/repo-checks/legacy-imports.json"));
 }

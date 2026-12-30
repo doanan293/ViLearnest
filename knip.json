@@ -7,7 +7,7 @@
       "project": ["docs/presentation/*.js"],
       "ignoreDependencies": ["@swc/jest"]
     },
-    "frontend": {
+    "apps/web": {
       "entry": ["tests/**/*.{test,e2e}.{ts,tsx}"],
       "project": ["src/**/*.{ts,tsx}", "tests/**/*.{ts,tsx,mjs}"],
       "ignoreDependencies": ["tailwindcss", "tw-animate-css", "@tailwindcss/typography"]
@@ -23,6 +23,6 @@
     }
   },
   "ignoreIssues": {
-    "frontend/src/components/ui/**": ["exports", "types"]
+    "apps/web/src/components/ui/**": ["exports", "types"]
   }
 }

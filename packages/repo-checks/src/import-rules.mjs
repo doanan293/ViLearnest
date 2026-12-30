@@ -4,7 +4,7 @@ import { join } from "node:path";
 import { cruise } from "dependency-cruiser";
 import extractTSConfig from "dependency-cruiser/config-utl/extract-ts-config";
 
-const WEB = "frontend";
+const WEB = "apps/web";
 const SRC = `^${WEB}/src/`;
 const SHARED = `${SRC}(?:components|hooks|lib|i18n)/`;
 const TESTS = `^${WEB}/tests/|^${WEB}/src/test-utils/`;

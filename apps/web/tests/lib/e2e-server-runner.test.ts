@@ -4,7 +4,7 @@ import { copyFile, mkdir, mkdtemp, readFile, rm, symlink, writeFile } from "node
 import { tmpdir } from "node:os";
 import { dirname, join, resolve } from "node:path";
 
-const repo = resolve(__dirname, "../../..");
+const repo = resolve(__dirname, "../../../..");
 
 async function waitFor<T>(read: () => Promise<T | undefined>, timeout = 8_000): Promise<T> {
   const until = Date.now() + timeout;
@@ -27,7 +27,7 @@ function running(pid: number): boolean {
 
 it("does not leave the backend server alive when the runner's process group is killed", async () => {
   const root = await mkdtemp(join(tmpdir(), "lms-e2e-runner-"));
-  const runner = join(root, "frontend/tests/e2e/run-server.mjs");
+  const runner = join(root, "apps/web/tests/e2e/run-server.mjs");
   const validator = join(root, "backend/tests/support/e2e-fixtures.ts");
   const server = join(root, "backend/src/index.ts");
   const marker = join(root, "server.pid");
@@ -35,7 +35,7 @@ it("does not leave the backend server alive when the runner's process group is k
   let runnerPid: number | undefined;
   try {
     for (const file of [runner, validator, server]) await mkdir(dirname(file), { recursive: true });
-    await copyFile(join(repo, "frontend/tests/e2e/run-server.mjs"), runner);
+    await copyFile(join(repo, "apps/web/tests/e2e/run-server.mjs"), runner);
     await writeFile(validator, "process.exit(0);\n");
     await writeFile(
       server,
@@ -43,7 +43,7 @@ it("does not leave the backend server alive when the runner's process group is k
     );
     await symlink(join(repo, "node_modules"), join(root, "node_modules"), "dir");
     const child = spawn(process.execPath, ["--import", "tsx", runner, "backend"], {
-      cwd: join(root, "frontend"),
+      cwd: join(root, "apps/web"),
       detached: true,
       stdio: "ignore",
       env: {

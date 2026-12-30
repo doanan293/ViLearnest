@@ -11,7 +11,7 @@ export type BrowserFixtures = {
   ids: Record<string, string>;
 };
 const execute = promisify(execFile);
-const root = resolve(__dirname, "../../..");
+const root = resolve(__dirname, "../../../..");
 const cli = resolve(root, "backend/tests/support/e2e-fixtures.ts");
 async function fixtureCommand(action: string, scope: string) {
   return execute(process.execPath, ["--import", "tsx", cli, action, "--scope", scope], {

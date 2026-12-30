@@ -27,7 +27,7 @@ export default defineConfig({
       gracefulShutdown: { signal: "SIGTERM", timeout: 10_000 },
     },
     {
-      command: "node --import tsx tests/e2e/run-server.mjs frontend",
+      command: "node --import tsx tests/e2e/run-server.mjs web",
       url: "http://localhost:3002/vi/login",
       reuseExistingServer: false,
       timeout: 300_000,

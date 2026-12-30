@@ -138,7 +138,7 @@ External services to provision (keys go into the `.env` files below):
     Copy each template and fill in the values; every variable is described in its file:
     ```bash
     cp backend/.env.example backend/.env
-    cp frontend/.env.example frontend/.env
+    cp apps/web/.env.example apps/web/.env
     ```
 
 4.  **Database Migration & Schema Sync:**
@@ -200,8 +200,8 @@ To implement new features or modify existing API endpoints, follow this consiste
    - Create request/response handlers in `backend/src/controllers/api/v1/` (e.g. `courseController.ts`) to manage HTTP inputs and error responses.
    - Register endpoints in `backend/src/routes/api/v1/` passing controller functions as handlers.
 4. **Frontend API Configuration:**
-   - For Client Components: Add the endpoint interface/fetch wrapper under `frontend/lib/api.ts`.
-   - For Server Components: Add the endpoint proxy/fetch mapper under `frontend/lib/server-api-client.ts` (if Server Components pre-fetching is required).
+   - For Client Components: Add the endpoint interface/fetch wrapper under `apps/web/lib/api.ts`.
+   - For Server Components: Add the endpoint proxy/fetch mapper under `apps/web/lib/server-api-client.ts` (if Server Components pre-fetching is required).
 5. **Client Consumption:** Call the handlers in your UI components:
    ```typescript
    import { api } from "@/lib/api";
@@ -238,7 +238,7 @@ To implement new features or modify existing API endpoints, follow this consiste
 │   │   └── auth.ts             # Better-Auth backend adapter
 │   ├── tests/                  # Backend Jest test cases
 │   └── package.json
-├── frontend/                   # Next.js 16 Web App
+├── apps/web/                   # Next.js 16 Web App
 │   ├── app/                    # Next.js App Router (dashboard, public pages)
 │   ├── components/             # Reusable UI widgets and custom wrappers
 │   ├── hooks/                  # Client React hooks
@@ -331,6 +331,6 @@ If a browser run is forcibly terminated, use the scope from the interrupted setu
 node --import tsx backend/tests/support/e2e-fixtures.ts cleanup --scope <uuid>
 ```
 
-`frontend/test-results` and `frontend/playwright-report` are ignored local reports. Trace files can contain credentials/cookies; do not publish them without redaction. `npm run build` builds the product; `build:bruno` checks tooling separately. See [verification report](docs/testing/test-boundaries-verification.md).
+`apps/web/test-results` and `apps/web/playwright-report` are ignored local reports. Trace files can contain credentials/cookies; do not publish them without redaction. `npm run build` builds the product; `build:bruno` checks tooling separately. See [verification report](docs/testing/test-boundaries-verification.md).
 
 Sample course preparation now defaults to `backend/sample-courses`; run `npm run sample-courses:prepare`. The course importer uses that same directory.

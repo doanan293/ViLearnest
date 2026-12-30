@@ -135,7 +135,7 @@
       }
     },
     {
-      "includes": ["**/*.config.*", "frontend/src/lib/env.ts", "bruno/tooling/**"],
+      "includes": ["**/*.config.*", "apps/web/src/lib/env.ts", "bruno/tooling/**"],
       "linter": {
         "rules": {
           "style": {
@@ -145,7 +145,7 @@
       }
     },
     {
-      "includes": ["bruno/tooling/**", "packages/repo-checks/src/run.mjs", "frontend/tests/e2e/**"],
+      "includes": ["bruno/tooling/**", "packages/repo-checks/src/run.mjs", "apps/web/tests/e2e/**"],
       "linter": {
         "rules": {
           "suspicious": {
@@ -179,7 +179,7 @@
       }
     },
     {
-      "includes": ["frontend/src/components/ui/**"],
+      "includes": ["apps/web/src/components/ui/**"],
       "linter": {
         "rules": {
           "complexity": {
@@ -196,10 +196,10 @@
         "bruno/tooling/fixtures/fixtures.ts",
         "bruno/tooling/run.mjs",
         "bruno/tooling/runner.mjs",
-        "frontend/src/components/rich-text-editor/Menubar.tsx",
-        "frontend/src/components/ui/chart.tsx",
-        "frontend/src/features/courses/components/LessonItem.tsx",
-        "frontend/tests/lib/e2e-server-runner.test.ts"
+        "apps/web/src/components/rich-text-editor/Menubar.tsx",
+        "apps/web/src/components/ui/chart.tsx",
+        "apps/web/src/features/courses/components/LessonItem.tsx",
+        "apps/web/tests/lib/e2e-server-runner.test.ts"
       ],
       "linter": {
         "rules": {
@@ -215,7 +215,7 @@
       }
     },
     {
-      "includes": ["frontend/src/components/ui/themeToggle.tsx"],
+      "includes": ["apps/web/src/components/ui/themeToggle.tsx"],
       "linter": {
         "rules": {
           "style": {
@@ -241,7 +241,7 @@
         "bruno/tooling/fixtures/storageProbe.ts",
         "bruno/tooling/helperConfig.ts",
         "bruno/tooling/helperRoutes.ts",
-        "frontend/src/lib/zodSchemas.ts"
+        "apps/web/src/lib/zodSchemas.ts"
       ],
       "linter": {
         "rules": {
@@ -262,12 +262,12 @@
         "bruno/tooling/fixtures/fixtures.ts",
         "bruno/tooling/fixtures/runStore.ts",
         "bruno/tooling/runner.mjs",
-        "frontend/src/app/\\[locale\\]/(public)/_components/Navbar.tsx",
-        "frontend/src/app/\\[locale\\]/payment/success/page.tsx",
-        "frontend/src/components/ui/button.tsx",
-        "frontend/src/components/ui/calendar.tsx",
-        "frontend/src/features/courses/components/LessonItem.tsx",
-        "frontend/src/features/users/components/ProfileSettingsClient.tsx"
+        "apps/web/src/app/\\[locale\\]/(public)/_components/Navbar.tsx",
+        "apps/web/src/app/\\[locale\\]/payment/success/page.tsx",
+        "apps/web/src/components/ui/button.tsx",
+        "apps/web/src/components/ui/calendar.tsx",
+        "apps/web/src/features/courses/components/LessonItem.tsx",
+        "apps/web/src/features/users/components/ProfileSettingsClient.tsx"
       ],
       "linter": {
         "rules": {
@@ -278,7 +278,7 @@
       }
     },
     {
-      "includes": ["bruno/tooling/coverage.ts", "frontend/src/lib/api-client.ts"],
+      "includes": ["bruno/tooling/coverage.ts", "apps/web/src/lib/api-client.ts"],
       "linter": {
         "rules": {
           "style": {
@@ -289,15 +289,15 @@
     },
     {
       "includes": [
-        "frontend/src/app/\\[locale\\]/(auth)/forgot-password/page.tsx",
-        "frontend/src/app/\\[locale\\]/(auth)/login/_components/LoginForm.tsx",
-        "frontend/src/app/\\[locale\\]/admin/courses/\\[courseId\\]/\\[chapterId\\]/\\[lessonId\\]/_components/LessonForm.tsx",
-        "frontend/src/app/\\[locale\\]/admin/courses/\\[courseId\\]/edit/_components/CourseStructure.tsx",
-        "frontend/src/app/\\[locale\\]/admin/courses/create/page.tsx",
-        "frontend/src/components/file-uploader/Uploader.tsx",
-        "frontend/src/components/rich-text-editor/Menubar.tsx",
-        "frontend/src/features/users/components/ProfileAvatarUploader.tsx",
-        "frontend/tests/components/profile/ProfileAvatarUploader.test.tsx"
+        "apps/web/src/app/\\[locale\\]/(auth)/forgot-password/page.tsx",
+        "apps/web/src/app/\\[locale\\]/(auth)/login/_components/LoginForm.tsx",
+        "apps/web/src/app/\\[locale\\]/admin/courses/\\[courseId\\]/\\[chapterId\\]/\\[lessonId\\]/_components/LessonForm.tsx",
+        "apps/web/src/app/\\[locale\\]/admin/courses/\\[courseId\\]/edit/_components/CourseStructure.tsx",
+        "apps/web/src/app/\\[locale\\]/admin/courses/create/page.tsx",
+        "apps/web/src/components/file-uploader/Uploader.tsx",
+        "apps/web/src/components/rich-text-editor/Menubar.tsx",
+        "apps/web/src/features/users/components/ProfileAvatarUploader.tsx",
+        "apps/web/tests/components/profile/ProfileAvatarUploader.test.tsx"
       ],
       "linter": {
         "rules": {
@@ -330,16 +330,16 @@
     },
     {
       "includes": [
-        "frontend/src/app/data/admin/admin-get-dashboard-stats.ts",
-        "frontend/src/app/data/admin/admin-get-enrollment-stats.ts",
-        "frontend/src/features/courses/api/admin-get-course.ts",
-        "frontend/src/features/courses/api/admin-get-courses.ts",
-        "frontend/src/features/courses/api/admin-get-lesson.ts",
-        "frontend/src/features/courses/api/admin-get-recent-courses.ts",
-        "frontend/src/features/courses/api/get-all-courses.ts",
-        "frontend/src/features/courses/api/get-course.ts",
-        "frontend/src/features/users/api/get-enrolled-courses.ts",
-        "frontend/src/proxy.ts"
+        "apps/web/src/app/data/admin/admin-get-dashboard-stats.ts",
+        "apps/web/src/app/data/admin/admin-get-enrollment-stats.ts",
+        "apps/web/src/features/courses/api/admin-get-course.ts",
+        "apps/web/src/features/courses/api/admin-get-courses.ts",
+        "apps/web/src/features/courses/api/admin-get-lesson.ts",
+        "apps/web/src/features/courses/api/admin-get-recent-courses.ts",
+        "apps/web/src/features/courses/api/get-all-courses.ts",
+        "apps/web/src/features/courses/api/get-course.ts",
+        "apps/web/src/features/users/api/get-enrolled-courses.ts",
+        "apps/web/src/proxy.ts"
       ],
       "linter": {
         "rules": {
@@ -351,11 +351,11 @@
     },
     {
       "includes": [
-        "frontend/src/components/file-uploader/Uploader.tsx",
-        "frontend/src/components/providers/query-provider.tsx",
-        "frontend/src/components/ui/chart.tsx",
-        "frontend/src/features/auth/hooks/use-auth-command-mutations.ts",
-        "frontend/src/lib/api-client.ts"
+        "apps/web/src/components/file-uploader/Uploader.tsx",
+        "apps/web/src/components/providers/query-provider.tsx",
+        "apps/web/src/components/ui/chart.tsx",
+        "apps/web/src/features/auth/hooks/use-auth-command-mutations.ts",
+        "apps/web/src/lib/api-client.ts"
       ],
       "linter": {
         "rules": {
@@ -366,7 +366,7 @@
       }
     },
     {
-      "includes": ["frontend/src/components/file-uploader/Uploader.tsx"],
+      "includes": ["apps/web/src/components/file-uploader/Uploader.tsx"],
       "linter": {
         "rules": {
           "nursery": {
@@ -377,10 +377,10 @@
     },
     {
       "includes": [
-        "frontend/src/features/auth/lib/auth-client.ts",
-        "frontend/src/lib/api-client.ts",
-        "frontend/src/lib/server-api-client.ts",
-        "frontend/src/proxy.ts"
+        "apps/web/src/features/auth/lib/auth-client.ts",
+        "apps/web/src/lib/api-client.ts",
+        "apps/web/src/lib/server-api-client.ts",
+        "apps/web/src/proxy.ts"
       ],
       "linter": {
         "rules": {

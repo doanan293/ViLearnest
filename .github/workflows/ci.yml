@@ -74,7 +74,7 @@ jobs:
       - run: npx drizzle-kit migrate
         working-directory: backend
       - run: npx playwright install --with-deps chromium
-        working-directory: frontend
+        working-directory: apps/web
       # Traces can hold session data, so they are not uploaded.
       - run: npm run test:e2e
 

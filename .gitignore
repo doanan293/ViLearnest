@@ -8,7 +8,7 @@ dist/
 /target/
 coverage/
 *.tsbuildinfo
-frontend/next-env.d.ts
+apps/web/next-env.d.ts
 __pycache__/
 
 # Bruno's static endpoint inventory is source, not coverage output
@@ -22,8 +22,8 @@ __pycache__/
 .vercel/
 
 # Test output
-/frontend/test-results/
-/frontend/playwright-report/
+/apps/web/test-results/
+/apps/web/playwright-report/
 /.bruno-runs/
 /.bruno-reports/
 /.bruno-build/

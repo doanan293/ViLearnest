@@ -15,7 +15,7 @@ function walk(dir: string): string[] {
 }
 
 describe("runtime router refresh usage", () => {
-  it("does not call router.refresh in frontend runtime source", () => {
+  it("does not call router.refresh in web source", () => {
     const projectRoot = process.cwd();
     const files = sourceRoots.flatMap((root) => walk(join(projectRoot, root)));
     const offenders = files.filter((file) =>

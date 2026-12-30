@@ -9,7 +9,7 @@ Learning platform: a Next.js web app, a Rust API, and later a React Native app, 
 | Folder | What it is |
 |---|---|
 | `services/api/` | The API: Rust, Axum, Clean Architecture, one crate per layer |
-| `frontend/` | The web app: Next.js, organised by feature |
+| `apps/web/` | The web app: Next.js, organised by feature |
 | `packages/` | Shared TypeScript: compiler settings, repository checks |
 | `bruno/` | HTTP tests of the running API |
 | `docs/` | Engineering guide, specs, plans, test notes |

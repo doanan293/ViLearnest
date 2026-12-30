@@ -10,7 +10,7 @@ pre-commit:
       glob: "*.rs"
       run: rustfmt --check --edition 2024 {staged_files}
     - name: imports
-      glob: "{frontend,bruno,packages}/**/*.{ts,tsx,mjs}"
+      glob: "{apps,bruno,packages}/**/*.{ts,tsx,mjs}"
       run: node packages/repo-checks/src/run.mjs --imports
     - name: dockerfile
       glob: ["Dockerfile", "*.Dockerfile", "**/Dockerfile"]

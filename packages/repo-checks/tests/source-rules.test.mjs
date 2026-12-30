@@ -9,11 +9,11 @@ function rulesFor(path, text) {
 
 describe("escape hatches", () => {
   it.each([
-    ["frontend/src/a.ts", "// biome-ignore lint/x: reason"],
-    ["frontend/src/a.tsx", "{/* biome-ignore lint/x: reason */}"],
-    ["frontend/src/a.ts", "// @ts-ignore"],
-    ["frontend/src/a.ts", "// @ts-nocheck"],
-    ["frontend/src/a.ts", "// @ts-expect-error reason"],
+    ["apps/web/src/a.ts", "// biome-ignore lint/x: reason"],
+    ["apps/web/src/a.tsx", "{/* biome-ignore lint/x: reason */}"],
+    ["apps/web/src/a.ts", "// @ts-ignore"],
+    ["apps/web/src/a.ts", "// @ts-nocheck"],
+    ["apps/web/src/a.ts", "// @ts-expect-error reason"],
     [`${CRATES}/domain/src/lib.rs`, "#[allow(dead_code)]"],
     [`${CRATES}/domain/src/lib.rs`, "#![allow(dead_code)]"],
     [`${CRATES}/domain/src/lib.rs`, '#[expect(dead_code, reason = "later")]'],
@@ -23,12 +23,12 @@ describe("escape hatches", () => {
   });
 
   it("allows @ts-expect-error in tests only", () => {
-    expect(rulesFor("frontend/tests/a.test.ts", "// @ts-expect-error reason")).toEqual([]);
+    expect(rulesFor("apps/web/tests/a.test.ts", "// @ts-expect-error reason")).toEqual([]);
   });
 
   it("reports the line", () => {
-    const [violation] = checkSource([{ path: "frontend/src/a.ts", text: "a;\n// @ts-ignore\n" }]);
-    expect(violation).toMatchObject({ file: "frontend/src/a.ts", line: 2 });
+    const [violation] = checkSource([{ path: "apps/web/src/a.ts", text: "a;\n// @ts-ignore\n" }]);
+    expect(violation).toMatchObject({ file: "apps/web/src/a.ts", line: 2 });
   });
 });
 
@@ -114,16 +114,16 @@ describe("JSDoc in packages", () => {
     (text) => {
       expect(rulesFor(path, text)).toEqual(["jsdoc"]);
       expect(rulesFor(path, `/** Does it. */\n${text}`)).toEqual([]);
-      expect(rulesFor("frontend/src/components/a.ts", text)).toEqual([]);
+      expect(rulesFor("apps/web/src/components/a.ts", text)).toEqual([]);
     },
   );
 });
 
 describe("commented-out code", () => {
   it.each([
-    ["frontend/src/a.ts", '// import { a } from "./a";'],
-    ["frontend/src/a.ts", "  // return value;"],
-    ["frontend/src/a.ts", "// if (ready) {"],
+    ["apps/web/src/a.ts", '// import { a } from "./a";'],
+    ["apps/web/src/a.ts", "  // return value;"],
+    ["apps/web/src/a.ts", "// if (ready) {"],
     [`${CRATES}/domain/src/a.rs`, "// let total = price * count;"],
     [`${CRATES}/domain/src/a.rs`, "    // foo.bar(x)?;"],
   ])("rejects %s: %s", (path, text) => expect(rulesFor(path, text)).toEqual(["commented-code"]));
@@ -133,11 +133,11 @@ describe("commented-out code", () => {
     "// A new submit attempt switches the tab; typing does not.",
     'const url = "https://example.com/a;";',
     "/// let a = 1;",
-  ])("allows %s", (text) => expect(rulesFor("frontend/src/a.ts", text)).toEqual([]));
+  ])("allows %s", (text) => expect(rulesFor("apps/web/src/a.ts", text)).toEqual([]));
 });
 
 describe("JSDoc in the web", () => {
-  it.each(["frontend/src/lib/a.ts", "frontend/src/features/users/hooks/use-a.ts"])(
+  it.each(["apps/web/src/lib/a.ts", "apps/web/src/features/users/hooks/use-a.ts"])(
     "is needed on functions in %s",
     (path) => {
       expect(rulesFor(path, "export function useA() {}")).toEqual(["jsdoc"]);
@@ -147,6 +147,6 @@ describe("JSDoc in the web", () => {
 
   it("is not needed on components", () => {
     const text = "export function Card() {}";
-    expect(rulesFor("frontend/src/features/users/components/Card.tsx", text)).toEqual([]);
+    expect(rulesFor("apps/web/src/features/users/components/Card.tsx", text)).toEqual([]);
   });
 });

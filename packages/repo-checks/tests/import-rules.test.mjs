@@ -13,12 +13,12 @@ beforeEach(async () => {
   await symlink(join(REPO, "node_modules"), join(root, "node_modules"));
   await put({
     "package.json": "{}",
-    "frontend/package.json": '{"dependencies":{"react":"1"},"devDependencies":{"jest":"1"}}',
-    "frontend/tsconfig.json": '{"compilerOptions":{"paths":{"@/*":["./src/*"]}}}',
-    "frontend/src/features/courses/index.ts": 'export { value } from "./lib/value";\n',
-    "frontend/src/features/courses/lib/value.ts": VALUE,
-    "frontend/src/app/data.ts": VALUE,
-    "frontend/tests/helper.ts": VALUE,
+    "apps/web/package.json": '{"dependencies":{"react":"1"},"devDependencies":{"jest":"1"}}',
+    "apps/web/tsconfig.json": '{"compilerOptions":{"paths":{"@/*":["./src/*"]}}}',
+    "apps/web/src/features/courses/index.ts": 'export { value } from "./lib/value";\n',
+    "apps/web/src/features/courses/lib/value.ts": VALUE,
+    "apps/web/src/app/data.ts": VALUE,
+    "apps/web/tests/helper.ts": VALUE,
     "backend/src/value.ts": VALUE,
     "bruno/tooling/value.ts": VALUE,
   });
@@ -34,42 +34,42 @@ async function put(files) {
 }
 
 it.each([
-  ["feature-entry", "frontend/src/app/page.ts", "@/features/courses/lib/value"],
-  ["feature-entry", "frontend/src/features/users/a.ts", "@/features/courses/lib/value"],
-  ["shared-below-features", "frontend/src/lib/a.ts", "@/features/courses"],
-  ["shared-below-features", "frontend/src/components/ui/a.ts", "@/features/courses"],
-  ["features-below-app", "frontend/src/features/users/a.ts", "@/app/data"],
-  ["no-tests-in-product", "frontend/src/a.ts", "../tests/helper"],
-  ["workspace-boundary", "frontend/src/a.ts", "../../backend/src/value"],
-  ["workspace-boundary", "frontend/src/a.ts", "../../bruno/tooling/value"],
-  ["declared-packages", "frontend/src/a.ts", "zod"],
-  ["no-dev-packages", "frontend/src/a.ts", "jest"],
+  ["feature-entry", "apps/web/src/app/page.ts", "@/features/courses/lib/value"],
+  ["feature-entry", "apps/web/src/features/users/a.ts", "@/features/courses/lib/value"],
+  ["shared-below-features", "apps/web/src/lib/a.ts", "@/features/courses"],
+  ["shared-below-features", "apps/web/src/components/ui/a.ts", "@/features/courses"],
+  ["features-below-app", "apps/web/src/features/users/a.ts", "@/app/data"],
+  ["no-tests-in-product", "apps/web/src/a.ts", "../tests/helper"],
+  ["workspace-boundary", "apps/web/src/a.ts", "../../../backend/src/value"],
+  ["workspace-boundary", "apps/web/src/a.ts", "../../../bruno/tooling/value"],
+  ["declared-packages", "apps/web/src/a.ts", "zod"],
+  ["no-dev-packages", "apps/web/src/a.ts", "jest"],
 ])("%s rejects %s importing %s", async (rule, file, target) => {
   await put({ [file]: `import { value } from "${target}";\nexport const copy = value;\n` });
-  const found = await findImportViolations(root, ["frontend"]);
+  const found = await findImportViolations(root, ["apps/web"]);
   expect(found).toEqual([expect.objectContaining({ rule, from: file })]);
 });
 
 it("counts type-only imports", async () => {
   const text =
     'import type { value } from "@/features/courses/lib/value";\nexport type A = typeof value;\n';
-  await put({ "frontend/src/app/page.ts": text });
-  expect(await findImportViolations(root, ["frontend"])).toHaveLength(1);
+  await put({ "apps/web/src/app/page.ts": text });
+  expect(await findImportViolations(root, ["apps/web"])).toHaveLength(1);
 });
 
 it("rejects a cycle", async () => {
   await put({
-    "frontend/src/lib/a.ts": 'import { b } from "./b";\nexport const a = () => b;\n',
-    "frontend/src/lib/b.ts": 'import { a } from "./a";\nexport const b = () => a;\n',
+    "apps/web/src/lib/a.ts": 'import { b } from "./b";\nexport const a = () => b;\n',
+    "apps/web/src/lib/b.ts": 'import { a } from "./a";\nexport const b = () => a;\n',
   });
-  const found = await findImportViolations(root, ["frontend"]);
+  const found = await findImportViolations(root, ["apps/web"]);
   expect(new Set(found.map((violation) => violation.rule))).toEqual(new Set(["no-cycle"]));
 });
 
 it("accepts imports that follow the rules", async () => {
   await put({
-    "frontend/src/app/page.ts":
+    "apps/web/src/app/page.ts":
       'import { value } from "@/features/courses";\nexport default value;\n',
   });
-  expect(await findImportViolations(root, ["frontend"])).toEqual([]);
+  expect(await findImportViolations(root, ["apps/web"])).toEqual([]);
 });
