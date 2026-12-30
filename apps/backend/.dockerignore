@@ -6,6 +6,5 @@
 !.sqlx
 !crates
 !migrations
-!expected-schema.txt
 **/.env
 **/.env.*

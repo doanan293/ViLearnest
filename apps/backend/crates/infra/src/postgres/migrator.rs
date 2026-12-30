@@ -12,7 +12,7 @@ use super::is_transaction_pooler;
 /// The first migration: the schema that Drizzle left.
 const BASELINE: i64 = 1;
 const FINGERPRINT: &str = include_str!("schema_fingerprint.sql");
-const EXPECTED_SCHEMA: &str = include_str!("../../../../expected-schema.txt");
+const EXPECTED_SCHEMA: &str = include_str!("expected_schema.txt");
 /// `created_at` of the eight Drizzle migrations.
 const DRIZZLE_MIGRATIONS: [i64; 8] = [
     1_780_139_861_283,
