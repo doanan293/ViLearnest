@@ -66,7 +66,7 @@ packages/
   tsconfig/               # shared strict compiler settings
 bruno/                    # HTTP collections and tooling
 docs/                     # engineering-guide.md, testing/, report/, presentation/
-Cargo.toml  Cargo.lock  .sqlx/  rust-toolchain.toml  rustfmt.toml  clippy.toml  deny.toml
+Cargo.toml  Cargo.lock  .sqlx/  rust-toolchain.toml  clippy.toml  deny.toml
 AGENTS.md  CLAUDE.md  biome.json  lefthook.yml  .dependency-cruiser.cjs
 ```
 
