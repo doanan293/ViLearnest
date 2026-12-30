@@ -1,0 +1,22 @@
+{
+  "name": "@vilearnest/api-client",
+  "version": "1.0.0",
+  "private": true,
+  "type": "module",
+  "exports": "./src/index.ts",
+  "scripts": {
+    "test": "jest",
+    "typecheck": "tsc --noEmit"
+  },
+  "dependencies": {
+    "openapi-fetch": "0.17.0"
+  },
+  "devDependencies": {
+    "@jest/globals": "30.5.2",
+    "@swc/core": "1.16.32",
+    "@swc/jest": "0.2.39",
+    "@vilearnest/tsconfig": "1.0.0",
+    "jest": "30.5.2",
+    "typescript": "7.1.2"
+  }
+}

@@ -181,7 +181,7 @@ External services to provision (keys go into the `.env` files below):
     Open the web app at [http://localhost:3000](http://localhost:3000) (Next.js) and check Fastify backend routing at [http://localhost:5000](http://localhost:5000).
 
 8.  **Sample Courses (optional):**
-    The sample course media (`sample-courses/`, `backend/sample-courses/`) is too large for git and is ignored. It will be restored from a private Kaggle dataset; until then, regenerate it with `npm run sample-courses:prepare` (needs `yt-dlp`; `ffmpeg` for full downloads), then load it with `npm run db:import-courses`.
+    The sample course media (`sample-courses/`, `apps/backend/sample-courses/`) is too large for git and is ignored. It will be restored from a private Kaggle dataset; until then, regenerate it with `npm run sample-courses:prepare` (needs `yt-dlp`; `ffmpeg` for full downloads), then load it with `cargo run --bin import_courses -- --help`.
 
 ### 📄 Final Report and Slides
 The final report (`report.docx`) and slide decks (`*.pptx`) are not tracked in git. Download them from the [docs-2026 GitHub Release](https://github.com/doanan293/ViLearnest/releases/tag/docs-2026). The slides can be rebuilt with `node docs/presentation/build_presentation.js`.
