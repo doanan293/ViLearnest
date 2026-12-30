@@ -25,9 +25,7 @@ declare module "fastify" {
 }
 
 async function servicesPlugin(fastify: FastifyInstance) {
-  const stripe = new Stripe(config.stripeSecretKey, {
-    apiVersion: "2025-12-15.clover" as NonNullable<ConstructorParameters<typeof Stripe>[1]>["apiVersion"],
-  });
+  const stripe = new Stripe(config.stripeSecretKey);
 
   const s3 = new S3Client({
     region: config.awsRegion,

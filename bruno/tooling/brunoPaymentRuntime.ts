@@ -12,9 +12,7 @@ export type BrunoPaymentEventVariant =
   "paid" | "unpaid" | "wrong-owner" | "wrong-course" | "missing-metadata" | "unknown-enrollment";
 type PaymentRuntimeResource = Extract<OwnedResource, { kind: "stripe-customer" | "stripe-session" }>;
 
-const paymentStripe = new Stripe(config.stripeSecretKey, {
-  apiVersion: "2025-12-15.clover" as NonNullable<ConstructorParameters<typeof Stripe>[1]>["apiVersion"],
-});
+const paymentStripe = new Stripe(config.stripeSecretKey);
 
 type PaymentRuntimeEnv = Record<string, string | undefined>;
 
