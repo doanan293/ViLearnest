@@ -25,63 +25,61 @@ function running(pid: number): boolean {
   }
 }
 
-it("does not leave the backend server alive when the runner's process group is killed", async () => {
-  const root = await mkdtemp(join(tmpdir(), "lms-e2e-runner-"));
+/** Kills a process and its whole group. What is already gone is fine. */
+function killAll(pid: number | undefined) {
+  if (!pid) return;
+  for (const target of [-pid, pid]) {
+    try {
+      process.kill(target, "SIGKILL");
+    } catch {}
+  }
+}
+
+/** Copies the runner next to a server that only writes its process id. */
+async function createProject(root: string) {
   const runner = join(root, "apps/web/tests/e2e/run-server.mjs");
   const validator = join(root, "packages/test-support/src/cli.ts");
   const server = join(root, "target/debug/backend-http");
-  const marker = join(root, "server.pid");
-  let serverPid: number | undefined;
-  let runnerPid: number | undefined;
-  try {
-    for (const file of [runner, validator, server]) await mkdir(dirname(file), { recursive: true });
-    await copyFile(join(repo, "apps/web/tests/e2e/run-server.mjs"), runner);
-    await writeFile(validator, "process.exit(0);\n");
-    await writeFile(
-      server,
-      `#!${process.execPath}
+  for (const file of [runner, validator, server]) await mkdir(dirname(file), { recursive: true });
+  await copyFile(join(repo, "apps/web/tests/e2e/run-server.mjs"), runner);
+  await writeFile(validator, "process.exit(0);\n");
+  await writeFile(
+    server,
+    `#!${process.execPath}
 require("node:fs").writeFileSync(process.env.PID_MARKER, String(process.pid));
 setInterval(() => {}, 1000);
 `,
-      { mode: 0o755 },
-    );
-    const child = spawn(process.execPath, [runner, "backend"], {
-      cwd: join(root, "apps/web"),
-      detached: true,
-      stdio: "ignore",
-      env: {
-        ...process.env,
-        TEST_DATABASE_URL: "postgres://localhost/lms_test",
-        PID_MARKER: marker,
-      },
-    });
-    runnerPid = child.pid;
+    { mode: 0o755 },
+  );
+  return runner;
+}
+
+it("does not leave the backend server alive when the runner's process group is killed", async () => {
+  const root = await mkdtemp(join(tmpdir(), "lms-e2e-runner-"));
+  const marker = join(root, "server.pid");
+  const child = spawn(process.execPath, [await createProject(root), "backend"], {
+    cwd: join(root, "apps/web"),
+    detached: true,
+    stdio: "ignore",
+    env: {
+      ...process.env,
+      TEST_DATABASE_URL: "postgres://localhost/lms_test",
+      PID_MARKER: marker,
+    },
+  });
+  let serverPid: number | undefined;
+  try {
     const launchedPid = await waitFor(async () => {
-      try {
-        return Number(await readFile(marker, "utf8"));
-      } catch {
-        return undefined;
-      }
+      const text = await readFile(marker, "utf8").catch(() => "");
+      return text ? Number(text) : undefined;
     });
     serverPid = launchedPid;
-    if (!runnerPid) throw new Error("Runner did not start");
-    process.kill(-runnerPid, "SIGKILL");
+    if (!child.pid) throw new Error("Runner did not start");
+    process.kill(-child.pid, "SIGKILL");
     await waitFor(async () => (running(launchedPid) ? undefined : true));
   } finally {
-    if (runnerPid) {
-      try {
-        process.kill(-runnerPid, "SIGKILL");
-      } catch {}
-    }
-    if (serverPid) {
-      try {
-        process.kill(-serverPid, "SIGKILL");
-      } catch {
-        try {
-          process.kill(serverPid, "SIGKILL");
-        } catch {}
-      }
-    }
+    killAll(child.pid);
+    killAll(serverPid);
     await rm(root, { recursive: true, force: true });
   }
 }, 65_000);

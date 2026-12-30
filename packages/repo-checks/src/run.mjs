@@ -1,10 +1,9 @@
 // Runs every repository check. `--imports` runs only the import rules, for the pre-commit hook.
-import { execFileSync, spawnSync } from "node:child_process";
+import { execFileSync } from "node:child_process";
 import { existsSync, readFileSync, statSync } from "node:fs";
 import { dirname, join, resolve } from "node:path";
 import { checkGuide } from "./guide-rules.mjs";
 import { findImportViolations } from "./import-rules.mjs";
-import { compareWithLegacy } from "./legacy-rules.mjs";
 import { checkCrates, checkVersions } from "./manifest-rules.mjs";
 import { checkEnvExample, checkFileSizes } from "./repository-rules.mjs";
 import { checkSource } from "./source-rules.mjs";
@@ -34,15 +33,9 @@ function readSources(files) {
 }
 
 function sourceProblems(sources) {
-  const found = [...checkSource(sources), ...checkStatements(sources)];
-  const isOldWeb = ({ file, rule }) => rule === "jsdoc" && file.startsWith("apps/web/");
-  const undocumented = found.filter(isOldWeb).map(({ file }) => `jsdoc: ${file}`);
-  return [
-    ...found
-      .filter((item) => !isOldWeb(item))
-      .map(({ file, line, rule, message }) => `${file}:${line} ${rule}: ${message}`),
-    ...compareWithLegacy(undocumented, readJson("packages/repo-checks/legacy-jsdoc.json")),
-  ];
+  return [...checkSource(sources), ...checkStatements(sources)].map(
+    ({ file, line, rule, message }) => `${file}:${line} ${rule}: ${message}`,
+  );
 }
 
 function settingsProblems(sources) {
@@ -78,30 +71,9 @@ function versionProblems(files) {
   return checkVersions(manifests.map((path) => ({ path, ...readJson(path) })));
 }
 
-/** Old web files break some lint rules: `biome.json` lists them with level "warn". */
-function lintProblems() {
-  const args = ["biome", "lint", "--max-diagnostics=none", "--reporter=json", "."];
-  const { stdout } = spawnSync("npx", args, { cwd: ROOT, encoding: "utf8", maxBuffer: MAX_OUTPUT });
-  const { diagnostics } = JSON.parse(stdout.slice(stdout.indexOf("{")));
-  const found = diagnostics
-    .filter(({ severity }) => severity === "warning")
-    .map(({ category, location }) => `${category} ${location.path.file ?? location.path}`);
-  const listed = readJson("biome.json").overrides.flatMap(({ includes, linter }) =>
-    Object.entries(linter.rules).flatMap(([group, rules]) =>
-      Object.entries(rules)
-        .filter(([, rule]) => rule === "warn" || rule.level === "warn")
-        .flatMap(([rule]) =>
-          includes.map((path) => `lint/${group}/${rule} ${path.replaceAll("\\", "")}`),
-        ),
-    ),
-  );
-  return compareWithLegacy(found, listed);
-}
-
 async function importProblems() {
   const violations = await findImportViolations(ROOT, ["apps/web", "bruno", "packages"]);
-  const found = violations.map(({ rule, from, to }) => `${rule}: ${from} -> ${to}`);
-  return compareWithLegacy(found, readJson("packages/repo-checks/legacy-imports.json"));
+  return violations.map(({ rule, from, to }) => `${rule}: ${from} -> ${to}`);
 }
 
 async function allProblems() {
@@ -114,7 +86,6 @@ async function allProblems() {
     ...crateProblems(),
     ...versionProblems(files),
     ...checkGuide({ agents: read("AGENTS.md"), guide: read("docs/engineering-guide.md") }),
-    ...lintProblems(),
     ...(await importProblems()),
   ];
 }

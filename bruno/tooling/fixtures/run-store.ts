@@ -25,15 +25,10 @@ export function validateRunRef(value: unknown): RunRef {
 
 export function runManifestPath(
   value: unknown,
-  root = process.env.BRUNO_RUNS_DIR || ".bruno-runs",
+  root = process.env.BRUNO_RUNS_DIR || defaultRunStore,
 ) {
   const ref = validateRunRef(value);
-  const storeRoot = process.env.BRUNO_RUNS_DIR
-    ? resolve(root)
-    : root === ".bruno-runs"
-      ? defaultRunStore
-      : resolve(root);
-  return join(storeRoot, `${ref.runId}.${ref.suite}.json`);
+  return join(resolve(root), `${ref.runId}.${ref.suite}.json`);
 }
 
 export async function readRunManifest(value: unknown, root?: string): Promise<RunManifest | null> {

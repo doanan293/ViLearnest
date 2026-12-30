@@ -46,13 +46,14 @@ function Button({
     asChild?: boolean;
   }) {
   const Comp = asChild ? Slot : "button";
+  const buttonType = type ?? (asChild ? undefined : "button");
 
   return (
     <Comp
       data-slot="button"
       data-variant={variant}
       data-size={size}
-      {...(!asChild ? { type: type ?? "button" } : type ? { type } : {})}
+      {...(buttonType ? { type: buttonType } : {})}
       className={cn(buttonVariants({ variant, size, className }))}
       {...props}
     />

@@ -1,4 +1,0 @@
-[
-  "no-cycle: bruno/tooling/brunoPaymentRuntime.ts -> bruno/tooling/fixtures/fixtures.ts",
-  "no-cycle: bruno/tooling/fixtures/fixtures.ts -> bruno/tooling/brunoPaymentRuntime.ts"
-]

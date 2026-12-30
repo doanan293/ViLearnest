@@ -1,12 +1,9 @@
 import { createHash } from "node:crypto";
 import { afterAll, expect, it } from "@jest/globals";
-import { readRunOtp } from "../../tooling/brunoAuthLifecycleRuntime.js";
-import {
-  cleanupRun,
-  recordRegisteredActor,
-  setupRun,
-  withDatabase,
-} from "../../tooling/fixtures/fixtures.js";
+import { readRunOtp } from "../../tooling/bruno-auth-codes.js";
+import { cleanupRun } from "../../tooling/fixtures/cleanup.js";
+import { withDatabase } from "../../tooling/fixtures/database.js";
+import { recordRegisteredActor, setupRun } from "../../tooling/fixtures/fixtures.js";
 import type { RunRef } from "../../tooling/fixtures/types.js";
 
 const runA: RunRef = { runId: "623e4567-e89b-42d3-a456-426614174000", suite: "auth" };

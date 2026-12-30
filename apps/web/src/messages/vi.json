@@ -9,7 +9,13 @@
     "back": "Quay lại",
     "save": "Lưu",
     "cancel": "Hủy",
-    "profileImage": "Ảnh hồ sơ"
+    "profileImage": "Ảnh hồ sơ",
+    "toggleTheme": "Đổi giao diện",
+    "themes": {
+      "light": "Sáng",
+      "dark": "Tối",
+      "system": "Theo hệ thống"
+    }
   },
   "navigation": {
     "home": "Trang chủ",

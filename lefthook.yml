@@ -4,7 +4,7 @@ pre-commit:
   jobs:
     - name: biome
       glob: "*.{js,mjs,cjs,ts,tsx,json,css}"
-      run: npx biome check --no-errors-on-unmatched --diagnostic-level=error {staged_files}
+      run: npx biome check --no-errors-on-unmatched --error-on-warnings {staged_files}
     - name: rustfmt
       glob: "*.rs"
       run: rustfmt --check --edition 2024 {staged_files}

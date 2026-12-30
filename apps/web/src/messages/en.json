@@ -9,7 +9,13 @@
     "back": "Back",
     "save": "Save",
     "cancel": "Cancel",
-    "profileImage": "Profile image"
+    "profileImage": "Profile image",
+    "toggleTheme": "Toggle theme",
+    "themes": {
+      "light": "Light",
+      "dark": "Dark",
+      "system": "System"
+    }
   },
   "navigation": {
     "home": "Home",

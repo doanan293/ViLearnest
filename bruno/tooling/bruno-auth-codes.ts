@@ -1,5 +1,6 @@
 import { type CodePurpose, readEmailedCode } from "@vilearnest/test-support";
-import { readRun, withDatabase } from "./fixtures/fixtures.js";
+import { withDatabase } from "./fixtures/database.js";
+import { readRun } from "./fixtures/fixtures.js";
 import type { Actor, RunRef } from "./fixtures/types.js";
 
 export type { CodePurpose };

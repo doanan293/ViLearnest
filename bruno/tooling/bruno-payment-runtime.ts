@@ -1,8 +1,10 @@
 import Stripe from "stripe";
-import { buildBrunoPaymentWebhookRuntime, type WebhookInput } from "./brunoPaymentWebhook.js";
-import { recordResource, withDatabase } from "./fixtures/fixtures.js";
-import { readRunManifest } from "./fixtures/runStore.js";
-import type { OwnedResource, RunRef } from "./fixtures/types.js";
+import { buildBrunoPaymentWebhookRuntime, type WebhookInput } from "./bruno-payment-webhook.js";
+import { withDatabase } from "./fixtures/database.js";
+import { recordResource } from "./fixtures/resources.js";
+import { makeEmail } from "./fixtures/run-identity.js";
+import { readRunManifest } from "./fixtures/run-store.js";
+import type { OwnedResource, RunManifest, RunRef } from "./fixtures/types.js";
 
 export type BrunoPaymentEventVariant =
   "paid" | "unpaid" | "wrong-owner" | "wrong-course" | "missing-metadata" | "unknown-enrollment";
@@ -91,6 +93,14 @@ export async function buildRunPaymentEvent(
   return { payload: runtime.paymentWebhookPayload, signature: runtime.paymentWebhookSignature };
 }
 
+/** Whether a session was created for this learner and course, and an enrollment, by the API. */
+function isRunSession(session: Stripe.Checkout.Session, userId: string, courseId?: string) {
+  const { metadata } = session;
+  return (
+    metadata?.userId === userId && metadata.courseId === courseId && Boolean(metadata.enrollmentId)
+  );
+}
+
 export async function trackRunPaymentSession(ref: RunRef, sessionId: string) {
   if (!/^cs_test_[A-Za-z0-9_]+$/.test(sessionId))
     throw new Error("Stripe checkout session ID is invalid");
@@ -100,8 +110,7 @@ export async function trackRunPaymentSession(ref: RunRef, sessionId: string) {
   if (
     typeof customerId !== "string" ||
     customerId !== state.stripeCustomerId ||
-    session.metadata?.userId !== state.userId ||
-    session.metadata?.courseId !== state.courseId ||
+    !isRunSession(session, state.userId, state.courseId) ||
     session.metadata?.enrollmentId !== state.enrollmentId
   ) {
     throw new Error("Stripe checkout session does not belong to this payment run");
@@ -126,18 +135,10 @@ export async function cleanupRunPaymentResource(
 
   if (resource.kind === "stripe-session") {
     const session = await paymentStripe.checkout.sessions.retrieve(resource.id);
-    if (
-      session.metadata?.userId !== manifest.actors.learnerA.id ||
-      session.metadata?.courseId !== manifest.ids.pendingCourse ||
-      !session.metadata?.enrollmentId
-    ) {
+    if (!isRunSession(session, manifest.actors.learnerA.id, manifest.ids.pendingCourse))
       throw new Error("Stripe checkout session is not owned by this run");
-    }
-    if (session.status === "open") {
-      await paymentStripe.checkout.sessions.expire(resource.id);
-      return "retained";
-    }
-    if (session.status === "expired") return "retained";
+    // Stripe never deletes a session; an open one can only be closed.
+    if (session.status === "open") await paymentStripe.checkout.sessions.expire(resource.id);
     return "retained";
   }
 
@@ -145,35 +146,39 @@ export async function cleanupRunPaymentResource(
   return deleted.deleted ? "deleted" : "retained";
 }
 
+async function discoverSessions(
+  stripe: Stripe,
+  customer: string,
+  isOwned: (session: Stripe.Checkout.Session) => boolean,
+): Promise<OwnedResource[]> {
+  const sessions: OwnedResource[] = [];
+  for await (const session of stripe.checkout.sessions.list({ customer, limit: 100 })) {
+    if (!isOwned(session)) throw new Error("payment session metadata does not match the owned run");
+    sessions.push({ kind: "stripe-session", id: session.id });
+  }
+  return sessions;
+}
+
 export async function discoverRunPaymentResources(
   ref: RunRef,
-  manifest: import("./fixtures/types.js").RunManifest,
+  manifest: RunManifest,
   stripe: Stripe = paymentStripe,
 ): Promise<OwnedResource[]> {
   if (ref.suite !== "payment") throw new Error("payment discovery requires the payment suite");
   if (stripe === paymentStripe && !stripeSecretKey.startsWith("sk_test_"))
     throw new Error("payment cleanup requires Stripe test credentials");
   const actor = manifest.actors.learnerA;
-  const expectedEmail = `bruno-payment-${ref.runId.replaceAll("-", "")}-learner-a@example.com`;
-  if (actor.email !== expectedEmail) throw new Error("payment email is not run-owned");
+  const email = makeEmail(ref, "learnerA");
+  if (actor.email !== email) throw new Error("payment email is not run-owned");
+  const isOwned = (session: Stripe.Checkout.Session) =>
+    isRunSession(session, actor.id, manifest.ids.pendingCourse);
   const resources: OwnedResource[] = [];
   // Exact email plus product metadata recovers even a customer created before its DB link was saved.
-  for await (const customer of stripe.customers.list({ email: expectedEmail, limit: 100 })) {
-    if (customer.metadata?.userId !== actor.id || customer.email !== expectedEmail)
+  for await (const customer of stripe.customers.list({ email, limit: 100 })) {
+    if (customer.metadata?.userId !== actor.id || customer.email !== email)
       throw new Error("payment customer metadata does not match the owned actor");
     resources.push({ kind: "stripe-customer", id: customer.id });
-    for await (const session of stripe.checkout.sessions.list({
-      customer: customer.id,
-      limit: 100,
-    })) {
-      if (
-        session.metadata?.userId !== actor.id ||
-        session.metadata?.courseId !== manifest.ids.pendingCourse ||
-        !session.metadata?.enrollmentId
-      )
-        throw new Error("payment session metadata does not match the owned run");
-      resources.push({ kind: "stripe-session", id: session.id });
-    }
+    resources.push(...(await discoverSessions(stripe, customer.id, isOwned)));
   }
   return resources;
 }

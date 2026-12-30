@@ -1,5 +1,5 @@
 import { describe, expect, it } from "@jest/globals";
-import { assertBrunoPaymentEnv, getInvalidBrunoPaymentEnv } from "../tooling/brunoPaymentEnv.js";
+import { assertBrunoPaymentEnv, getInvalidBrunoPaymentEnv } from "../tooling/bruno-payment-env.js";
 
 describe("bruno payment env", () => {
   it("returns no invalid names when all payment variables are valid", () => {

@@ -77,92 +77,89 @@ export async function parseBrunoRequests(root: string): Promise<ParsedBrunoReque
   return requests.sort((left, right) => left.file.localeCompare(right.file));
 }
 
+/** Finds a file that a scenario names but that does not test the route. */
+function checkFile(
+  file: string,
+  { scenario, route }: { scenario: Scenario; route: RouteEntry },
+  requests: ParsedBrunoRequest[],
+): string[] {
+  const key = routeKey(route);
+  const matches = requests.filter((request) => request.file === file);
+  if (matches.length === 0)
+    return [`inventory scenario ${scenario.id} references missing request ${file}`];
+  if (matches.some((request) => requestMatchesRoute(request, route))) return [];
+  const wrongMethod = matches.find((request) => requestPathMatches(request.path, route.path));
+  return wrongMethod
+    ? [`scenario ${scenario.id} uses ${wrongMethod.method} for ${key}`]
+    : [`scenario ${scenario.id} request ${file} does not match ${key}`];
+}
+
+/** Finds the kinds of visitor that no scenario of a route covers. */
+function checkAccess(entry: CoverageEntry, requests: ParsedBrunoRequest[]): string[] {
+  const key = routeKey(entry.route);
+  const isTested = (actors: string[], isExpected: (status: number) => boolean) =>
+    requests.some(
+      (request) =>
+        actors.includes(request.actor ?? "") && request.expectedStatuses.some(isExpected),
+    );
+  const errors: string[] = [];
+  const needsSession = entry.access === "session" || entry.access === "admin";
+  if (needsSession && !isTested(["anonymous"], (status) => status === 401))
+    errors.push(`protected route ${key} has no anonymous 401 scenario`);
+  if (entry.access === "admin" && !isTested(["learnerA", "learnerB"], (status) => status === 403))
+    errors.push(`admin route ${key} has no authenticated learner 403 scenario`);
+  if (entry.access === "public" && !hasSuccess(entry, requests))
+    errors.push(
+      `public route ${key} has no successful scenario; 401-only coverage is insufficient`,
+    );
+  return errors;
+}
+
+function hasSuccess(entry: CoverageEntry, requests: ParsedBrunoRequest[]) {
+  const isSuccess = (status: number) => status >= 200 && status < 300;
+  return (
+    requests.some((request) => request.expectedStatuses.some(isSuccess)) ||
+    entry.scenarios.some(
+      ({ layer, purpose }) =>
+        layer === "backend" && !/401|unauthorized|unauthenticated/i.test(purpose),
+    )
+  );
+}
+
+function checkEntry(entry: CoverageEntry, requests: ParsedBrunoRequest[]): string[] {
+  const route = normalizeRoute(entry.route);
+  const scenarios = entry.scenarios.filter((scenario) => scenario.layer === "bruno");
+  const files = scenarios.flatMap((scenario) => scenario.files);
+  return [
+    ...(entry.scenarios.length === 0 ? [`product route ${routeKey(route)} has no scenarios`] : []),
+    ...scenarios.flatMap((scenario) =>
+      scenario.files.flatMap((file) => checkFile(file, { scenario, route }, requests)),
+    ),
+    ...checkAccess(
+      entry,
+      requests.filter((request) => files.includes(request.file)),
+    ),
+  ];
+}
+
 export function validateCoverage(
   routes: RouteEntry[],
   requests: ParsedBrunoRequest[],
   inventory: CoverageEntry[],
 ): string[] {
-  const errors: string[] = [];
-  const routeMap = new Map(inventory.map((entry) => [routeKey(entry.route), entry]));
-  const normalizedActual = new Set(routes.map((route) => routeKey(normalizeRoute(route))));
-
-  for (const route of routes) {
-    const key = routeKey(normalizeRoute(route));
-    if (!routeMap.has(key)) errors.push(`registered route ${key} is missing from inventory`);
-  }
+  const listed = new Set(inventory.map((entry) => routeKey(entry.route)));
+  const registered = new Set(routes.map(routeKey));
+  const errors = routes
+    .filter((route) => !listed.has(routeKey(route)))
+    .map((route) => `registered route ${routeKey(route)} is missing from inventory`);
 
   for (const entry of inventory) {
-    const route = normalizeRoute(entry.route);
-    const key = routeKey(route);
-    const isRegistered = normalizedActual.has(key);
-    if (!entry.exclusion && !isRegistered) errors.push(`inventory route ${key} is not registered`);
-    if (entry.exclusion !== undefined && !entry.exclusion.trim())
+    const key = routeKey(entry.route);
+    if (entry.exclusion?.trim()) continue;
+    if (!registered.has(key)) errors.push(`inventory route ${key} is not registered`);
+    if (entry.exclusion !== undefined)
       errors.push(`excluded route ${key} needs an explicit reason`);
-    if (entry.exclusion) continue;
-    if (entry.scenarios.length === 0) errors.push(`product route ${key} has no scenarios`);
-
-    for (const scenario of entry.scenarios) {
-      for (const file of scenario.files) {
-        if (scenario.layer === "backend") continue;
-        const matches = requests.filter((request) => request.file === file);
-        if (matches.length === 0) {
-          errors.push(`inventory scenario ${scenario.id} references missing request ${file}`);
-          continue;
-        }
-        if (!matches.some((request) => requestMatchesRoute(request, route))) {
-          const wrongMethod = matches.find((request) =>
-            requestPathMatches(request.path, route.path),
-          );
-          if (wrongMethod) {
-            errors.push(`scenario ${scenario.id} uses ${wrongMethod.method} for ${key}`);
-          } else {
-            errors.push(`scenario ${scenario.id} request ${file} does not match ${key}`);
-          }
-        }
-      }
-    }
-
-    const declaredFiles = entry.scenarios
-      .filter((scenario) => scenario.layer === "bruno")
-      .flatMap((scenario) => scenario.files);
-    const declaredRequests = requests.filter((request) => declaredFiles.includes(request.file));
-    if (["session", "admin"].includes(entry.access)) {
-      if (
-        !declaredRequests.some(
-          (request) => request.actor === "anonymous" && request.expectedStatuses.includes(401),
-        )
-      )
-        errors.push(`protected route ${key} has no anonymous 401 scenario`);
-    }
-    if (
-      entry.access === "admin" &&
-      !declaredRequests.some(
-        (request) =>
-          ["learnerA", "learnerB"].includes(request.actor || "") &&
-          request.expectedStatuses.includes(403),
-      )
-    )
-      errors.push(`admin route ${key} has no authenticated learner 403 scenario`);
-
-    if (entry.access === "public") {
-      const brunoFiles = entry.scenarios
-        .filter((scenario) => scenario.layer === "bruno")
-        .flatMap((scenario) => scenario.files);
-      const publicResponses = requests.filter((request) => brunoFiles.includes(request.file));
-      const backendSuccess = entry.scenarios.some(
-        (scenario) =>
-          scenario.layer === "backend" &&
-          !/401|unauthorized|unauthenticated/i.test(scenario.purpose),
-      );
-      const brunoSuccess = publicResponses.some((request) =>
-        request.expectedStatuses.some((status) => status >= 200 && status < 300),
-      );
-      if (!backendSuccess && !brunoSuccess) {
-        errors.push(
-          `public route ${key} has no successful scenario; 401-only coverage is insufficient`,
-        );
-      }
-    }
+    errors.push(...checkEntry(entry, requests));
   }
 
   return [...new Set(errors)].sort();

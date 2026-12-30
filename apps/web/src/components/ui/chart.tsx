@@ -55,7 +55,7 @@ function ChartContainer({
   children: React.ComponentProps<typeof RechartsPrimitive.ResponsiveContainer>["children"];
 }) {
   const uniqueId = React.useId();
-  const chartId = `chart-${id || uniqueId.replace(/:/g, "")}`;
+  const chartId = `chart-${id ?? uniqueId.replace(/:/g, "")}`;
 
   return (
     <ChartContext.Provider value={{ config }}>
@@ -90,7 +90,7 @@ const ChartStyle = ({ id, config }: { id: string; config: ChartConfig }) => {
 ${prefix} [data-chart=${id}] {
 ${colorConfig
   .map(([key, itemConfig]) => {
-    const color = itemConfig.theme?.[theme as keyof typeof itemConfig.theme] || itemConfig.color;
+    const color = itemConfig.theme?.[theme as keyof typeof itemConfig.theme] ?? itemConfig.color;
     return color ? `  --color-${key}: ${color};` : null;
   })
   .join("\n")}
@@ -103,6 +103,21 @@ ${colorConfig
 };
 
 const ChartTooltip = RechartsPrimitive.Tooltip;
+
+type LabelSource = {
+  label: ChartTooltipProps["label"] | undefined;
+  labelKey: string | undefined;
+};
+
+function getLabel(
+  config: ChartConfig,
+  item: ChartTooltipPayloadItem | undefined,
+  { label, labelKey }: LabelSource,
+) {
+  if (!labelKey && typeof label === "string") return config[label]?.label ?? label;
+  const key = `${labelKey ?? item?.dataKey ?? item?.name ?? "value"}`;
+  return getPayloadConfigFromPayload(config, item, key)?.label;
+}
 
 function ChartTooltipContent({
   active,
@@ -126,13 +141,7 @@ function ChartTooltipContent({
       return null;
     }
 
-    const [item] = payload;
-    const key = `${labelKey || item?.dataKey || item?.name || "value"}`;
-    const itemConfig = getPayloadConfigFromPayload(config, item, key);
-    const value =
-      !labelKey && typeof label === "string"
-        ? config[label as keyof typeof config]?.label || label
-        : itemConfig?.label;
+    const value = getLabel(config, payload[0], { label, labelKey });
 
     if (labelFormatter) {
       return (
@@ -207,9 +216,13 @@ function ChartTooltipItem({
   nestLabel: boolean;
   tooltipLabel: React.ReactNode;
 }) {
-  const key = `${nameKey || item.name || item.dataKey || "value"}`;
+  const key = `${nameKey ?? item.name ?? item.dataKey ?? "value"}`;
   const itemConfig = getPayloadConfigFromPayload(config, item, key);
-  const indicatorColor = color || item.payload.fill || item.color;
+  const custom =
+    item.value !== undefined && item.name
+      ? formatter?.(item.value, item.name, item, index, item.payload)
+      : undefined;
+  const indicatorColor = color ?? item.payload.fill ?? item.color;
 
   return (
     <div
@@ -218,9 +231,7 @@ function ChartTooltipItem({
         indicator === "dot" && "items-center",
       )}
     >
-      {formatter && item?.value !== undefined && item.name ? (
-        formatter(item.value, item.name, item, index, item.payload)
-      ) : (
+      {custom ?? (
         <>
           <ChartTooltipIndicator
             color={indicatorColor}
@@ -237,7 +248,7 @@ function ChartTooltipItem({
           >
             <div className="grid gap-1.5">
               {nestLabel ? tooltipLabel : null}
-              <span className="text-muted-foreground">{itemConfig?.label || item.name}</span>
+              <span className="text-muted-foreground">{itemConfig?.label ?? item.name}</span>
             </div>
             {item.value && (
               <span className="text-foreground font-mono font-medium tabular-nums">
@@ -290,30 +301,15 @@ function ChartTooltipIndicator({
   );
 }
 
+const isObject = (value: unknown): value is Record<string, unknown> =>
+  typeof value === "object" && value !== null;
+
 // Helper to extract item config from a payload.
 function getPayloadConfigFromPayload(config: ChartConfig, payload: unknown, key: string) {
-  if (typeof payload !== "object" || payload === null) {
-    return undefined;
-  }
-
-  const payloadPayload =
-    "payload" in payload && typeof payload.payload === "object" && payload.payload !== null
-      ? payload.payload
-      : undefined;
-
-  let configLabelKey: string = key;
-
-  if (key in payload && typeof payload[key as keyof typeof payload] === "string") {
-    configLabelKey = payload[key as keyof typeof payload] as string;
-  } else if (
-    payloadPayload &&
-    key in payloadPayload &&
-    typeof payloadPayload[key as keyof typeof payloadPayload] === "string"
-  ) {
-    configLabelKey = payloadPayload[key as keyof typeof payloadPayload] as string;
-  }
-
-  return configLabelKey in config ? config[configLabelKey] : config[key as keyof typeof config];
+  if (!isObject(payload)) return undefined;
+  const inner = isObject(payload.payload) ? payload.payload : {};
+  const label = [payload[key], inner[key]].find((value) => typeof value === "string");
+  return config[label ?? key] ?? config[key];
 }
 
 export { ChartContainer, ChartTooltip, ChartTooltipContent };

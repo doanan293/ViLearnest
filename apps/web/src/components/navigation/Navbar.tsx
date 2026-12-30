@@ -3,7 +3,7 @@ import { useTranslations } from "next-intl";
 import type { ReactNode } from "react";
 import { LanguageSwitcher } from "@/components/general/LanguageSwitcher";
 import { Logo } from "@/components/Logo";
-import { ThemeToggle } from "@/components/ui/themeToggle";
+import { ThemeToggle } from "@/components/ui/theme-toggle";
 import { Link } from "@/i18n/navigation";
 
 /** `account` is what a visitor can do with their account. */

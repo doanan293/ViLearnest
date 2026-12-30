@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useRef } from "react";
 
+/** Keeps an element where it is on the screen while something above it opens or closes. */
 export function useStableScrollOnToggle() {
   const animationFrameRef = useRef<number | null>(null);
 

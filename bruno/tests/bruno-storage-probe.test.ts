@@ -4,8 +4,8 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { DeleteObjectCommand, GetObjectCommand, type S3Client } from "@aws-sdk/client-s3";
 import { afterEach, describe, expect, it, jest } from "@jest/globals";
-import { readRunManifest, writeRunManifest } from "../tooling/fixtures/runStore.js";
-import { BrunoStorageProbe } from "../tooling/fixtures/storageProbe.js";
+import { readRunManifest, writeRunManifest } from "../tooling/fixtures/run-store.js";
+import { BrunoStorageProbe } from "../tooling/fixtures/storage-probe.js";
 import type { RunManifest, RunRef } from "../tooling/fixtures/types.js";
 
 const ref: RunRef = { runId: "b23e4567-e89b-42d3-a456-426614174000", suite: "storage" };

@@ -1,6 +1,6 @@
 import { expect, it } from "@jest/globals";
 import type Stripe from "stripe";
-import { discoverRunPaymentResources } from "../tooling/brunoPaymentRuntime.js";
+import { discoverRunPaymentResources } from "../tooling/bruno-payment-runtime.js";
 import type { RunManifest, RunRef } from "../tooling/fixtures/types.js";
 
 const ref: RunRef = { runId: "d23e4567-e89b-42d3-a456-426614174000", suite: "payment" };

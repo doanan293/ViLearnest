@@ -1,5 +1,5 @@
 import { describe, expect, it } from "@jest/globals";
-import { getMissingBrunoStorageEnv } from "../tooling/brunoStorageEnv.js";
+import { getMissingBrunoStorageEnv } from "../tooling/bruno-storage-env.js";
 
 describe("bruno storage env", () => {
   it("returns no missing names when all storage variables are present", () => {

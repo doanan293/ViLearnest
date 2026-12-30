@@ -131,12 +131,7 @@ impl GetCourse {
 - Files are kebab-case; a component file may be PascalCase [biome]
 - No unused files, exports or packages [knip]
 - Versions are exact, and one package has one version everywhere [repo-checks]
-
-Old files that still break a rule are listed one by one: level `warn` in `biome.json`, and
-`packages/repo-checks/legacy-*.json`.
-
-- These lists only get shorter. Never add to them; delete an entry once its file is fixed
-  [repo-checks]
+- There is no list of exceptions: every rule holds for every file, and a warning fails too [biome]
 
 ## Tests
 

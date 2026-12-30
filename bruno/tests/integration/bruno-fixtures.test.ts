@@ -1,7 +1,9 @@
 import { afterAll, describe, expect, it } from "@jest/globals";
 import { openTestDatabase } from "@vilearnest/test-support";
-import { cleanupRun, readRun, recordResource, setupRun } from "../../tooling/fixtures/fixtures.js";
-import { readRunManifest, writeRunManifest } from "../../tooling/fixtures/runStore.js";
+import { cleanupRun } from "../../tooling/fixtures/cleanup.js";
+import { readRun, setupRun } from "../../tooling/fixtures/fixtures.js";
+import { recordResource } from "../../tooling/fixtures/resources.js";
+import { readRunManifest, writeRunManifest } from "../../tooling/fixtures/run-store.js";
 import type { RunRef } from "../../tooling/fixtures/types.js";
 
 const runA: RunRef = { runId: "323e4567-e89b-42d3-a456-426614174000", suite: "profile" };

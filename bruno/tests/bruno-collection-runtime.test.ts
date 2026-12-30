@@ -1,6 +1,7 @@
 import { spawn } from "node:child_process";
 import { mkdir, mkdtemp, readFile, rm, writeFile } from "node:fs/promises";
 import { createServer, type IncomingMessage, type ServerResponse } from "node:http";
+import type { AddressInfo } from "node:net";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { afterEach, describe, expect, it, jest } from "@jest/globals";
@@ -68,6 +69,51 @@ tests {
 `;
 }
 
+const LEARNER_COOKIE = "better-auth.session_token=learner-a-session";
+
+/** A server that remembers which credentials each request carried. */
+function createProbeServer() {
+  const seen = {
+    anonymousHadCredentials: false,
+    learnerHadOwnCookie: false,
+    externalHadCredentials: false,
+  };
+  const answer = (response: ServerResponse, ok: boolean) =>
+    sendJson(response, ok ? 200 : 401, { ok });
+  const routes: Record<string, (request: IncomingMessage, response: ServerResponse) => void> = {
+    "/login": (_request, response) =>
+      sendJson(
+        response,
+        200,
+        { ok: true },
+        { "set-cookie": `${LEARNER_COOKIE}; Path=/; HttpOnly; SameSite=Lax` },
+      ),
+    "/anonymous": (request, response) => {
+      seen.anonymousHadCredentials = hasSession(request);
+      answer(response, !seen.anonymousHadCredentials);
+    },
+    "/learner": ({ headers }, response) => {
+      seen.learnerHadOwnCookie = Boolean(headers.cookie?.includes(LEARNER_COOKIE));
+      answer(response, seen.learnerHadOwnCookie && !headers.authorization);
+    },
+    "/external": (request, response) => {
+      seen.externalHadCredentials =
+        hasSession(request) || Boolean(request.headers["x-bruno-helper-token"]);
+      answer(response, !seen.externalHadCredentials);
+    },
+  };
+  const server = createServer((request, response) => {
+    const route = routes[request.url ?? ""];
+    if (route) route(request, response);
+    else sendJson(response, 404, { ok: false });
+  });
+  return { server, seen };
+}
+
+function hasSession({ headers }: IncomingMessage) {
+  return Boolean(headers.authorization || headers.cookie?.includes("better-auth.session_token="));
+}
+
 jest.setTimeout(TEST_TIMEOUT_MS);
 
 describe("Bruno collection actor isolation", () => {
@@ -76,49 +122,9 @@ describe("Bruno collection actor isolation", () => {
   });
 
   it("clears stale cookies and attaches only the explicitly selected actor session", async () => {
-    let anonymousHadCredentials = false;
-    let learnerHadOwnCookie = false;
-    let externalHadCredentials = false;
-    const server = createServer((request: IncomingMessage, response: ServerResponse) => {
-      if (request.url === "/login") {
-        sendJson(
-          response,
-          200,
-          { ok: true },
-          {
-            "set-cookie":
-              "better-auth.session_token=learner-a-session; Path=/; HttpOnly; SameSite=Lax",
-          },
-        );
-        return;
-      }
-      const cookie = request.headers.cookie || "";
-      const hasLmsAuth = Boolean(
-        request.headers.authorization || cookie.includes("better-auth.session_token="),
-      );
-      if (request.url === "/anonymous") {
-        anonymousHadCredentials = hasLmsAuth;
-        sendJson(response, hasLmsAuth ? 401 : 200, { ok: !hasLmsAuth });
-        return;
-      }
-      if (request.url === "/learner") {
-        learnerHadOwnCookie = cookie.includes("better-auth.session_token=learner-a-session");
-        sendJson(response, learnerHadOwnCookie && !request.headers.authorization ? 200 : 401, {
-          ok: learnerHadOwnCookie,
-        });
-        return;
-      }
-      if (request.url === "/external") {
-        externalHadCredentials = hasLmsAuth || Boolean(request.headers["x-bruno-helper-token"]);
-        sendJson(response, externalHadCredentials ? 401 : 200, { ok: !externalHadCredentials });
-        return;
-      }
-      sendJson(response, 404, { ok: false });
-    });
+    const { server, seen } = createProbeServer();
     await new Promise<void>((resolve) => server.listen(0, "127.0.0.1", resolve));
-    const address = server.address();
-    if (!address || typeof address === "string")
-      throw new Error("Bruno mock server did not bind to a TCP port");
+    const { port } = server.address() as AddressInfo;
 
     try {
       tempCollection = await mkdtemp(join(tmpdir(), "bruno-actor-isolation-"));
@@ -136,7 +142,7 @@ describe("Bruno collection actor isolation", () => {
       await mkdir(join(tempCollection, "environments"), { recursive: true });
       await writeFile(
         join(tempCollection, "environments", "local.bru"),
-        `vars {\n  baseUrl: http://127.0.0.1:${address.port}\n}\n`,
+        `vars {\n  baseUrl: http://127.0.0.1:${port}\n}\n`,
       );
       await writeFile(
         join(folder, "01-login.bru"),
@@ -167,9 +173,9 @@ describe("Bruno collection actor isolation", () => {
       const result = await runBruno(tempCollection);
 
       expect(result.status).toBe(0);
-      expect(anonymousHadCredentials).toBe(false);
-      expect(learnerHadOwnCookie).toBe(true);
-      expect(externalHadCredentials).toBe(false);
+      expect(seen.anonymousHadCredentials).toBe(false);
+      expect(seen.learnerHadOwnCookie).toBe(true);
+      expect(seen.externalHadCredentials).toBe(false);
 
       await writeFile(
         join(folder, "05-missing-actor.bru"),
@@ -178,7 +184,7 @@ describe("Bruno collection actor isolation", () => {
       const missingActor = await runBruno(tempCollection, "runtime-tests/05-missing-actor.bru");
       expect(missingActor.status).not.toBe(0);
       expect(missingActor.stdout + missingActor.stderr).toContain("session.learnerB is required");
-      expect(learnerHadOwnCookie).toBe(true);
+      expect(seen.learnerHadOwnCookie).toBe(true);
     } finally {
       await new Promise<void>((resolve) => server.close(() => resolve()));
     }

@@ -2,8 +2,8 @@ import { pathToFileURL } from "node:url";
 import cors from "@fastify/cors";
 import { requireTestDatabaseUrl } from "@vilearnest/test-support";
 import Fastify from "fastify";
-import { getBrunoDesktopHelpersConfig } from "./helperConfig.js";
-import { defaultHelperRoutes } from "./helperRoutes.js";
+import { getBrunoDesktopHelpersConfig } from "./helper-config.js";
+import { defaultHelperRoutes } from "./helper-routes.js";
 
 export async function buildHelperServer() {
   const config = getBrunoDesktopHelpersConfig();

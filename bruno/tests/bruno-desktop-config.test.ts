@@ -1,5 +1,5 @@
 import { describe, expect, it } from "@jest/globals";
-import { getBrunoDesktopHelpersConfig } from "../tooling/helperConfig.js";
+import { getBrunoDesktopHelpersConfig } from "../tooling/helper-config.js";
 
 describe("bruno desktop helper config", () => {
   it("disables helpers unless explicitly enabled", () => {

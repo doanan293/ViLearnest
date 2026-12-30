@@ -1,13 +1,14 @@
 import type { FastifyPluginAsync } from "fastify";
-import { type CodePurpose, readRunOtp } from "./brunoAuthLifecycleRuntime.js";
-import { assertBrunoPaymentEnv } from "./brunoPaymentEnv.js";
-import { buildRunPaymentEvent, trackRunPaymentSession } from "./brunoPaymentRuntime.js";
-import { assertBrunoStorageEnv } from "./brunoStorageEnv.js";
-import { cleanupRun, recordRegisteredActor, setupRun } from "./fixtures/fixtures.js";
-import { validateRunRef } from "./fixtures/runStore.js";
-import { inspectOwnedObject, trackOwnedStorage } from "./fixtures/storageProbe.js";
+import { type CodePurpose, readRunOtp } from "./bruno-auth-codes.js";
+import { assertBrunoPaymentEnv } from "./bruno-payment-env.js";
+import { buildRunPaymentEvent, trackRunPaymentSession } from "./bruno-payment-runtime.js";
+import { assertBrunoStorageEnv } from "./bruno-storage-env.js";
+import { cleanupRun } from "./fixtures/cleanup.js";
+import { recordRegisteredActor, setupRun } from "./fixtures/fixtures.js";
+import { validateRunRef } from "./fixtures/run-store.js";
+import { inspectOwnedObject, trackOwnedStorage } from "./fixtures/storage-probe.js";
 import type { Actor, RunRef } from "./fixtures/types.js";
-import { getBrunoDesktopHelpersConfig } from "./helperConfig.js";
+import { getBrunoDesktopHelpersConfig } from "./helper-config.js";
 
 type BrunoDesktopRouteDependencies = {
   token: string;

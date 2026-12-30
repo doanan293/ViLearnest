@@ -1,6 +1,8 @@
 import { afterAll, beforeAll, describe, expect, it } from "@jest/globals";
-import { buildRunPaymentEvent } from "../../tooling/brunoPaymentRuntime.js";
-import { cleanupRun, setupRun, withDatabase } from "../../tooling/fixtures/fixtures.js";
+import { buildRunPaymentEvent } from "../../tooling/bruno-payment-runtime.js";
+import { cleanupRun } from "../../tooling/fixtures/cleanup.js";
+import { withDatabase } from "../../tooling/fixtures/database.js";
+import { setupRun } from "../../tooling/fixtures/fixtures.js";
 import type { RunFixtures, RunRef } from "../../tooling/fixtures/types.js";
 
 const ref: RunRef = { runId: "c23e4567-e89b-42d3-a456-426614174000", suite: "payment" };

@@ -9,19 +9,19 @@ import { cn } from "@/lib/utils";
 
 type CalendarProps = React.ComponentProps<typeof DayPicker>;
 
+const CHEVRONS = {
+  left: ChevronLeftIcon,
+  right: ChevronRightIcon,
+  up: ChevronUpIcon,
+  down: ChevronDownIcon,
+};
+
 function CalendarChevron({
   orientation,
   className,
   ...props
 }: React.ComponentProps<NonNullable<CustomComponents["Chevron"]>>) {
-  const Icon =
-    orientation === "left"
-      ? ChevronLeftIcon
-      : orientation === "right"
-        ? ChevronRightIcon
-        : orientation === "up"
-          ? ChevronUpIcon
-          : ChevronDownIcon;
+  const Icon = CHEVRONS[orientation ?? "down"];
 
   return <Icon className={cn("size-4", className)} {...props} />;
 }

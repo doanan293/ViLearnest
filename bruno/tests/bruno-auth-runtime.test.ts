@@ -1,7 +1,7 @@
 import { afterEach, describe, expect, it, jest } from "@jest/globals";
 import Fastify from "fastify";
 import type { Actor, RunRef } from "../tooling/fixtures/types.js";
-import { createBrunoDesktopRoutes } from "../tooling/helperRoutes.js";
+import { createBrunoDesktopRoutes } from "../tooling/helper-routes.js";
 
 function createDependencies() {
   return {

@@ -1,11 +1,11 @@
 import { createHmac } from "node:crypto";
 import { describe, expect, it } from "@jest/globals";
-import { getBrunoPaymentWebhookSecret } from "../tooling/brunoPaymentRuntime.js";
+import { getBrunoPaymentWebhookSecret } from "../tooling/bruno-payment-runtime.js";
 import {
   buildBrunoCheckoutCompletedPayload,
   buildBrunoPaymentWebhookRuntime,
   buildStripeWebhookSignature,
-} from "../tooling/brunoPaymentWebhook.js";
+} from "../tooling/bruno-payment-webhook.js";
 
 describe("bruno payment webhook helpers", () => {
   it("builds a compact checkout.session.completed payload", () => {

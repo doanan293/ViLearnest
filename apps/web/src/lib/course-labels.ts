@@ -1,5 +1,3 @@
-// Level and category are fixed English values in the database; their labels come from the
-// "courses" message namespace. A category without a message key is shown as stored.
 type Translate = (key: string) => string;
 
 const CATEGORY_KEYS: Record<string, string> = {
@@ -17,10 +15,12 @@ const CATEGORY_KEYS: Record<string, string> = {
   "Teaching & Academics": "teachingAcademics",
 };
 
+/** The label of a level, from the "courses" texts. The database holds fixed English values. */
 export function levelLabel(t: Translate, level: string): string {
   return t(`levels.${level}`);
 }
 
+/** The label of a category, from the "courses" texts. One without a text is shown as stored. */
 export function categoryLabel(t: Translate, category: string): string {
   const key = CATEGORY_KEYS[category];
   return key ? t(`categories.${key}`) : category;

@@ -1,6 +1,6 @@
 import { createHash } from "node:crypto";
 import { DeleteObjectCommand, GetObjectCommand, S3Client } from "@aws-sdk/client-s3";
-import { readRunManifest, updateRunManifest, validateRunRef } from "./runStore.js";
+import { readRunManifest, updateRunManifest, validateRunRef } from "./run-store.js";
 import type { RunRef } from "./types.js";
 
 export type StorageInspection =

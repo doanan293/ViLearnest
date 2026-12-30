@@ -1,7 +1,7 @@
 import { LanguageSwitcher } from "@/components/general/LanguageSwitcher";
 import { Separator } from "@/components/ui/separator";
 import { SidebarTrigger } from "@/components/ui/sidebar";
-import { ThemeToggle } from "../ui/themeToggle";
+import { ThemeToggle } from "../ui/theme-toggle";
 
 export function SiteHeader() {
   return (

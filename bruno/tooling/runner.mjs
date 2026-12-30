@@ -34,42 +34,47 @@ export function selectSuites(selection = "all") {
   return suites;
 }
 
+const TEST_RESULTS = [
+  "testResults",
+  "assertionResults",
+  "preRequestTestResults",
+  "postResponseTestResults",
+];
+
+const count = (tests, status) => (tests || []).filter((test) => test.status === status).length;
+
+function outcomeOf(result) {
+  const hasFailed =
+    ["fail", "error"].includes(result.status) ||
+    TEST_RESULTS.some((key) => count(result[key], "fail") > 0);
+  if (hasFailed) return "failed";
+  return result.status === "pass" ? "passed" : "not-run";
+}
+
+function redactResult(result) {
+  const file = result.test?.filename;
+  const httpStatus = result.response?.status;
+  return {
+    file: typeof file === "string" && /^[a-zA-Z0-9_./-]+\.bru$/.test(file) ? file : "[redacted]",
+    outcome: outcomeOf(result),
+    httpStatus: typeof httpStatus === "number" ? httpStatus : null,
+    tests: {
+      passed: count(result.testResults, "pass"),
+      failed: count(result.testResults, "fail"),
+    },
+    assertions: {
+      passed: count(result.assertionResults, "pass"),
+      failed: count(result.assertionResults, "fail"),
+    },
+  };
+}
+
+/** Keeps file names, statuses and counts. Bodies, headers and messages can hold secrets. */
 export function redactReport(raw) {
   const results = (Array.isArray(raw) ? raw : [raw]).flatMap((iteration) =>
     Array.isArray(iteration?.results) ? iteration.results : [],
   );
-  return {
-    requests: results.map((result) => ({
-      file:
-        typeof result.test?.filename === "string" &&
-        /^[a-zA-Z0-9_./-]+\.bru$/.test(result.test.filename)
-          ? result.test.filename
-          : "[redacted]",
-      outcome:
-        ["fail", "error"].includes(result.status) ||
-        [
-          "testResults",
-          "assertionResults",
-          "preRequestTestResults",
-          "postResponseTestResults",
-        ].some((key) => (result[key] || []).some((test) => test.status === "fail"))
-          ? "failed"
-          : result.status === "pass"
-            ? "passed"
-            : "not-run",
-      httpStatus: typeof result.response?.status === "number" ? result.response.status : null,
-      tests: {
-        passed: (result.testResults || []).filter((test) => test.status === "pass").length,
-        failed: (result.testResults || []).filter((test) => test.status === "fail").length,
-      },
-      assertions: {
-        passed: (result.assertionResults || []).filter((assertion) => assertion.status === "pass")
-          .length,
-        failed: (result.assertionResults || []).filter((assertion) => assertion.status === "fail")
-          .length,
-      },
-    })),
-  };
+  return { requests: results.map(redactResult) };
 }
 
 export async function cleanupRun(
@@ -109,121 +114,137 @@ export function runProcess({ executable, args, cwd, env, signal }) {
   });
 }
 
-export async function runSuites(options, injected = {}) {
-  const {
-    suites,
-    baseUrl = "http://localhost:5000",
-    helperUrl = "http://127.0.0.1:5001",
-    env = "local",
-    helperToken = "",
-    signal,
-  } = options;
-  const collectionDir = options.collectionDir || join(root, "bruno");
-  const reportDir = options.reportDir || join(root, ".bruno-reports");
-  const deps = {
-    runProcess,
-    cleanupRun,
-    readReport: async (path) => JSON.parse(await readFile(path, "utf8")),
-    writeReport: async (path, value) => {
-      await mkdir(dirname(path), { recursive: true, mode: 0o700 });
-      await writeFile(path, `${JSON.stringify(value, null, 2)}\n`, { mode: 0o600 });
-    },
-    ...injected,
+const DEFAULTS = {
+  baseUrl: "http://localhost:5000",
+  helperUrl: "http://127.0.0.1:5001",
+  env: "local",
+  helperToken: "",
+  collectionDir: join(root, "bruno"),
+  reportDir: join(root, ".bruno-reports"),
+};
+const CLEANUP_TIMEOUT_MS = 5000;
+const INTERRUPTED = 130;
+
+const readReport = async (path) => JSON.parse(await readFile(path, "utf8"));
+
+async function writeReport(path, value) {
+  await mkdir(dirname(path), { recursive: true, mode: 0o700 });
+  await writeFile(path, `${JSON.stringify(value, null, 2)}\n`, { mode: 0o600 });
+}
+
+function cliArguments({ targets, rawPath, runRef }, { baseUrl, env, helperUrl }) {
+  return [
+    join(root, "node_modules/@usebruno/cli/bin/bru.js"),
+    "run",
+    ...targets,
+    "--env",
+    env,
+    "--disable-cookies",
+    "--bail",
+    "--reporter-json",
+    rawPath,
+    "--reporter-skip-all-headers",
+    "--reporter-skip-body",
+    "--env-var",
+    `baseUrl=${baseUrl}`,
+    "--env-var",
+    `helperUrl=${helperUrl}`,
+    ...(runRef ? ["--env-var", `runId=${runRef.runId}`] : []),
+  ];
+}
+
+/** Runs the requests of one suite. The raw report never outlives this function. */
+async function runRequests({ targets, runRef }, settings, deps) {
+  const { collectionDir, helperToken, signal } = settings;
+  const failure = () => (signal?.aborted ? INTERRUPTED : 1);
+  const temporary = await mkdtemp(join(tmpdir(), "andv-bruno-"));
+  const rawPath = join(temporary, "raw.json");
+  try {
+    await writeFile(rawPath, "", { mode: 0o600 });
+    const { exitCode } = await deps.runProcess({
+      executable: process.execPath,
+      args: cliArguments({ targets, rawPath, runRef }, settings),
+      cwd: collectionDir,
+      env: { ...process.env, BRUNO_DESKTOP_HELPER_TOKEN: helperToken },
+      signal,
+    });
+    const report = await deps.readReport(rawPath).then(redactReport, () => ({ requests: [] }));
+    const hasPassed =
+      !signal?.aborted &&
+      report.requests.length > 0 &&
+      report.requests.every((request) => request.outcome !== "failed");
+    return { code: exitCode || (hasPassed ? 0 : failure()), report };
+  } catch {
+    return { code: failure(), report: { requests: [] } };
+  } finally {
+    await rm(temporary, { recursive: true, force: true });
+  }
+}
+
+async function cleanUp(runRef, { env, helperToken, helperUrl, signal }, deps) {
+  if (!runRef) return { remaining: [], retained: [], recovery: undefined };
+  const { remaining, retained } = await deps
+    .cleanupRun(runRef, { helperUrl, helperToken, timeoutMs: CLEANUP_TIMEOUT_MS })
+    .catch(() => ({ remaining: ["cleanup-unverified"], retained: [] }));
+  const recovery =
+    remaining.length || signal?.aborted
+      ? `npm run test:api:cleanup -- --run-id ${runRef.runId} --suite ${runRef.suite} --env ${env}`
+      : undefined;
+  return { remaining, retained, recovery };
+}
+
+async function runSuite(suite, settings, deps) {
+  const targets = suite === "smoke" ? SMOKE_REQUESTS : [SUITE_FOLDERS[suite]];
+  if (targets.some((target) => !target)) throw new Error(`Unknown suite: ${suite}`);
+  const isStateful = !["system", "smoke"].includes(suite);
+  const runRef = isStateful ? { runId: randomUUID(), suite } : undefined;
+
+  const { code, report } = await runRequests({ targets, runRef }, settings, deps);
+  const { remaining, retained, recovery } = await cleanUp(runRef, settings, deps);
+  const exitCode = code || (remaining.length ? 1 : 0);
+  const result = {
+    suite,
+    runRef,
+    outcome: exitCode === 0 ? "passed" : "failed",
+    cleanupRemaining: remaining,
+    retained,
+    recovery,
+    report,
   };
+  const reportPath = join(settings.reportDir, `${suite}-${runRef?.runId || randomUUID()}.json`);
+  try {
+    await deps.writeReport(reportPath, {
+      version: 1,
+      date: new Date().toISOString(),
+      cliVersion: "4.4.0",
+      command: `bru run ${targets.join(" ")} --env ${settings.env} --disable-cookies --bail`,
+      ...result,
+    });
+    return { exitCode, result };
+  } catch {
+    return {
+      exitCode: exitCode || 1,
+      result: { ...result, outcome: "failed", reportWriteFailed: true },
+    };
+  }
+}
+
+/** Runs suites one after another, and cleans up after each. */
+export async function runSuites({ suites, ...options }, injected = {}) {
+  const given = Object.entries(options).filter(([, value]) => value);
+  const settings = { ...DEFAULTS, ...Object.fromEntries(given) };
+  const deps = { runProcess, cleanupRun, readReport, writeReport, ...injected };
   const results = [];
   let exitCode = 0;
   for (const suite of suites) {
-    if (signal?.aborted) {
+    if (settings.signal?.aborted) {
       results.push({ suite, outcome: "not-run", cleanupRemaining: [], retained: [] });
-      exitCode ||= 130;
+      exitCode ||= INTERRUPTED;
       continue;
     }
-    const stateful = !["system", "smoke"].includes(suite);
-    const runRef = stateful ? { runId: randomUUID(), suite } : undefined;
-    const targets = suite === "smoke" ? SMOKE_REQUESTS : [SUITE_FOLDERS[suite]];
-    if (targets.some((target) => !target)) throw new Error(`Unknown suite: ${suite}`);
-    const temporary = await mkdtemp(join(tmpdir(), "andv-bruno-"));
-    const rawPath = join(temporary, "raw.json");
-    await writeFile(rawPath, "", { mode: 0o600 });
-    const args = [
-      join(root, "node_modules/@usebruno/cli/bin/bru.js"),
-      "run",
-      ...targets,
-      "--env",
-      env,
-      "--disable-cookies",
-      "--bail",
-      "--reporter-json",
-      rawPath,
-      "--reporter-skip-all-headers",
-      "--reporter-skip-body",
-      "--env-var",
-      `baseUrl=${baseUrl}`,
-      "--env-var",
-      `helperUrl=${helperUrl}`,
-    ];
-    if (runRef) args.push("--env-var", `runId=${runRef.runId}`);
-    let primaryCode = 1;
-    let report = { requests: [] };
-    let cleanupRemaining = [];
-    let retained = [];
-    let recovery;
-    try {
-      const processResult = await deps.runProcess({
-        executable: process.execPath,
-        args,
-        cwd: collectionDir,
-        env: { ...process.env, BRUNO_DESKTOP_HELPER_TOKEN: helperToken },
-        signal,
-      });
-      primaryCode = processResult.exitCode || (signal?.aborted ? 130 : 0);
-      try {
-        report = redactReport(await deps.readReport(rawPath));
-      } catch {
-        primaryCode ||= 1;
-      }
-      if (
-        !report.requests.length ||
-        report.requests.some((request) => request.outcome === "failed")
-      )
-        primaryCode ||= 1;
-    } catch {
-      primaryCode = signal?.aborted ? 130 : 1;
-    } finally {
-      if (runRef) {
-        try {
-          const cleanup = await deps.cleanupRun(runRef, {
-            helperUrl,
-            helperToken,
-            timeoutMs: 5000,
-          });
-          cleanupRemaining = cleanup.remaining;
-          retained = cleanup.retained;
-        } catch {
-          cleanupRemaining = ["cleanup-unverified"];
-        }
-        if (cleanupRemaining.length || signal?.aborted)
-          recovery = `npm run test:api:cleanup -- --run-id ${runRef.runId} --suite ${suite} --env ${env}`;
-      }
-      await rm(temporary, { recursive: true, force: true });
-    }
-    const outcome = primaryCode === 0 && !cleanupRemaining.length ? "passed" : "failed";
-    exitCode ||= primaryCode || (cleanupRemaining.length ? 1 : 0);
-    const result = { suite, runRef, outcome, cleanupRemaining, retained, recovery, report };
-    results.push(result);
-    try {
-      await deps.writeReport(join(reportDir, `${suite}-${runRef?.runId || randomUUID()}.json`), {
-        version: 1,
-        date: new Date().toISOString(),
-        cliVersion: "4.4.0",
-        command: `bru run ${targets.join(" ")} --env ${env} --disable-cookies --bail`,
-        ...result,
-      });
-    } catch {
-      result.reportWriteFailed = true;
-      result.outcome = "failed";
-      exitCode ||= 1;
-    }
+    const finished = await runSuite(suite, settings, deps);
+    results.push(finished.result);
+    exitCode ||= finished.exitCode;
   }
   return { exitCode, results };
 }
