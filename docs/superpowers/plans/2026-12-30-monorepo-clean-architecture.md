@@ -46,19 +46,19 @@ Baseline and safety tests; dependencies declared per workspace; Jest through SWC
 ### Task 1: Rules, hooks and CI
 
 **Files:**
-- Create: `packages/repo-checks/src/{source-rules,manifest-rules,import-rules,guide-rules,legacy-rules,run}.mjs`, `packages/repo-checks/legacy.json`, `docs/engineering-guide.md`, `CLAUDE.md`, `{services/api,frontend,packages}/{AGENTS,CLAUDE}.md`, `knip.json`, `lefthook.yml`, `commitlint.config.mjs`, `.gitleaks.toml`, `.github/{workflows/ci.yml,pull_request_template.md,CONTRIBUTING.md,dependabot.yml}`
+- Create: `packages/repo-checks/src/{source-rules,manifest-rules,import-rules,guide-rules,legacy-rules,run}.mjs`, `packages/repo-checks/legacy-imports.json`, `docs/engineering-guide.md`, `CLAUDE.md`, `{services/api,frontend,packages}/{AGENTS,CLAUDE}.md`, `knip.json`, `lefthook.yml`, `commitlint.config.mjs`, `.gitleaks.toml`, `.github/{workflows/ci.yml,pull_request_template.md,CONTRIBUTING.md,dependabot.yml}`
 - Modify: `AGENTS.md`, `biome.json`, root `package.json`, `README.md`
 - Test: `packages/repo-checks/tests/*.test.mjs` (written, failing)
 
 **Interfaces:**
 - Produces: `npm run verify`; `checkSource(files: { path, text }[])`, `checkCrates(crates)`, `checkVersions(manifests)`, `checkGuide({ agents, guide })`, each returning a list of violations; `findImportViolations(root, folders): Promise<{ rule, from, to }[]>`; `compareWithLegacy(found: string[], listed: string[]): string[]`.
 
-- [ ] **Step 1:** Implement the five modules until `npm test --workspace=@vilearnest/repo-checks` passes. Crate rules: `domain` may use only `async-trait`, `chrono`, `secrecy`, `serde_json`, `thiserror`, `url`, `uuid`; `application` those plus `api-domain`; `infra` never `axum`, `api-application` or `api-http`; `http` never `sqlx`, `reqwest`, `aws-*` or `lettre`; every crate inherits the workspace lints. Import rules use dependency-cruiser with `tsPreCompilationDeps`.
-- [ ] **Step 2:** `legacy.json` holds two lists: lint rule plus exact file, and forbidden import plus both files. Fill it from today's violations in `frontend/` and `bruno/`. Biome's overrides for the lint list are generated from it into `biome.json`. `run.mjs` fails on a new violation and on an entry that is no longer needed. `backend/` is excluded from every check.
+- [ ] **Step 1:** Implement the five modules until `npm test --workspace=@vilearnest/repo-checks` passes. Crate rules: `domain` may use only `async-trait`, `chrono`, `secrecy`, `serde_json`, `thiserror`, `url`, `uuid`; `application` those plus `api-domain`; `infra` never `axum`, `api-application` or `api-http`; `http` never `sqlx`, `reqwest`, `aws-*` or `lettre`; every crate inherits the workspace lints. Source rules also cover: a use case file without a struct and `execute`; a number other than 0, 1 and 2 outside a `const` in `domain` and `application` (tests, attributes, strings and comments left out); an exported function or class in `packages/*/src` without JSDoc. Import rules use dependency-cruiser with `tsPreCompilationDeps`.
+- [ ] **Step 2:** Two lists hold today's violations in `frontend/` and `bruno/`: `biome.json` overrides at level `warn` (one rule, exact files) and `packages/repo-checks/legacy-imports.json` (forbidden import, both files). Limits in `clippy.toml`: 40 lines, complexity 10, nesting 4, 6 parameters, one `bool` parameter; in `biome.json`: 40 lines (80 for JSX), complexity 10, 4 parameters. `run.mjs` fails on a new violation and on an entry that is no longer needed. `backend/` is excluded from every check.
 - [ ] **Step 3:** Write `AGENTS.md` (about 40 lines: what the repository is, folder map, commands, git rules, link to the guide) and `docs/engineering-guide.md` (reuse before writing; layers; classes and ports; errors; settings; SQL; web features; naming; tests; security). Every rule ends with `[check]` or `[review]`; together at most 250 lines. Each `CLAUDE.md` is only `@AGENTS.md`.
 - [ ] **Step 4:** `lefthook.yml`: pre-commit runs Biome and `rustfmt --check` on staged files, `gitleaks git --pre-commit --staged`, and import rules; commit-msg runs commitlint; pre-push runs Clippy, type checks and unit tests. `prepare` installs it. Prove that a commit with subject `bad message`, a staged fake private key, and a badly formatted Rust file are each refused.
 - [ ] **Step 5:** `npm run verify` runs in parallel: Biome, repo-checks, Knip, type checks, Jest unit tests, and one Rust job (`cargo fmt --check`, Clippy with `-D warnings`, `cargo nextest run`, `cargo deny check`). Expected: exit 0.
-- [ ] **Step 6:** Prove the rules catch mistakes: add, one at a time, `sqlx` to `domain`, an `unwrap()` in `http`, a deep feature import and an `any` in the web; `npm run verify` fails each time and names the file. Remove them.
+- [ ] **Step 6:** Prove the rules catch mistakes: add, one at a time, `sqlx` to `domain`, an `unwrap()` in `http`, a public function without a doc comment, a function that is too complex, an unnamed number in `domain`, a deep feature import and an `any` in the web; `npm run verify` fails each time and names the file. Remove them.
 - [ ] **Step 7:** `ci.yml` on pull requests and `main`: `verify`; `integration` and `e2e` with a `postgres:17` service; `secret-scan`. Dummy provider values only. It first runs when the owner allows a push.
 - [ ] **Step 8:** Commit in parts: strict web types, Rust workspace, then `build: enforce repository rules with checks, hooks and CI`.
 
@@ -263,14 +263,14 @@ Baseline and safety tests; dependencies declared per workspace; Jest through SWC
 
 - [ ] **Step 1:** Move one feature per commit, in the table's order. Exports are named, never `export *`. Files inside a feature import each other directly. `app` keeps routes, layouts, metadata, `loading` and `error` files, and data loading.
 - [ ] **Step 2:** Split files that break the 80-line or complexity rule along visible sections: `CourseStructure`, `ProfileForm`, `LoginForm`, `ProfileAvatarUploader`, `Uploader`, the course detail page, `forgot-password`, `create`. Extract hooks for state and components for markup. Text, classes and behavior stay the same.
-- [ ] **Step 3:** After each feature: unit tests and dependency-cruiser pass, then remove its files from `legacy.json`. After the last: E2E passes and `next build` shows no client bundle larger than after Task 13 by more than 5%.
+- [ ] **Step 3:** After each feature: unit tests and dependency-cruiser pass, then remove its files from both exception lists. After the last: E2E passes and `next build` shows no client bundle larger than after Task 13 by more than 5%.
 - [ ] **Step 4:** Fix the hydration error on `/admin/users` (a date formatted without a locale) with a failing test first.
 - [ ] **Step 5:** Compare login, course list, course detail, lesson, profile, admin dashboard, course edit and user list with the baseline screenshots, in both languages, light and dark, at 375 and 1280 pixels wide. Expected: no unintended difference.
 
 ### Task 16: Empty the exception list
 
-- [ ] **Step 1:** Fix what is left in `packages/repo-checks/legacy.json`, mostly `bruno/tooling`. List each `tests/app/*-boundary.test.ts` with the check that replaces it, and delete only those that have one.
-- [ ] **Step 2:** Delete `legacy.json` and the code that reads it. All suites pass. Commit `refactor: apply strict rules to the whole repository`.
+- [ ] **Step 1:** Fix what is left in both exception lists, mostly `bruno/tooling`. List each `tests/app/*-boundary.test.ts` with the check that replaces it, and delete only those that have one.
+- [ ] **Step 2:** Delete `legacy-imports.json`, the `warn` overrides and the code that reads them. All suites pass. Commit `refactor: apply strict rules to the whole repository`.
 
 ### Task 17: Cache Components
 
