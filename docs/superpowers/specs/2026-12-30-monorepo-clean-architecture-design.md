@@ -242,6 +242,8 @@ Rules for `/api/v1`, except the webhook:
 - `GET /admin/dashboard/stats` returns `signups`, `customers`, `courses`, `lessons` (was `total…`).
   `GET /admin/users` returns `phoneNumber` and `phoneVerified` on the user (was inside `profile`).
   `dateOfBirth` is a plain date, `2000-12-31`.
+- `GET /enrollments` returns the courses of the public list, each with `totalLessons` and
+  `completedLessons`.
 - Unknown body fields are rejected. An unknown `locale` still falls back to English.
 - The published-course list no longer returns the long description.
 
@@ -482,7 +484,11 @@ These cases are unclear or wrong today:
 - **A free course** (price 0) can never be activated today. It is activated directly, without Stripe.
 - **A paid event that still cannot be applied** (its enrollment or course was deleted) answers `200`, so
   Stripe stops retrying, and is logged as an error with the Stripe ids for the owner to refund by
-  hand. Only a failure that may pass, such as the database being down, answers `500`.
+  hand. Only a failure that may pass answers with a server error: `503` while the database is down,
+  else `500`.
+- **A slow bank payment** (`checkout.session.async_payment_succeeded`) gives access too. The owner adds
+  this event to the webhook in Stripe.
+- **A cancelled course** is not opened again by its old payment. Buying it again starts a new checkout.
 
 ## Delivery
 

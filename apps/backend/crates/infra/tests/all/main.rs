@@ -4,7 +4,9 @@
 
 mod accounts;
 mod courses;
+mod enrollments;
 mod migrator;
 mod profiles;
 mod s3;
 mod smtp;
+mod stripe;

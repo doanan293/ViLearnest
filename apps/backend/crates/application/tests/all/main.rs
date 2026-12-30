@@ -5,6 +5,7 @@
 mod accounts;
 mod courses;
 mod dashboard;
+mod enrollments;
 mod fakes;
 mod learning;
 mod profiles;

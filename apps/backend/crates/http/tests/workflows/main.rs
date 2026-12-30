@@ -5,6 +5,7 @@
 mod accounts;
 mod admin_access;
 mod courses;
+mod enrollments;
 mod origin;
 mod profiles;
 mod rate_limit;

@@ -2,6 +2,7 @@
 
 pub(crate) mod accounts;
 pub(crate) mod courses;
+pub(crate) mod payments;
 pub(crate) mod profiles;
 
 use std::sync::{

@@ -4,6 +4,7 @@ pub mod accounts;
 pub mod actor;
 pub mod courses;
 pub mod dashboard;
+pub mod enrollments;
 pub mod error;
 pub mod ids;
 pub mod learning;

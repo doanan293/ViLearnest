@@ -1,0 +1,17 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "INSERT INTO \"Enrollment\" AS e (id, \"userId\", \"courseId\", amount, \"amountMinor\")\n               VALUES (gen_random_uuid()::text, $1, $2, $3, $4)\n               ON CONFLICT (\"userId\", \"courseId\") DO UPDATE\n               SET amount = $3, \"amountMinor\" = $4, status = 'Pending'\n               WHERE e.status <> 'Active'",
+  "describe": {
+    "columns": [],
+    "parameters": {
+      "Left": [
+        "Text",
+        "Text",
+        "Int4",
+        "Int4"
+      ]
+    },
+    "nullable": []
+  },
+  "hash": "75e082992e27c79bb6cac46c4cda04cba3481fd2406a379a89d8c3db25557d1b"
+}

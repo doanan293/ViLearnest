@@ -1,0 +1,29 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "UPDATE \"user\" SET \"stripeCustomerId\" = COALESCE(\"stripeCustomerId\", $2)\n               WHERE id = $1 RETURNING \"stripeCustomerId\" AS \"id!\"",
+  "describe": {
+    "columns": [
+      {
+        "ordinal": 0,
+        "name": "id!",
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "\"user\"",
+            "name": "stripeCustomerId"
+          }
+        }
+      }
+    ],
+    "parameters": {
+      "Left": [
+        "Text",
+        "Text"
+      ]
+    },
+    "nullable": [
+      true
+    ]
+  },
+  "hash": "4e3736fafde04fbd52d036249d1ba20cc9a7d4891d567d7e6d41927a4bdf46e9"
+}

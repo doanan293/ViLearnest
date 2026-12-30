@@ -152,6 +152,12 @@ fn courses(rows: Result<Vec<CourseRow>, sqlx::Error>) -> Result<Vec<Course>, App
     rows.into_iter().map(Course::try_from).collect()
 }
 
+/// The courses with these ids, in no particular order.
+pub(super) async fn find_courses(pool: &PgPool, ids: &[String]) -> Result<Vec<Course>, AppError> {
+    let query = select_courses!("WHERE id = ANY($1)", ids);
+    courses(query.fetch_all(pool).await)
+}
+
 #[async_trait]
 impl CourseReader for PgCourseReader {
     async fn list_published(&self) -> Result<Vec<Course>, AppError> {

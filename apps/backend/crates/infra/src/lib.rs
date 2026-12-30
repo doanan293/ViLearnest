@@ -6,4 +6,5 @@ pub mod oauth;
 pub mod postgres;
 pub mod s3;
 pub mod security;
+pub mod stripe;
 pub mod system;

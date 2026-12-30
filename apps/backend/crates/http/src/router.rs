@@ -20,8 +20,8 @@ use crate::{
     origin::check_origin,
     problem::{method_not_allowed, route_not_found},
     routes::{
-        accounts, admin_courses, admin_dashboard, admin_users, courses, lessons, profile, social,
-        storage,
+        accounts, admin_courses, admin_dashboard, admin_users, courses, enrollments, lessons,
+        profile, social, storage, stripe_webhook,
     },
 };
 
@@ -31,6 +31,7 @@ pub fn router(container: Container) -> Router {
     let api = Router::new()
         .nest("/api/v1/auth", accounts::routes(&app))
         .nest("/api/v1/courses", courses::routes())
+        .nest("/api/v1/enrollments", enrollments::routes())
         .nest("/api/v1/lessons", lessons::routes())
         .nest("/api/v1/profile", profile::routes())
         .nest("/api/v1/storage", storage::routes())
@@ -42,6 +43,7 @@ pub fn router(container: Container) -> Router {
     Router::new()
         .route("/health", get(health))
         .merge(api)
+        .merge(stripe_webhook::routes())
         .fallback(route_not_found)
         .method_not_allowed_fallback(method_not_allowed)
         // Outside the fallbacks, or the browser's question before a request would end there.

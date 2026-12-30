@@ -28,6 +28,7 @@ use backend_http::{
 use backend_infra::{
     http_client,
     oauth::{Endpoints, OAuthApp, github::GitHub, google::Google},
+    stripe::client::{Stripe, StripeAccount},
     system::SystemClock,
 };
 use http_body_util::BodyExt;
@@ -39,6 +40,7 @@ use url::Url;
 
 pub(crate) const WEB: &str = "https://web.example";
 pub(crate) const SECRET: &str = "real-proxy-secret";
+pub(crate) const WEBHOOK_SECRET: &str = "whsec_test";
 pub(crate) const EMAIL: &str = "an@example.com";
 pub(crate) const PASSWORD: &str = "correct horse";
 
@@ -86,7 +88,7 @@ impl Api {
         Self::with_provider(pool, "http://127.0.0.1:1")
     }
 
-    /// `provider` is the address of the server that plays Google and GitHub.
+    /// `provider` is the address of the server that plays Google, GitHub and Stripe.
     pub(crate) fn with_provider(pool: PgPool, provider: &str) -> Self {
         let inbox = Arc::new(Inbox::default());
         let files = Arc::new(Files::default());
@@ -95,6 +97,7 @@ impl Api {
             emails: inbox.clone(),
             social: providers(provider),
             files: files.clone(),
+            payments: Arc::new(stripe(provider)),
             clock: Arc::new(SystemClock),
         };
         let router = router(Container::with(&settings(), adapters).unwrap());
@@ -178,6 +181,20 @@ fn settings() -> Settings {
         ("STRIPE_WEBHOOK_SECRET", "unused"),
     ];
     Settings::read(variables.map(|(name, value)| (name.to_owned(), value.to_owned()))).unwrap()
+}
+
+fn stripe(address: &str) -> Stripe {
+    let account = StripeAccount {
+        secret_key: "sk_test_fake".into(),
+        webhook_secret: WEBHOOK_SECRET.into(),
+        api: address.parse().unwrap(),
+        web: WEB.parse().unwrap(),
+    };
+    Stripe::new(
+        account,
+        http_client::build().unwrap(),
+        Arc::new(SystemClock),
+    )
 }
 
 fn providers(address: &str) -> SocialProviders {

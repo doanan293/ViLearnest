@@ -3,7 +3,9 @@
 pub mod code_repository;
 pub mod course_reader;
 pub mod course_writer;
+pub mod customer_repository;
 pub mod dashboard_reader;
+pub mod enrollment_repository;
 pub mod learning_repository;
 pub mod migrator;
 pub mod profile_repository;

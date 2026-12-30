@@ -19,6 +19,11 @@ use backend_application::{
         reorder_lessons::ReorderLessons, update_course::UpdateCourse, update_lesson::UpdateLesson,
     },
     dashboard::{get_dashboard_stats::GetDashboardStats, get_enrollment_stats::GetEnrollmentStats},
+    enrollments::{
+        CheckoutActivator, check_enrollment::CheckEnrollment, confirm_checkout::ConfirmCheckout,
+        handle_payment_event::HandlePaymentEvent, list_enrolled_courses::ListEnrolledCourses,
+        start_enrollment::StartEnrollment,
+    },
     learning::{
         complete_lesson::CompleteLesson, get_learner_course::GetLearnerCourse,
         get_lesson::GetLesson,
@@ -31,6 +36,7 @@ use backend_domain::{
         origin::TrustedOrigins,
         ports::{EmailSender, SocialProvider},
     },
+    enrollments::ports::PaymentGateway,
     ports::Clock,
     storage::ports::FileStorage,
 };
@@ -43,13 +49,18 @@ use backend_infra::{
     oauth::{OAuthApp, github::GitHub, google::Google},
     postgres::{
         PgPool, code_repository::PgCodeRepository, connect, course_reader::PgCourseReader,
-        course_writer::PgCourseWriter, dashboard_reader::PgDashboardReader,
+        course_writer::PgCourseWriter, customer_repository::PgCustomerRepository,
+        dashboard_reader::PgDashboardReader, enrollment_repository::PgEnrollmentRepository,
         learning_repository::PgLearningRepository, migrator,
         profile_repository::PgProfileRepository, session_repository::PgSessionRepository,
         storage_usage::PgStorageUsage, user_repository::PgUserRepository,
     },
     s3::{Bucket, S3Storage},
     security::{random::RandomSecrets, scrypt_hasher::ScryptHasher},
+    stripe::{
+        alerts::LogAlerts,
+        client::{Stripe, StripeAccount},
+    },
     system::{SystemClock, UuidGenerator},
 };
 use secrecy::{ExposeSecret, SecretString};
@@ -77,6 +88,8 @@ pub struct Adapters {
     pub social: SocialProviders,
     /// Keeps files.
     pub files: Arc<dyn FileStorage>,
+    /// Takes money.
+    pub payments: Arc<dyn PaymentGateway>,
     /// The time.
     pub clock: Arc<dyn Clock>,
 }
@@ -89,6 +102,8 @@ pub struct Container {
     pub courses: Courses,
     /// Learning in a course.
     pub learning: Learning,
+    /// Getting courses.
+    pub enrollments: Enrollments,
     /// Profiles of users.
     pub profiles: Profiles,
     /// Files.
@@ -147,6 +162,7 @@ impl Container {
             emails: email_sender(settings)?,
             social: social_providers(settings)?,
             files: Arc::new(file_storage(settings)),
+            payments: Arc::new(stripe(settings)?),
             clock: Arc::new(SystemClock),
         };
         Self::with(settings, adapters)
@@ -165,6 +181,7 @@ impl Container {
             clock: adapters.clock.clone(),
             courses: Courses::new(&adapters.pool),
             learning: Learning::new(&adapters.pool),
+            enrollments: Enrollments::new(&adapters),
             profiles: Profiles::new(&adapters),
             storage: Storage::new(&adapters),
             dashboard: Dashboard::new(&adapters),
@@ -303,6 +320,46 @@ impl Learning {
     }
 }
 
+/// The use cases around enrollments.
+pub struct Enrollments {
+    /// Gets a course, or starts paying for it.
+    pub start_enrollment: StartEnrollment,
+    /// Comes back from paying.
+    pub confirm_checkout: ConfirmCheckout,
+    /// Hears from the provider.
+    pub handle_payment_event: HandlePaymentEvent,
+    /// Tells whether a learner has a course.
+    pub check_enrollment: CheckEnrollment,
+    /// The learner's courses.
+    pub list_enrolled_courses: ListEnrolledCourses,
+}
+
+impl Enrollments {
+    fn new(adapters: &Adapters) -> Self {
+        let pool = &adapters.pool;
+        let enrollments = Arc::new(PgEnrollmentRepository::new(pool.clone()));
+        let customers = Arc::new(PgCustomerRepository::new(pool.clone()));
+        let payments = adapters.payments.clone();
+        let activator =
+            CheckoutActivator::new(enrollments.clone(), customers.clone(), Arc::new(LogAlerts));
+        Self {
+            start_enrollment: StartEnrollment::new(
+                Arc::new(PgCourseReader::new(pool.clone())),
+                enrollments.clone(),
+                customers,
+                Arc::new(PgProfileRepository::new(pool.clone())),
+                payments.clone(),
+            ),
+            confirm_checkout: ConfirmCheckout::new(payments.clone(), activator.clone()),
+            handle_payment_event: HandlePaymentEvent::new(payments, activator),
+            check_enrollment: CheckEnrollment::new(Arc::new(PgLearningRepository::new(
+                pool.clone(),
+            ))),
+            list_enrolled_courses: ListEnrolledCourses::new(enrollments),
+        }
+    }
+}
+
 /// The use cases around profiles.
 pub struct Profiles {
     /// Shows a profile.
@@ -370,6 +427,20 @@ fn file_storage(settings: &Settings) -> S3Storage {
         access_key_id: settings.aws_access_key_id.clone(),
         secret_access_key: settings.aws_secret_access_key.clone(),
     })
+}
+
+fn stripe(settings: &Settings) -> Result<Stripe, StartError> {
+    let account = StripeAccount {
+        secret_key: settings.stripe_secret_key.clone(),
+        webhook_secret: settings.stripe_webhook_secret.clone(),
+        api: Stripe::api()?,
+        web: settings.frontend_url.clone(),
+    };
+    Ok(Stripe::new(
+        account,
+        http_client::build()?,
+        Arc::new(SystemClock),
+    ))
 }
 
 fn email_sender(settings: &Settings) -> Result<Arc<dyn EmailSender>, StartError> {

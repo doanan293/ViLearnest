@@ -78,7 +78,7 @@ impl Studio {
         self.create(draft(slug, status)).await.unwrap()
     }
 
-    async fn create(&self, draft: CourseDraft) -> Result<CourseOutline, AppError> {
+    pub(crate) async fn create(&self, draft: CourseDraft) -> Result<CourseOutline, AppError> {
         CreateCourse::new(self.store.clone(), self.store.clone(), self.ids.clone())
             .execute(&self.admin, draft)
             .await
