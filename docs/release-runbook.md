@@ -6,8 +6,9 @@ one are not taken along. The old database stays untouched, so the release can be
 
 ## 1. Settings
 
-First turn off automatic deployments in both projects on Vercel, or a push to `main` releases before
-the database is ready.
+Both projects on Vercel are disconnected from Git, so a push releases nothing. Leave it like that until
+the release is done; `vercel git connect` joins them again. Until then, deploy from this computer with
+`vercel deploy --prod --skip-domain`, try the address it prints, then `vercel promote <address>`.
 
 Set these in the two projects. `.env.example` describes each one. The names that are new, or whose
 value may have to change:
