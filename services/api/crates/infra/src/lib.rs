@@ -1,6 +1,8 @@
 //! Adapters that implement the ports of the domain.
 
 pub mod email;
+pub mod http_client;
+pub mod oauth;
 pub mod postgres;
 pub mod security;
 pub mod system;

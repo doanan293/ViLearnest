@@ -3,6 +3,7 @@
 use async_trait::async_trait;
 use secrecy::SecretString;
 use time::OffsetDateTime;
+use url::Url;
 
 use crate::{
     accounts::{
@@ -10,6 +11,7 @@ use crate::{
         email::Email,
         password::Password,
         session::Session,
+        social::SocialIdentity,
         user::User,
     },
     error::AppError,
@@ -49,6 +51,22 @@ pub trait UserRepository: Send + Sync {
 
     /// Adds a user. Returns `false` and changes nothing when the address is taken.
     async fn create_with_password(&self, user: &NewUser) -> Result<bool, AppError>;
+
+    /// Finds the user that an account at a provider belongs to.
+    async fn find_by_social(&self, identity: &SocialIdentity) -> Result<Option<User>, AppError>;
+
+    /// Adds a user who comes from a provider, with a proven address. Returns `false` and changes
+    /// nothing when the address is taken.
+    async fn create_with_social(
+        &self,
+        id: &UserId,
+        email: &Email,
+        identity: &SocialIdentity,
+    ) -> Result<bool, AppError>;
+
+    /// Links an account at a provider to a user with the same proven address. When the user never
+    /// proved it, the same is removed as in `claim`.
+    async fn link_social(&self, id: &UserId, identity: &SocialIdentity) -> Result<(), AppError>;
 
     /// Records that the address was proven. Everything else stays.
     async fn mark_email_verified(&self, id: &UserId) -> Result<(), AppError>;
@@ -125,6 +143,21 @@ pub trait SecretGenerator: Send + Sync {
 
     /// The form in which a code or token is stored.
     fn digest(&self, secret: &SecretString) -> String;
+}
+
+/// Lets a provider sign somebody in.
+#[async_trait]
+pub trait SocialProvider: Send + Sync {
+    /// Where the browser must go. `state` comes back with the answer, `verifier` must be shown again
+    /// in `fetch_identity`.
+    fn authorize_url(&self, state: &SecretString, verifier: &SecretString) -> Url;
+
+    /// Exchanges the code that came back for the identity of the person.
+    async fn fetch_identity(
+        &self,
+        code: SecretString,
+        verifier: SecretString,
+    ) -> Result<SocialIdentity, AppError>;
 }
 
 /// Sends mail.

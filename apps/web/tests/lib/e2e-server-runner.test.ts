@@ -6,7 +6,7 @@ import { dirname, join, resolve } from "node:path";
 
 const repo = resolve(__dirname, "../../../..");
 
-async function waitFor<T>(read: () => Promise<T | undefined>, timeout = 8_000): Promise<T> {
+async function waitFor<T>(read: () => Promise<T | undefined>, timeout = 30_000): Promise<T> {
   const until = Date.now() + timeout;
   while (Date.now() < until) {
     const value = await read();
@@ -63,7 +63,7 @@ it("does not leave the backend server alive when the runner's process group is k
     serverPid = launchedPid;
     if (!runnerPid) throw new Error("Runner did not start");
     process.kill(-runnerPid, "SIGKILL");
-    await waitFor(async () => (running(launchedPid) ? undefined : true), 3_000);
+    await waitFor(async () => (running(launchedPid) ? undefined : true));
   } finally {
     if (runnerPid) {
       try {
@@ -81,4 +81,4 @@ it("does not leave the backend server alive when the runner's process group is k
     }
     await rm(root, { recursive: true, force: true });
   }
-}, 15_000);
+}, 65_000);

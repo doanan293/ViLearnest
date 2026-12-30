@@ -1,0 +1,16 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "INSERT INTO account (id, \"accountId\", \"providerId\", \"userId\")\n           SELECT gen_random_uuid()::text, $1, $2, $3\n           WHERE NOT EXISTS (\n               SELECT FROM account WHERE \"accountId\" = $1 AND \"providerId\" = $2\n           )",
+  "describe": {
+    "columns": [],
+    "parameters": {
+      "Left": [
+        "Text",
+        "Text",
+        "Text"
+      ]
+    },
+    "nullable": []
+  },
+  "hash": "c02b0ca825ec692f9cbde3cb5592d6c63a854e131d1f58a9aa254601cb78d54f"
+}

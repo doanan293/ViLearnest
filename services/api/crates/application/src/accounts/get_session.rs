@@ -19,8 +19,8 @@ use time::OffsetDateTime;
 pub struct ActiveSession {
     /// Who is signed in.
     pub user: User,
-    /// The new end, when it was moved. The cookie must then be sent again.
-    pub extended_until: Option<OffsetDateTime>,
+    /// When it ends, which this request may have moved.
+    pub expires_at: OffsetDateTime,
 }
 
 /// Reads the session behind a token.
@@ -58,13 +58,14 @@ impl GetSession {
         if session.is_expired(now) || user.is_banned(now) {
             return Ok(None);
         }
-        let extended_until = session.should_extend(now).then(|| Session::end_from(now));
-        if let Some(expires_at) = extended_until {
-            self.sessions.extend(&id_hash, expires_at).await?;
+        if !session.should_extend(now) {
+            return Ok(Some(ActiveSession {
+                user,
+                expires_at: session.expires_at,
+            }));
         }
-        Ok(Some(ActiveSession {
-            user,
-            extended_until,
-        }))
+        let expires_at = Session::end_from(now);
+        self.sessions.extend(&id_hash, expires_at).await?;
+        Ok(Some(ActiveSession { user, expires_at }))
     }
 }

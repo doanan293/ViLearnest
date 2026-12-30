@@ -9,7 +9,8 @@ use crate::{
     ids::UserId,
 };
 
-const MAX_NAME_LENGTH: usize = 100;
+/// Longest name, in characters.
+pub const MAX_NAME_LENGTH: usize = 100;
 
 /// A user as the account rules see them.
 #[derive(Clone, Debug, Eq, PartialEq)]

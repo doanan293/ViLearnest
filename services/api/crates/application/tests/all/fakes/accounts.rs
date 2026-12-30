@@ -15,9 +15,10 @@ use api_domain::{
         password::Password,
         ports::{
             CodeRepository, Credentials, EmailSender, NewUser, PasswordHasher, SecretGenerator,
-            SessionRepository, UserRepository,
+            SessionRepository, SocialProvider, UserRepository,
         },
         session::Session,
+        social::SocialIdentity,
         user::User,
     },
     actor::Role,
@@ -27,12 +28,15 @@ use api_domain::{
 use async_trait::async_trait;
 use secrecy::{ExposeSecret, SecretString};
 use time::OffsetDateTime;
+use url::Url;
 
 /// Users, codes and sessions, as one database would hold them.
 #[derive(Default)]
 pub(crate) struct FakeAccounts {
     pub(crate) users: Mutex<Vec<Credentials>>,
     pub(crate) sessions: Mutex<Vec<Session>>,
+    /// Ids at providers, and whose they are.
+    pub(crate) links: Mutex<Vec<(String, UserId)>>,
     codes: Mutex<HashMap<(String, CodePurpose), (StoredCode, i32)>>,
 }
 
@@ -104,6 +108,54 @@ impl UserRepository for FakeAccounts {
             password_hash,
         });
         Ok(true)
+    }
+
+    async fn find_by_social(&self, identity: &SocialIdentity) -> Result<Option<User>, AppError> {
+        let links = self.links.lock().unwrap();
+        let owner = links
+            .iter()
+            .find(|(account_id, _)| *account_id == identity.account_id);
+        let users = self.users.lock().unwrap();
+        Ok(owner.and_then(|(_, id)| {
+            users
+                .iter()
+                .find(|row| row.user.id == *id)
+                .map(|row| row.user.clone())
+        }))
+    }
+
+    async fn create_with_social(
+        &self,
+        id: &UserId,
+        email: &Email,
+        identity: &SocialIdentity,
+    ) -> Result<bool, AppError> {
+        let new = NewUser {
+            id: id.clone(),
+            name: identity.display_name(email),
+            email: email.clone(),
+            password_hash: String::new(),
+        };
+        let is_new = self.create_with_password(&new).await?;
+        if is_new {
+            self.link_social(id, identity).await?;
+        }
+        Ok(is_new)
+    }
+
+    async fn link_social(&self, id: &UserId, identity: &SocialIdentity) -> Result<(), AppError> {
+        let users = self.users.lock().unwrap().clone();
+        if !users
+            .iter()
+            .any(|row| row.user.id == *id && row.user.is_email_verified)
+        {
+            self.claim(id).await?;
+        }
+        self.links
+            .lock()
+            .unwrap()
+            .push((identity.account_id.clone(), id.clone()));
+        Ok(())
     }
 
     async fn mark_email_verified(&self, id: &UserId) -> Result<(), AppError> {
@@ -275,5 +327,24 @@ impl EmailSender for FakeInbox {
             .unwrap()
             .push((to.to_string(), message.clone()));
         Ok(())
+    }
+}
+
+/// A provider where one person is signed in.
+pub(crate) struct FakeProvider(pub(crate) SocialIdentity);
+
+#[async_trait]
+impl SocialProvider for FakeProvider {
+    fn authorize_url(&self, state: &SecretString, _: &SecretString) -> Url {
+        let address = format!("https://provider.example/?state={}", state.expose_secret());
+        Url::parse(&address).unwrap()
+    }
+
+    async fn fetch_identity(
+        &self,
+        _: SecretString,
+        _: SecretString,
+    ) -> Result<SocialIdentity, AppError> {
+        Ok(self.0.clone())
     }
 }

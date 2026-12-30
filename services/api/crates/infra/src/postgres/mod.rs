@@ -6,12 +6,11 @@ mod rows;
 pub mod session_repository;
 pub mod user_repository;
 
+pub use sqlx::PgPool;
+
 use std::{str::FromStr, time::Duration};
 
-use sqlx::{
-    PgPool,
-    postgres::{PgConnectOptions, PgPoolOptions},
-};
+use sqlx::postgres::{PgConnectOptions, PgPoolOptions};
 
 const MAX_CONNECTIONS: u32 = 10;
 const ACQUIRE_TIMEOUT: Duration = Duration::from_secs(10);

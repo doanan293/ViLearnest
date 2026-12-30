@@ -1,6 +1,7 @@
 //! Signing up, signing in and out.
 
 pub mod check_email_exists;
+pub mod finish_social_sign_in;
 pub mod get_session;
 pub mod reset_password;
 pub mod send_code;
@@ -8,6 +9,7 @@ pub mod sign_in_with_code;
 pub mod sign_in_with_password;
 pub mod sign_out;
 pub mod sign_up;
+pub mod start_social_sign_in;
 pub mod verify_email;
 
 use std::sync::Arc;
@@ -17,14 +19,33 @@ use api_domain::{
         code::CodePurpose,
         email::Email,
         errors::{invalid_code, user_banned},
-        ports::{CodeRepository, SecretGenerator, SessionRepository},
+        ports::{CodeRepository, SecretGenerator, SessionRepository, SocialProvider},
         session::{NewSession, Session},
+        social::ProviderName,
         user::User,
     },
     error::AppError,
     ports::Clock,
 };
 use secrecy::SecretString;
+
+/// The services that people can sign in with.
+#[derive(Clone)]
+pub struct SocialProviders {
+    /// Google.
+    pub google: Arc<dyn SocialProvider>,
+    /// GitHub.
+    pub github: Arc<dyn SocialProvider>,
+}
+
+impl SocialProviders {
+    fn get(&self, name: ProviderName) -> &dyn SocialProvider {
+        match name {
+            ProviderName::Google => self.google.as_ref(),
+            ProviderName::GitHub => self.github.as_ref(),
+        }
+    }
+}
 
 /// Checks codes for the use cases that accept one.
 #[derive(Clone)]

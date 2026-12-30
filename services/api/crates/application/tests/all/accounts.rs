@@ -4,10 +4,11 @@ use std::sync::{Arc, atomic::Ordering};
 
 use crate::fakes::{
     FakeClock, FakeIds,
-    accounts::{FakeAccounts, FakeHasher, FakeInbox, FakeSecrets},
+    accounts::{FakeAccounts, FakeHasher, FakeInbox, FakeProvider, FakeSecrets},
 };
 use api_application::accounts::{
-    CodeChecker, SessionStarter, check_email_exists::CheckEmailExists, get_session::GetSession,
+    CodeChecker, SessionStarter, SocialProviders, check_email_exists::CheckEmailExists,
+    finish_social_sign_in::FinishSocialSignIn, get_session::GetSession,
     reset_password::ResetPassword, send_code::SendCode, sign_in_with_code::SignInWithCode,
     sign_in_with_password::SignInWithPassword, sign_out::SignOut, sign_up::SignUp,
     verify_email::VerifyEmail,
@@ -15,7 +16,9 @@ use api_application::accounts::{
 use api_domain::{
     accounts::{
         code::CodePurpose::{self, ResetPassword as Reset, SignIn, VerifyEmail as Verify},
+        email::Email,
         session::NewSession,
+        social::{ProviderName, SocialIdentity},
         user::Ban,
     },
     error::{AppError, ErrorKind},
@@ -115,7 +118,28 @@ impl World {
             .await
     }
 
-    /// The signed-in address, and whether the session was extended.
+    async fn sign_in_at_google(&self, email: Option<&str>) -> Result<NewSession, AppError> {
+        let provider = Arc::new(FakeProvider(SocialIdentity {
+            provider: ProviderName::Google,
+            account_id: "42".to_owned(),
+            verified_email: email.map(|email| Email::parse(email).unwrap()),
+            name: String::new(),
+            image: None,
+        }));
+        FinishSocialSignIn::new(
+            SocialProviders {
+                google: provider.clone(),
+                github: provider,
+            },
+            self.store.clone(),
+            Arc::new(FakeIds::default()),
+            self.starter(),
+        )
+        .execute(ProviderName::Google, "code".into(), "verifier".into())
+        .await
+    }
+
+    /// The signed-in address, and whether the session now ends seven days from now.
     async fn session(&self, token: &SecretString) -> Option<(String, bool)> {
         GetSession::new(self.store.clone(), self.secrets.clone(), self.clock.clone())
             .execute(token)
@@ -124,7 +148,7 @@ impl World {
             .map(|active| {
                 (
                     active.user.email.to_string(),
-                    active.extended_until.is_some(),
+                    active.expires_at == self.clock.now() + Duration::WEEK,
                 )
             })
     }
@@ -147,7 +171,7 @@ async fn a_new_user_confirms_the_address_and_signs_in() {
     let session = world.sign_in(EMAIL, PASSWORD).await.unwrap();
     assert_eq!(
         world.session(&session.token).await,
-        Some((EMAIL.to_owned(), false))
+        Some((EMAIL.to_owned(), true))
     );
 }
 
@@ -340,13 +364,18 @@ async fn a_code_takes_over_an_account_that_somebody_else_prepared() {
 async fn a_session_is_extended_only_after_a_day_and_ends_after_seven() {
     let world = World::with_user().await;
     let token = world.sign_in(EMAIL, PASSWORD).await.unwrap().token;
+    let (extended, unchanged) = (
+        Some((EMAIL.to_owned(), true)),
+        Some((EMAIL.to_owned(), false)),
+    );
     world.clock.advance(Duration::DAY - Duration::SECOND);
-    assert_eq!(world.session(&token).await, Some((EMAIL.to_owned(), false)));
+    assert_eq!(world.session(&token).await, unchanged);
     world.clock.advance(Duration::SECOND);
-    assert_eq!(world.session(&token).await, Some((EMAIL.to_owned(), true)));
-    assert_eq!(world.session(&token).await, Some((EMAIL.to_owned(), false)));
-    world.clock.advance(Duration::WEEK - Duration::SECOND);
-    assert!(world.session(&token).await.is_some());
+    assert_eq!(world.session(&token).await, extended);
+    world.clock.advance(Duration::SECOND);
+    assert_eq!(world.session(&token).await, unchanged);
+    world.clock.advance(Duration::WEEK - Duration::seconds(2));
+    assert_eq!(world.session(&token).await, extended);
     world.clock.advance(Duration::WEEK);
     assert_eq!(world.session(&token).await, None);
 }
@@ -369,4 +398,58 @@ async fn the_sign_up_form_can_ask_whether_an_address_is_taken() {
     let check = CheckEmailExists::new(world.store.clone());
     assert!(check.execute("AN@example.com").await.unwrap());
     assert!(!check.execute("nobody@example.com").await.unwrap());
+}
+
+#[tokio::test]
+async fn a_new_person_from_google_gets_an_account() {
+    let world = World::new();
+    let session = world.sign_in_at_google(Some(EMAIL)).await.unwrap();
+    assert!(world.session(&session.token).await.is_some());
+    let user = world.store.user(EMAIL).unwrap().user;
+    assert!(user.is_email_verified && user.name == "an");
+    world.sign_in_at_google(Some(EMAIL)).await.unwrap();
+    assert_eq!(world.store.users.lock().unwrap().len(), 1);
+}
+
+#[tokio::test]
+async fn an_address_that_google_did_not_check_is_refused() {
+    let world = World::with_user().await;
+    assert_eq!(
+        code_of(world.sign_in_at_google(None).await),
+        "SOCIAL_EMAIL_NOT_VERIFIED"
+    );
+    assert_eq!(world.store.links.lock().unwrap().len(), 0);
+}
+
+#[tokio::test]
+async fn a_linked_account_works_even_when_the_address_changed() {
+    let world = World::with_user().await;
+    world.sign_in_at_google(Some(EMAIL)).await.unwrap();
+    let session = world.sign_in_at_google(None).await.unwrap();
+    assert!(world.session(&session.token).await.is_some());
+    assert!(
+        world.sign_in(EMAIL, PASSWORD).await.is_ok(),
+        "the password stays"
+    );
+}
+
+#[tokio::test]
+async fn linking_removes_what_somebody_else_prepared() {
+    let world = World::new();
+    world.sign_up(EMAIL, "attacker's password").await.unwrap();
+    world.sign_in_at_google(Some(EMAIL)).await.unwrap();
+    let error = world.sign_in(EMAIL, "attacker's password").await;
+    assert_eq!(code_of(error), "INVALID_CREDENTIALS");
+}
+
+#[tokio::test]
+async fn a_banned_user_cannot_come_in_through_google() {
+    let world = World::with_user().await;
+    world
+        .store
+        .change(EMAIL, |row| row.user.ban = Some(Ban { until: None }));
+    assert_eq!(
+        code_of(world.sign_in_at_google(Some(EMAIL)).await),
+        "USER_BANNED"
+    );
 }

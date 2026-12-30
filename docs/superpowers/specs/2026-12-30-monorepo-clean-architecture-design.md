@@ -136,10 +136,9 @@ A library must have at least 5,000 GitHub stars or 100,000 weekly downloads, a r
 | HTTP | `axum`, `tokio`, `tower-http` (CORS, body limits, timeouts, tracing) |
 | Database | `sqlx` |
 | OpenAPI | `utoipa`, `utoipa-axum` |
-| Validation | `validator` |
 | Password hashing | `scrypt` |
 | Google and GitHub sign-in | `oauth2` |
-| Session cookie | `tower-sessions`, with our own store over SQLx |
+| Session cookie | `axum-extra` cookies (`tower-sessions` keeps one opaque bag of data, not a user id and a hashed id) |
 | Files | `aws-sdk-s3` |
 | Email | `lettre`, through Resend's SMTP service |
 | Rate limit | `governor` |

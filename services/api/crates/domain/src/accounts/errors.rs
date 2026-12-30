@@ -20,6 +20,24 @@ pub fn email_not_verified() -> AppError {
     AppError::forbidden("EMAIL_NOT_VERIFIED", "Confirm your email address first")
 }
 
+/// The provider refused, or did not vouch for an address.
+#[must_use]
+pub fn social_email_not_verified() -> AppError {
+    AppError::forbidden(
+        "SOCIAL_EMAIL_NOT_VERIFIED",
+        "Confirm your email address at Google or GitHub first",
+    )
+}
+
+/// The sign-in at the provider did not work.
+#[must_use]
+pub fn social_sign_in_failed() -> AppError {
+    AppError::unavailable(
+        "SOCIAL_SIGN_IN_FAILED",
+        "Signing in with this service did not work",
+    )
+}
+
 /// An admin banned the user.
 #[must_use]
 pub fn user_banned() -> AppError {

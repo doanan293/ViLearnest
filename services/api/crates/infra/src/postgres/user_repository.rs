@@ -4,6 +4,7 @@ use api_domain::{
     accounts::{
         email::Email,
         ports::{Credentials, NewUser, UserRepository},
+        social::SocialIdentity,
         user::{Ban, User},
     },
     actor::Role,
@@ -119,6 +120,58 @@ impl UserRepository for PgUserRepository {
         Ok(true)
     }
 
+    async fn find_by_social(&self, identity: &SocialIdentity) -> Result<Option<User>, AppError> {
+        let row = sqlx::query_as!(
+            UserRow,
+            r#"SELECT u.id, u.name, u.email, u."emailVerified" AS email_verified, u.image, u.role,
+                      u.banned, u."banExpires" AS ban_expires
+               FROM account a JOIN "user" u ON u.id = a."userId"
+               WHERE a."providerId" = $1 AND a."accountId" = $2
+               ORDER BY a."createdAt" LIMIT 1"#,
+            identity.provider.as_str(),
+            identity.account_id
+        )
+        .fetch_optional(&self.pool)
+        .await
+        .map_err(database_error)?;
+        row.map(User::try_from).transpose()
+    }
+
+    async fn create_with_social(
+        &self,
+        id: &UserId,
+        email: &Email,
+        identity: &SocialIdentity,
+    ) -> Result<bool, AppError> {
+        let mut transaction = self.pool.begin().await.map_err(database_error)?;
+        let created = sqlx::query!(
+            r#"INSERT INTO "user" (id, name, email, "emailVerified", image)
+               VALUES ($1, $2, $3, true, $4) ON CONFLICT (email) DO NOTHING"#,
+            id.as_str(),
+            identity.display_name(email),
+            email.as_str(),
+            identity.image
+        )
+        .execute(&mut *transaction)
+        .await
+        .map_err(database_error)?;
+        if created.rows_affected() == 0 {
+            return Ok(false);
+        }
+        insert_link(&mut transaction, id, identity).await?;
+        transaction.commit().await.map_err(database_error)?;
+        Ok(true)
+    }
+
+    async fn link_social(&self, id: &UserId, identity: &SocialIdentity) -> Result<(), AppError> {
+        let mut transaction = self.pool.begin().await.map_err(database_error)?;
+        if prove_email(&mut transaction, id).await? {
+            remove_access(&mut transaction, id).await?;
+        }
+        insert_link(&mut transaction, id, identity).await?;
+        transaction.commit().await.map_err(database_error)
+    }
+
     async fn mark_email_verified(&self, id: &UserId) -> Result<(), AppError> {
         sqlx::query!(
             r#"UPDATE "user" SET "emailVerified" = true WHERE id = $1"#,
@@ -133,11 +186,7 @@ impl UserRepository for PgUserRepository {
     async fn claim(&self, id: &UserId) -> Result<(), AppError> {
         let mut transaction = self.pool.begin().await.map_err(database_error)?;
         if prove_email(&mut transaction, id).await? {
-            sqlx::query!(r#"DELETE FROM account WHERE "userId" = $1"#, id.as_str())
-                .execute(&mut *transaction)
-                .await
-                .map_err(database_error)?;
-            end_sessions(&mut transaction, id).await?;
+            remove_access(&mut transaction, id).await?;
         }
         transaction.commit().await.map_err(database_error)
     }
@@ -177,6 +226,37 @@ async fn prove_email(connection: &mut PgConnection, id: &UserId) -> Result<bool,
     .await
     .map_err(database_error)?;
     Ok(!was_verified)
+}
+
+/// Removes every password, link and session.
+async fn remove_access(connection: &mut PgConnection, id: &UserId) -> Result<(), AppError> {
+    sqlx::query!(r#"DELETE FROM account WHERE "userId" = $1"#, id.as_str())
+        .execute(&mut *connection)
+        .await
+        .map_err(database_error)?;
+    end_sessions(connection, id).await
+}
+
+/// The caller holds a lock on the user, so two sign-ins at once make one link.
+async fn insert_link(
+    connection: &mut PgConnection,
+    id: &UserId,
+    identity: &SocialIdentity,
+) -> Result<(), AppError> {
+    sqlx::query!(
+        r#"INSERT INTO account (id, "accountId", "providerId", "userId")
+           SELECT gen_random_uuid()::text, $1, $2, $3
+           WHERE NOT EXISTS (
+               SELECT FROM account WHERE "accountId" = $1 AND "providerId" = $2
+           )"#,
+        identity.account_id,
+        identity.provider.as_str(),
+        id.as_str()
+    )
+    .execute(connection)
+    .await
+    .map(drop)
+    .map_err(database_error)
 }
 
 /// Better Auth uses the user's id as the account id of a password.
