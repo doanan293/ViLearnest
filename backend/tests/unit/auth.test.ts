@@ -40,7 +40,7 @@ describe("auth configuration", () => {
       // Linking only when the provider says the email is verified: a trusted provider would
       // skip that check, and GitHub allows unverified addresses.
       expect(auth.options.account?.accountLinking?.enabled).toBe(true);
-      expect(auth.options.account?.accountLinking?.trustedProviders).toBeUndefined();
+      expect(auth.options.account?.accountLinking).not.toHaveProperty("trustedProviders");
     } finally {
       restoreEnv("AUTH_GITHUB_CLIENT_ID", originalGithubClientId);
       restoreEnv("AUTH_GITHUB_CLIENT_SECRET", originalGithubClientSecret);

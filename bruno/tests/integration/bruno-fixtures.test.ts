@@ -20,7 +20,7 @@ describe("run-scoped Bruno fixtures", () => {
     try {
       await cleanupRun(runA).catch(() => undefined);
       await cleanupRun(runB).catch(() => undefined);
-      await cleanupRun(runStorage).catch(() => undefined);
+      await cleanupRun(runStorage, async () => undefined).catch(() => undefined);
       await cleanupRun(
         runPaymentCleanup,
         undefined,
@@ -74,15 +74,15 @@ describe("run-scoped Bruno fixtures", () => {
         .insert(schema.course)
         .values({
           id: unrelatedCourseId,
-          title: "Unrelated Bruno Course",
-          description: "belongs to an unrelated test",
+          titleEn: "Unrelated Bruno Course",
+          descriptionEn: "belongs to an unrelated test",
           fileKey: "unrelated.png",
           price: 0,
           duration: 1,
           level: "Beginner",
           stripePriceId: "unrelated-bruno-fixture-price",
           category: "Testing",
-          smallDescription: "unrelated fixture",
+          smallDescriptionEn: "unrelated fixture",
           slug: unrelatedSlug,
           status: "Published",
           userId: unrelatedUserId,
