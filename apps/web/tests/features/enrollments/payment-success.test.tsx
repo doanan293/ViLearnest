@@ -3,9 +3,9 @@ import { render, screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { useSearchParams } from "next/navigation";
 import type React from "react";
-import PaymentSuccessfull from "@/app/[locale]/payment/success/page";
+import { PaymentConfirmation } from "@/features/enrollments/components/PaymentConfirmation";
 import { queryKeys } from "@/lib/query-keys";
-import { apiMock } from "../support/api-mock";
+import { apiMock } from "../../support/api-mock";
 
 const refresh = jest.fn();
 
@@ -52,7 +52,7 @@ function renderWithClient(ui: React.ReactElement) {
   return { invalidateSpy };
 }
 
-describe("PaymentSuccessfull", () => {
+describe("PaymentConfirmation", () => {
   afterEach(() => {
     jest.clearAllMocks();
   });
@@ -61,7 +61,7 @@ describe("PaymentSuccessfull", () => {
     mockUseSearchParams.mockReturnValue(new URLSearchParams("session_id=cs_123"));
     apiMock.POST.mockResolvedValue(undefined);
 
-    const { invalidateSpy } = renderWithClient(<PaymentSuccessfull />);
+    const { invalidateSpy } = renderWithClient(<PaymentConfirmation />);
 
     await waitFor(() =>
       expect(apiMock.POST).toHaveBeenCalledWith("/api/v1/enrollments/confirm", {
@@ -87,7 +87,7 @@ describe("PaymentSuccessfull", () => {
     apiMock.POST.mockResolvedValueOnce(undefined);
     const user = userEvent.setup();
 
-    renderWithClient(<PaymentSuccessfull />);
+    renderWithClient(<PaymentConfirmation />);
 
     const retry = await screen.findByRole("button", { name: /retry/i });
     await user.click(retry);

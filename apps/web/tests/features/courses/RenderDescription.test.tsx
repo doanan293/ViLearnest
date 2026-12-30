@@ -3,7 +3,7 @@
  */
 
 import { renderToString } from "react-dom/server";
-import { RenderDescription } from "@/components/rich-text-editor/RenderDescription";
+import { RenderDescription } from "@/features/courses/components/RenderDescription";
 
 describe("RenderDescription", () => {
   it("renders TipTap JSON during server rendering without browser globals", () => {

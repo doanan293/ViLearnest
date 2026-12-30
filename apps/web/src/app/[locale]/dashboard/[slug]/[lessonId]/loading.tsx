@@ -1,4 +1,4 @@
-import { LessonSkeleton } from "./_components/LessonSkeleton";
+import { LessonSkeleton } from "@/features/learning";
 
 export default function Loading() {
   return <LessonSkeleton />;

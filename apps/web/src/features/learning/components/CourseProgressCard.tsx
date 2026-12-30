@@ -9,7 +9,7 @@ import { Progress } from "@/components/ui/progress";
 import { useConstructUrl } from "@/hooks/use-construct-url";
 import { Link } from "@/i18n/navigation";
 import { levelLabel } from "@/lib/course-labels";
-import { useCourseSidebarIntentPrefetch } from "../hooks/use-intent-prefetch";
+import { useCourseSidebarIntentPrefetch } from "../hooks/use-course-player-query";
 import { progressPercentage } from "../lib/course-progress";
 
 interface iAppProps {

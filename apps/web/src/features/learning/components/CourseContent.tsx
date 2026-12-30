@@ -2,12 +2,12 @@
 import { BookIcon, CheckCircle } from "lucide-react";
 import { useTranslations } from "next-intl";
 import { toast } from "sonner";
-import { RenderDescription } from "@/components/rich-text-editor/RenderDescription";
 import { Button } from "@/components/ui/button";
-import { useLessonContentQuery } from "@/features/courses/hooks/use-course-player-query";
-import { useMarkLessonCompleteMutation } from "@/features/courses/hooks/use-enrollment-mutations";
+import { RenderDescription } from "@/features/courses";
 import { useConfetti } from "@/hooks/use-confetti";
 import { useConstructUrl } from "@/hooks/use-construct-url";
+import { useCompleteLessonMutation } from "../hooks/use-complete-lesson-mutation";
+import { useLessonContentQuery } from "../hooks/use-course-player-query";
 import { LessonSkeleton } from "./LessonSkeleton";
 
 interface iAppProps {
@@ -53,7 +53,7 @@ function VideoPlayer({
 }
 
 export function CourseContent({ lessonId }: iAppProps) {
-  const markComplete = useMarkLessonCompleteMutation();
+  const markComplete = useCompleteLessonMutation();
   const { data } = useLessonContentQuery(lessonId);
   const { triggerConfetti } = useConfetti();
   const t = useTranslations("dashboard");

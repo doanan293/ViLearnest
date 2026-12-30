@@ -1,12 +1,12 @@
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { renderHook } from "@testing-library/react";
 import type { ReactNode } from "react";
+import { useAdminCourseIntentPrefetch } from "@/features/courses/hooks/use-intent-prefetch";
+import { useEnrollmentStatusIntentPrefetch } from "@/features/enrollments";
 import {
-  useAdminCourseIntentPrefetch,
   useCourseSidebarIntentPrefetch,
-  useEnrollmentStatusIntentPrefetch,
   useLessonContentIntentPrefetch,
-} from "@/features/courses/hooks/use-intent-prefetch";
+} from "@/features/learning/hooks/use-course-player-query";
 import { queryKeys } from "@/lib/query-keys";
 
 jest.mock("next-intl", () => ({

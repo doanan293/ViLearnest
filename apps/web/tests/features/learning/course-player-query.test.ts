@@ -1,12 +1,12 @@
 import { QueryClient } from "@tanstack/react-query";
 import type { LearnerCourse, LessonPage } from "@vilearnest/api-client";
+import { enrollmentStatusQueryOptions } from "@/features/enrollments/hooks/use-enrollment-status-query";
 import {
   courseSidebarQueryOptions,
-  enrollmentStatusQueryOptions,
   lessonContentQueryOptions,
   markLessonCompleted,
   rollbackCoursePlayerProgress,
-} from "@/features/courses/hooks/use-course-player-query";
+} from "@/features/learning/hooks/use-course-player-query";
 import { queryKeys } from "@/lib/query-keys";
 import { queryStaleTimes } from "@/lib/query-stale-times";
 import { createLearnerCourse, createLessonPage } from "../../support/courses";

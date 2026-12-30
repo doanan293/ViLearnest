@@ -1,5 +1,5 @@
 import { getTranslations } from "next-intl/server";
-import { getCourseSidebarData } from "@/features/courses/server";
+import { getCourseSidebarData } from "@/features/learning/server";
 import { redirect } from "@/i18n/navigation";
 import type { Locale } from "@/i18n/pathname";
 

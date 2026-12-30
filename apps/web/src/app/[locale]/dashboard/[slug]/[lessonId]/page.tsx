@@ -1,9 +1,8 @@
 import { QueryClient } from "@tanstack/react-query";
-import { lessonContentQueryOptions } from "@/features/courses/hooks/use-course-player-query";
-import { getLessonContent } from "@/features/courses/server";
+import { CourseContent, lessonContentQueryOptions } from "@/features/learning";
+import { getLessonContent } from "@/features/learning/server";
 import type { Locale } from "@/i18n/pathname";
 import { QueryHydrationBoundary } from "@/lib/query-hydration";
-import { CourseContent } from "./_components/CourseContent";
 
 type Params = Promise<{ lessonId: string; locale: string }>;
 

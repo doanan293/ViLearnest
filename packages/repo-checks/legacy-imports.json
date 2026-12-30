@@ -1,7 +1,4 @@
 [
-  "feature-entry: apps/web/src/app/[locale]/(public)/_components/PublicCourseCard.tsx -> apps/web/src/features/courses/hooks/use-intent-prefetch.ts",
-  "feature-entry: apps/web/src/app/[locale]/(public)/courses/[slug]/_components/EnrollmentButton.tsx -> apps/web/src/features/courses/hooks/use-enrollment-mutations.ts",
-  "feature-entry: apps/web/src/app/[locale]/(public)/courses/[slug]/_components/EnrollmentCta.tsx -> apps/web/src/features/courses/hooks/use-course-player-query.ts",
   "feature-entry: apps/web/src/app/[locale]/admin/_components/AdminEnrollmentChartSection.tsx -> apps/web/src/features/courses/hooks/use-admin-course-queries.ts",
   "feature-entry: apps/web/src/app/[locale]/admin/_components/AdminRecentCoursesSection.tsx -> apps/web/src/features/courses/hooks/use-admin-course-queries.ts",
   "feature-entry: apps/web/src/app/[locale]/admin/_components/AdminSectionCards.tsx -> apps/web/src/features/courses/hooks/use-admin-course-queries.ts",
@@ -25,13 +22,7 @@
   "feature-entry: apps/web/src/app/[locale]/admin/users/[userId]/profile/page.tsx -> apps/web/src/features/users/hooks/use-profile-query.ts",
   "feature-entry: apps/web/src/app/[locale]/admin/users/page.tsx -> apps/web/src/features/users/components/AdminUsersClientSection.tsx",
   "feature-entry: apps/web/src/app/[locale]/admin/users/page.tsx -> apps/web/src/features/users/hooks/use-admin-users-query.ts",
-  "feature-entry: apps/web/src/app/[locale]/dashboard/[slug]/[lessonId]/_components/CourseContent.tsx -> apps/web/src/features/courses/hooks/use-course-player-query.ts",
-  "feature-entry: apps/web/src/app/[locale]/dashboard/[slug]/[lessonId]/_components/CourseContent.tsx -> apps/web/src/features/courses/hooks/use-enrollment-mutations.ts",
-  "feature-entry: apps/web/src/app/[locale]/dashboard/[slug]/[lessonId]/page.tsx -> apps/web/src/features/courses/hooks/use-course-player-query.ts",
-  "feature-entry: apps/web/src/app/[locale]/dashboard/[slug]/layout.tsx -> apps/web/src/features/courses/hooks/use-course-player-query.ts",
   "feature-entry: apps/web/src/app/[locale]/dashboard/settings/profile/page.tsx -> apps/web/src/features/users/hooks/use-profile-query.ts",
-  "feature-entry: apps/web/src/app/[locale]/payment/success/page.tsx -> apps/web/src/features/courses/hooks/use-enrollment-mutations.ts",
-  "features-below-app: apps/web/src/features/courses/components/AvailableCoursesClientSection.tsx -> apps/web/src/app/[locale]/(public)/_components/PublicCourseCard.tsx",
   "no-cycle: bruno/tooling/brunoPaymentRuntime.ts -> bruno/tooling/fixtures/fixtures.ts",
   "no-cycle: bruno/tooling/fixtures/fixtures.ts -> bruno/tooling/brunoPaymentRuntime.ts"
 ]

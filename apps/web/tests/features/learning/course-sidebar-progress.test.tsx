@@ -1,8 +1,8 @@
 import { QueryClient, QueryClientProvider, useQueryClient } from "@tanstack/react-query";
 import { fireEvent, render, screen, waitFor } from "@testing-library/react";
 import type React from "react";
-import { CourseSidebar } from "@/features/courses/components/CourseSidebar";
-import { markLessonCompleted } from "@/features/courses/hooks/use-course-player-query";
+import { CourseSidebar } from "@/features/learning/components/CourseSidebar";
+import { markLessonCompleted } from "@/features/learning/hooks/use-course-player-query";
 import { queryKeys } from "@/lib/query-keys";
 import { createLearnerCourse } from "../../support/courses";
 

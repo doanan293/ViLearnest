@@ -2,7 +2,7 @@ import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { render, screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { ApiError } from "@vilearnest/api-client";
-import { EnrollmentCta } from "@/app/[locale]/(public)/courses/[slug]/_components/EnrollmentCta";
+import { EnrollmentCta } from "@/features/enrollments/components/EnrollmentCta";
 import { apiMock } from "../../support/api-mock";
 
 jest.mock("next-intl", () => ({

@@ -1,8 +1,7 @@
 import { QueryClient } from "@tanstack/react-query";
 import type { ReactNode } from "react";
-import { CourseSidebar } from "@/features/courses";
-import { courseSidebarQueryOptions } from "@/features/courses/hooks/use-course-player-query";
-import { getCourseSidebarData } from "@/features/courses/server";
+import { CourseSidebar, courseSidebarQueryOptions } from "@/features/learning";
+import { getCourseSidebarData } from "@/features/learning/server";
 import type { Locale } from "@/i18n/pathname";
 import { QueryHydrationBoundary } from "@/lib/query-hydration";
 

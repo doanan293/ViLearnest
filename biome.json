@@ -198,7 +198,6 @@
         "bruno/tooling/runner.mjs",
         "apps/web/src/components/rich-text-editor/Menubar.tsx",
         "apps/web/src/components/ui/chart.tsx",
-        "apps/web/src/features/courses/components/LessonItem.tsx",
         "apps/web/tests/lib/e2e-server-runner.test.ts"
       ],
       "linter": {
@@ -259,10 +258,8 @@
         "bruno/tooling/fixtures/fixtures.ts",
         "bruno/tooling/fixtures/runStore.ts",
         "bruno/tooling/runner.mjs",
-        "apps/web/src/app/\\[locale\\]/payment/success/page.tsx",
         "apps/web/src/components/ui/button.tsx",
-        "apps/web/src/components/ui/calendar.tsx",
-        "apps/web/src/features/courses/components/LessonItem.tsx"
+        "apps/web/src/components/ui/calendar.tsx"
       ],
       "linter": {
         "rules": {

@@ -2,7 +2,7 @@ import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { render, screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { toast } from "sonner";
-import { EnrollmentButton } from "@/app/[locale]/(public)/courses/[slug]/_components/EnrollmentButton";
+import { EnrollmentButton } from "@/features/enrollments/components/EnrollmentButton";
 import { queryKeys } from "@/lib/query-keys";
 import { apiMock } from "../../support/api-mock";
 

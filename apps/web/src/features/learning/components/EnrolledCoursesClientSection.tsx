@@ -2,8 +2,8 @@
 
 import { useTranslations } from "next-intl";
 import { EmptyState } from "@/components/general/EmptyState";
-import { useEnrolledCoursesQuery } from "@/features/courses/hooks/use-dashboard-courses-query";
-import { CourseGridSkeleton } from "./CourseCardSkeleton";
+import { useEnrolledCoursesQuery } from "../hooks/use-dashboard-courses-query";
+import { CourseGridSkeleton } from "./CourseGridSkeleton";
 import { CourseProgressCard } from "./CourseProgressCard";
 
 export function EnrolledCoursesClientSection() {

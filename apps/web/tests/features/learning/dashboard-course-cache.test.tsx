@@ -3,12 +3,12 @@ import { join } from "node:path";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { render, screen } from "@testing-library/react";
 import type { ReactElement } from "react";
-import { AvailableCoursesClientSection } from "@/features/courses/components/AvailableCoursesClientSection";
-import { EnrolledCoursesClientSection } from "@/features/courses/components/EnrolledCoursesClientSection";
+import { AvailableCoursesClientSection } from "@/features/learning/components/AvailableCoursesClientSection";
+import { EnrolledCoursesClientSection } from "@/features/learning/components/EnrolledCoursesClientSection";
 import {
   availableCoursesQueryOptions,
   enrolledCoursesQueryOptions,
-} from "@/features/courses/hooks/use-dashboard-courses-query";
+} from "@/features/learning/hooks/use-dashboard-courses-query";
 import { queryKeys } from "@/lib/query-keys";
 import { queryStaleTimes } from "@/lib/query-stale-times";
 import { createCourseSummary } from "../../support/courses";
@@ -56,7 +56,7 @@ function renderWithClient(ui: ReactElement, queryClient: QueryClient) {
 describe("dashboard course cache hooks", () => {
   it("defines enrolled and available dashboard query hooks", () => {
     const source = readFileSync(
-      join(process.cwd(), "src", "features", "courses", "hooks", "use-dashboard-courses-query.ts"),
+      join(process.cwd(), "src", "features", "learning", "hooks", "use-dashboard-courses-query.ts"),
       "utf8",
     );
 

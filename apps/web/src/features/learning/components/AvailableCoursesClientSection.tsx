@@ -1,10 +1,10 @@
 "use client";
 
 import { useTranslations } from "next-intl";
-import { PublicCourseCard } from "@/app/[locale]/(public)/_components/PublicCourseCard";
 import { EmptyState } from "@/components/general/EmptyState";
-import { useAvailableCoursesQuery } from "@/features/courses/hooks/use-dashboard-courses-query";
-import { CourseGridSkeleton } from "./CourseCardSkeleton";
+import { PublicCourseCard } from "@/features/courses";
+import { useAvailableCoursesQuery } from "../hooks/use-dashboard-courses-query";
+import { CourseGridSkeleton } from "./CourseGridSkeleton";
 
 export function AvailableCoursesClientSection() {
   const t = useTranslations("dashboard");

@@ -1,4 +1,4 @@
-import { PublicCourseCardSkeleton } from "../_components/PublicCourseCard";
+import { PublicCourseCardSkeleton } from "@/features/courses";
 
 export default function Loading() {
   return (

@@ -3,9 +3,9 @@ import { ApiError } from "@vilearnest/api-client";
 import { adminGetDashboardStats } from "@/app/data/admin/admin-get-dashboard-stats";
 import { getAllCourses } from "@/features/courses/api/get-all-courses";
 import { getIndividualCourse } from "@/features/courses/api/get-course";
-import { getCourseSidebarData } from "@/features/courses/api/get-course-sidebar-data";
-import { getEnrolledCourses } from "@/features/courses/api/get-enrolled-courses";
-import { getLessonContent } from "@/features/courses/api/get-lesson-content";
+import { getCourseSidebarData } from "@/features/learning/api/get-course-sidebar-data";
+import { getEnrolledCourses } from "@/features/learning/api/get-enrolled-courses";
+import { getLessonContent } from "@/features/learning/api/get-lesson-content";
 
 jest.mock("next/headers", () => ({ headers: async () => new Headers() }));
 jest.mock("next/navigation", () => ({

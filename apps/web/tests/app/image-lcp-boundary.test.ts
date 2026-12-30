@@ -10,8 +10,8 @@ function readSource(pathFromSrc: string) {
 
 describe("image LCP boundaries", () => {
   it("sets responsive sizes on course card images", () => {
-    const publicCard = readSource("app/[locale]/(public)/_components/PublicCourseCard.tsx");
-    const dashboardCard = readSource("features/courses/components/CourseProgressCard.tsx");
+    const publicCard = readSource("features/courses/components/PublicCourseCard.tsx");
+    const dashboardCard = readSource("features/learning/components/CourseProgressCard.tsx");
     const adminCard = readSource("app/[locale]/admin/courses/_components/AdminCourseCard.tsx");
 
     expect(publicCard).toContain(`sizes="${cardImageSizes}"`);
@@ -20,7 +20,7 @@ describe("image LCP boundaries", () => {
   });
 
   it("keeps the course detail cover prioritized with responsive sizes", () => {
-    const detailPage = readSource("app/[locale]/(public)/courses/[slug]/page.tsx");
+    const detailPage = readSource("features/courses/components/CourseOverview.tsx");
 
     expect(detailPage).toContain(`sizes="${detailCoverSizes}"`);
     expect(detailPage).toContain("priority");

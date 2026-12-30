@@ -1,4 +1,4 @@
-import { CourseGridSkeleton } from "@/features/courses";
+import { CourseGridSkeleton } from "@/features/learning";
 
 export default function Loading() {
   return (

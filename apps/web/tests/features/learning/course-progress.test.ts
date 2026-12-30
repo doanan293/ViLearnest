@@ -3,7 +3,7 @@ import {
   countLessons,
   progressPercentage,
   withoutEnrolled,
-} from "@/features/courses/lib/course-progress";
+} from "@/features/learning/lib/course-progress";
 import { createLearnerCourse } from "../../support/courses";
 
 describe("course progress", () => {

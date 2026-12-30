@@ -1,9 +1,9 @@
 import { QueryClient } from "@tanstack/react-query";
 import { getLocale } from "next-intl/server";
-import { enrolledCoursesQueryOptions } from "@/features/courses/hooks/use-dashboard-courses-query";
 import type { Locale } from "@/i18n/pathname";
 import { hydrateQueryClient, prefetch, QueryHydrationBoundary } from "@/lib/query-hydration";
 import { getEnrolledCourses } from "../api/get-enrolled-courses";
+import { enrolledCoursesQueryOptions } from "../hooks/use-dashboard-courses-query";
 import { EnrolledCoursesClientSection } from "./EnrolledCoursesClientSection";
 
 export async function EnrolledCoursesSection() {

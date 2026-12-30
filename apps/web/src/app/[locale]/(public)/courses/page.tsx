@@ -1,7 +1,7 @@
 import { getLocale, getTranslations } from "next-intl/server";
+import { PublicCourseCard } from "@/features/courses";
 import { getAllCourses } from "@/features/courses/server";
 import type { Locale } from "@/i18n/pathname";
-import { PublicCourseCard } from "../_components/PublicCourseCard";
 
 export const dynamic = "force-dynamic";
 

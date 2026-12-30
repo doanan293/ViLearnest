@@ -4,9 +4,9 @@ import { Loader2 } from "lucide-react";
 import { useTranslations } from "next-intl";
 import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
-import { useEnrollCourseMutation } from "@/features/courses/hooks/use-enrollment-mutations";
 import { useRouter } from "@/i18n/navigation";
 import { HttpStatus } from "@/lib/constants/http";
+import { useEnrollCourseMutation } from "../hooks/use-enrollment-mutations";
 
 export function EnrollmentButton({ courseId }: { courseId: string }) {
   const enrollMutation = useEnrollCourseMutation();

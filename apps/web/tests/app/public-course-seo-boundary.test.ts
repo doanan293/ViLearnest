@@ -12,15 +12,7 @@ describe("public course SEO boundary", () => {
       "utf8",
     );
     const card = readFileSync(
-      join(
-        process.cwd(),
-        "src",
-        "app",
-        "[locale]",
-        "(public)",
-        "_components",
-        "PublicCourseCard.tsx",
-      ),
+      join(process.cwd(), "src/features/courses/components/PublicCourseCard.tsx"),
       "utf8",
     );
 

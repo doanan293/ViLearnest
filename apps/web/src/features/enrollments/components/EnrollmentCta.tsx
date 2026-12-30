@@ -1,8 +1,8 @@
 "use client";
 import { useTranslations } from "next-intl";
 import { buttonVariants } from "@/components/ui/button";
-import { useEnrollmentStatusQuery } from "@/features/courses/hooks/use-course-player-query";
 import { Link } from "@/i18n/navigation";
+import { useEnrollmentStatusQuery } from "../hooks/use-enrollment-status-query";
 import { EnrollmentButton } from "./EnrollmentButton";
 
 export function EnrollmentCta({ courseId }: { courseId: string }) {
