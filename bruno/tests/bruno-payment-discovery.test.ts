@@ -1,3 +1,4 @@
+import { expect, it } from "@jest/globals";
 import type Stripe from "stripe";
 import { discoverRunPaymentResources } from "../tooling/brunoPaymentRuntime.js";
 import type { RunManifest, RunRef } from "../tooling/fixtures/types.js";

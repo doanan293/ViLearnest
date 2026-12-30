@@ -1,5 +1,6 @@
 import { readFile } from "node:fs/promises";
 import { join } from "node:path";
+import { expect, it } from "@jest/globals";
 import {
   type CoverageEntry,
   collectRegisteredRoutes,

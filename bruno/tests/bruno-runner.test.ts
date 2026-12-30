@@ -1,4 +1,4 @@
-import { jest } from "@jest/globals";
+import { expect, it, jest } from "@jest/globals";
 import { CORE_SUITES, redactReport, runSuites, selectSuites } from "../tooling/runner.mjs";
 
 function dependencies() {
