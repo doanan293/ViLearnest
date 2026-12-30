@@ -30,7 +30,8 @@
     "quickCreate": "Quick Create",
     "analytics": "Analytics",
     "projects": "Projects",
-    "team": "Team"
+    "team": "Team",
+    "openMenu": "Open menu"
   },
   "auth": {
     "terms": "Terms of service",
@@ -60,7 +61,8 @@
       "description": "We have sent a verification code to your email address. Please open the email and paste the code below.",
       "hint": "Enter the 6-digit code sent to your email",
       "password": "The password you signed up with",
-      "submit": "Verify Email"
+      "submit": "Verify Email",
+      "resend": "Send a new code"
     },
     "forgotPassword": {
       "title": "Reset password",
@@ -259,7 +261,12 @@
       "Draft": "Draft",
       "Published": "Published",
       "Archived": "Archived"
-    }
+    },
+    "deleteLessonNamed": "Delete the lesson {title}",
+    "deleteChapterNamed": "Delete the chapter {title}",
+    "moveNamed": "Move {title}",
+    "lessonsNamed": "Lessons of {title}",
+    "actionsNamed": "Actions for {title}"
   },
   "payment": {
     "successTitle": "Payment Successful",
@@ -291,7 +298,7 @@
       "CHECKOUT_NOT_FOUND": "We could not find this payment.",
       "CHECKOUT_NOT_PAID": "The payment is not complete yet. Try again in a moment.",
       "CHECKOUT_NOT_YOURS": "This payment belongs to another account.",
-      "COURSE_HAS_ENROLLMENTS": "Learners are enrolled in this course, so it cannot be deleted. Archive it instead.",
+      "COURSE_HAS_ENROLLMENTS": "Learners have this course or may still be paying for it, so it cannot be deleted. Archive it instead.",
       "COURSE_NOT_FOUND": "This course does not exist or is not published.",
       "COURSE_SLUG_TAKEN": "Another course already uses this slug.",
       "DATABASE_UNAVAILABLE": "The service is busy. Try again in a moment.",
@@ -354,7 +361,8 @@
     "lessonCompleted": "Lesson completed",
     "enrolled": "You are enrolled in this course",
     "fileUploaded": "File uploaded",
-    "fileRemoved": "File removed"
+    "fileRemoved": "File removed",
+    "codeSent": "A code is on its way. If it does not arrive, look in your spam folder or try again in a minute."
   },
   "profile": {
     "title": "Profile",
@@ -426,7 +434,11 @@
     "unverified": "Unverified",
     "edit": "Edit",
     "editTitle": "Edit user profile",
-    "editing": "Editing {name} ({email})"
+    "editing": "Editing {name} ({email})",
+    "roles": {
+      "admin": "Admin",
+      "user": "Learner"
+    }
   },
   "uploader": {
     "drop": "Drop your files here or <link>click to upload</link>",
@@ -463,11 +475,15 @@
     "titleRequired": "Enter a title in English or Vietnamese",
     "fileRequired": "File is required",
     "wholeNumber": "Enter a whole number",
-    "price": "Price must be a positive number",
+    "price": "Enter a price, or 0 for a free course",
     "hoursMin": "Duration must be at least {limit} hour",
     "hoursMax": "Duration must be at most {limit} hours",
     "link": "Enter a valid link",
     "phone": "Enter a valid phone number",
     "dateInFuture": "Date of birth cannot be in the future"
+  },
+  "metadata": {
+    "title": "ViLearnest - Learn anything you want",
+    "description": "ViLearnest is a modern learning management system (LMS) that makes it easy to create, manage, and sell online courses"
   }
 }

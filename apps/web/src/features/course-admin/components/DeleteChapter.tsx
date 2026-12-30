@@ -15,7 +15,15 @@ import {
 import { Button } from "@/components/ui/button";
 import { useDeleteChapterMutation } from "../hooks/use-admin-course-structure-mutations";
 
-export function DeleteChapter({ chapterId, courseId }: { chapterId: string; courseId: string }) {
+export function DeleteChapter({
+  chapterId,
+  courseId,
+  title,
+}: {
+  chapterId: string;
+  courseId: string;
+  title: string;
+}) {
   const [open, setOpen] = useState(false);
   const deleteChapter = useDeleteChapterMutation(courseId);
   const t = useTranslations("admin");
@@ -33,7 +41,7 @@ export function DeleteChapter({ chapterId, courseId }: { chapterId: string; cour
   return (
     <AlertDialog open={open} onOpenChange={setOpen}>
       <AlertDialogTrigger asChild>
-        <Button variant="ghost">
+        <Button variant="ghost" aria-label={t("deleteChapterNamed", { title })}>
           <Trash2 className="size-4" />
         </Button>
       </AlertDialogTrigger>

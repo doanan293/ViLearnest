@@ -1,55 +1,17 @@
 "use client";
-import { BookIcon, CheckCircle } from "lucide-react";
+import { CheckCircle } from "lucide-react";
 import { useTranslations } from "next-intl";
 import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
 import { RenderDescription } from "@/features/courses";
 import { useConfetti } from "@/hooks/use-confetti";
-import { storageUrl } from "@/lib/storage-url";
 import { useCompleteLessonMutation } from "../hooks/use-complete-lesson-mutation";
 import { useLessonContentQuery } from "../hooks/use-course-player-query";
 import { LessonSkeleton } from "./LessonSkeleton";
+import { LessonVideo } from "./LessonVideo";
 
 interface iAppProps {
   lessonId: string;
-}
-
-function VideoPlayer({
-  browserNoVideo,
-  noCaptions,
-  noVideo,
-  thumbnailKey,
-  videoKey,
-}: {
-  browserNoVideo: string;
-  noCaptions: string;
-  noVideo: string;
-  thumbnailKey: string;
-  videoKey: string;
-}) {
-  const videoUrl = storageUrl(videoKey);
-  const thumbnailUrl = storageUrl(thumbnailKey);
-
-  if (!videoKey) {
-    return (
-      <div className="aspect-video bg-muted rounded-lg flex flex-col items-center justify-center">
-        <BookIcon className="size-16 text-primary mb-4" />
-        <p className="text-muted-foreground">{noVideo}</p>
-      </div>
-    );
-  }
-
-  return (
-    <div className="aspect-video bg-black rounded-lg relative overflow-hidden">
-      <video className="w-full h-full object-cover" poster={thumbnailUrl} controls>
-        <source src={videoUrl} type="video/mp4" />
-        <source src={videoUrl} type="video/webm" />
-        <source src={videoUrl} type="video/ogg" />
-        <track kind="captions" label={noCaptions} />
-        {browserNoVideo}
-      </video>
-    </div>
-  );
 }
 
 export function CourseContent({ lessonId }: iAppProps) {
@@ -79,13 +41,7 @@ export function CourseContent({ lessonId }: iAppProps) {
 
   return (
     <div className="flex flex-col h-full bg-background pl-6">
-      <VideoPlayer
-        thumbnailKey={lesson.thumbnailKey ?? ""}
-        videoKey={lesson.videoKey ?? ""}
-        noVideo={t("noVideo")}
-        noCaptions={t("noCaptions")}
-        browserNoVideo={t("browserNoVideo")}
-      />
+      <LessonVideo thumbnailKey={lesson.thumbnailKey} videoKey={lesson.videoKey} />
       <div className="py-4 border-b">
         {lesson.completed ? (
           <Button variant="outline" className="bg-green-500/10 text-green-500 hover:text-green-600">

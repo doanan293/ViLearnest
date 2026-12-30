@@ -3,6 +3,7 @@ import { type FormEvent, useState } from "react";
 import { toast } from "sonner";
 import { useRouter } from "@/i18n/navigation";
 import { PASSWORD_LENGTH } from "../lib/schemas";
+import { verifyEmailPage } from "../lib/verify-email-page";
 import { useSignUpEmailMutation } from "./use-auth-command-mutations";
 
 const EMPTY = { name: "", email: "", password: "", confirmPassword: "" };
@@ -38,11 +39,9 @@ export function useSignUpForm() {
             toast.error(tErrors("emailAlreadyExists"));
             return;
           }
-          toast.success(tToasts("accountCreated"));
-          router.push({
-            pathname: "/verify-request",
-            query: { email: account.email, type: "signup" },
-          });
+          if (account.isCodeSent) toast.success(tToasts("accountCreated"));
+          else toast.error(tErrors("codes.EMAIL_NOT_SENT"));
+          router.push(verifyEmailPage(account.email));
         },
       },
     );

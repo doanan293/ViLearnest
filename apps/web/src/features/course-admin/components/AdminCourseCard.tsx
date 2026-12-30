@@ -34,7 +34,11 @@ export function AdminCourseCard({ data }: iAppProps) {
       <div className="absolute top-2 right-2 z-10">
         <DropdownMenu>
           <DropdownMenuTrigger asChild>
-            <Button variant="secondary" size="icon">
+            <Button
+              variant="secondary"
+              size="icon"
+              aria-label={t("actionsNamed", { title: data.title })}
+            >
               <MoreVertical className="size-4" />
             </Button>
           </DropdownMenuTrigger>

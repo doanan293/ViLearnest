@@ -56,7 +56,7 @@ describe("signing in", () => {
 
     await expect(
       result.current.mutateAsync({ email: " AN@example.com", name: "An", password }),
-    ).resolves.toEqual({ email, isNew: true });
+    ).resolves.toEqual({ email, isNew: true, isCodeSent: true });
 
     expect(apiMock.POST.mock.calls).toEqual([
       ["/api/v1/auth/email-exists", { body: { email } }],

@@ -32,6 +32,16 @@ describe("bilingual course schemas", () => {
     expect(result.error?.issues).toMatchObject([{ path: [name], message: "wholeNumber" }]);
   });
 
+  it("accepts a free course, but not an empty price", () => {
+    const read = (price: unknown) =>
+      courseSchema.safeParse({ ...course, titleVi: "Khóa A", price });
+
+    expect(read("0").data?.price).toBe(0);
+    for (const price of ["", undefined, "-1"]) {
+      expect(read(price).error?.issues).toMatchObject([{ path: ["price"], message: "price" }]);
+    }
+  });
+
   it("rejects a course with no title in either language on titleEn", () => {
     const result = courseSchema.safeParse(course);
 

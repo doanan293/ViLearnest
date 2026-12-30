@@ -1,7 +1,9 @@
+import { ApiError } from "@vilearnest/api-client";
 import { useTranslations } from "next-intl";
 import { type FormEvent, useState } from "react";
 import { toast } from "sonner";
 import { useRouter } from "@/i18n/navigation";
+import { verifyEmailPage } from "../lib/verify-email-page";
 import { useSignInEmailMutation } from "./use-auth-command-mutations";
 
 const EMPTY = { email: "", password: "" };
@@ -24,6 +26,12 @@ export function useSignInForm() {
       onSuccess: () => {
         toast.success(tToasts("signedIn"));
         router.replace("/");
+      },
+      onError: (error) => {
+        // Their first code is lost or too old. That page can send another one.
+        if (error instanceof ApiError && error.code === "EMAIL_NOT_VERIFIED") {
+          router.push(verifyEmailPage(values.email));
+        }
       },
     });
   }

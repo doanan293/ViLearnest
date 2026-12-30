@@ -73,7 +73,14 @@ export const courseSchema = z
     descriptionEn: z.string(),
     descriptionVi: z.string(),
     fileKey: z.string().min(1, { message: "fileRequired" }),
-    price: z.coerce.number().int({ message: "wholeNumber" }).min(1, { message: "price" }),
+    price: z.preprocess(
+      // An empty field is not a free course.
+      (value) => (value === "" ? undefined : value),
+      z.coerce
+        .number({ message: "price" })
+        .int({ message: "wholeNumber" })
+        .min(0, { message: "price" }),
+    ),
     duration: z.coerce
       .number()
       .int({ message: "wholeNumber" })

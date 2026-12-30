@@ -3,6 +3,7 @@ import type {
   CodeBody,
   PasswordSignInBody,
   ResetPasswordBody,
+  SendCodeBody,
   SignUpBody,
   SocialSignInBody,
   VerifyEmailBody,
@@ -38,18 +39,32 @@ export function useSignInEmailMutation() {
   });
 }
 
-/** Creates an account and sends the code that confirms its email address. */
+/**
+ * Creates an account and sends the code that confirms its email address. The account stays when the
+ * code cannot be sent, so that is not an error: the next page can send another one.
+ */
 export function useSignUpEmailMutation() {
   return useMutation({
     mutationFn: async ({ name, password, ...input }: SignUpBody) => {
       const email = normalizeEmail(input.email);
       const { exists } = await browserApi.POST("/api/v1/auth/email-exists", { body: { email } });
-      if (exists) return { email, isNew: false };
+      if (exists) return { email, isNew: false, isCodeSent: false };
 
       await browserApi.POST("/api/v1/auth/sign-up", { body: { email, name, password } });
-      await browserApi.POST("/api/v1/auth/codes", { body: { email, purpose: "verify-email" } });
-      return { email, isNew: true };
+      try {
+        await browserApi.POST("/api/v1/auth/codes", { body: { email, purpose: "verify-email" } });
+        return { email, isNew: true, isCodeSent: true };
+      } catch {
+        return { email, isNew: true, isCodeSent: false };
+      }
     },
+  });
+}
+
+/** Sends a new code to somebody who waits for one. */
+export function useSendCodeMutation() {
+  return useMutation({
+    mutationFn: (body: SendCodeBody) => browserApi.POST("/api/v1/auth/codes", { body }),
   });
 }
 

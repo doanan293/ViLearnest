@@ -30,7 +30,8 @@
     "quickCreate": "Tạo nhanh",
     "analytics": "Phân tích",
     "projects": "Dự án",
-    "team": "Đội ngũ"
+    "team": "Đội ngũ",
+    "openMenu": "Mở menu"
   },
   "auth": {
     "terms": "Điều khoản dịch vụ",
@@ -60,7 +61,8 @@
       "description": "Chúng tôi đã gửi mã xác minh đến địa chỉ email của bạn. Hãy mở email và nhập mã bên dưới.",
       "hint": "Nhập mã 6 chữ số đã gửi đến email của bạn",
       "password": "Mật khẩu bạn vừa đăng ký",
-      "submit": "Xác minh email"
+      "submit": "Xác minh email",
+      "resend": "Gửi mã mới"
     },
     "forgotPassword": {
       "title": "Đặt lại mật khẩu",
@@ -259,7 +261,12 @@
       "Draft": "Bản nháp",
       "Published": "Đã xuất bản",
       "Archived": "Đã lưu trữ"
-    }
+    },
+    "deleteLessonNamed": "Xóa bài học {title}",
+    "deleteChapterNamed": "Xóa chương {title}",
+    "moveNamed": "Di chuyển {title}",
+    "lessonsNamed": "Các bài học của {title}",
+    "actionsNamed": "Thao tác với {title}"
   },
   "payment": {
     "successTitle": "Thanh toán thành công",
@@ -291,7 +298,7 @@
       "CHECKOUT_NOT_FOUND": "Không tìm thấy thanh toán này.",
       "CHECKOUT_NOT_PAID": "Thanh toán chưa hoàn tất. Hãy thử lại sau giây lát.",
       "CHECKOUT_NOT_YOURS": "Thanh toán này thuộc về tài khoản khác.",
-      "COURSE_HAS_ENROLLMENTS": "Khóa học đã có học viên ghi danh nên không thể xóa. Hãy chuyển sang trạng thái lưu trữ.",
+      "COURSE_HAS_ENROLLMENTS": "Khóa học đã có học viên hoặc có người có thể đang thanh toán nên không thể xóa. Hãy chuyển sang trạng thái lưu trữ.",
       "COURSE_NOT_FOUND": "Khóa học này không tồn tại hoặc chưa được xuất bản.",
       "COURSE_SLUG_TAKEN": "Slug này đã được dùng cho khóa học khác.",
       "DATABASE_UNAVAILABLE": "Hệ thống đang bận. Hãy thử lại sau giây lát.",
@@ -354,7 +361,8 @@
     "lessonCompleted": "Đã hoàn thành bài học",
     "enrolled": "Bạn đã ghi danh khóa học này",
     "fileUploaded": "Đã tải tệp lên",
-    "fileRemoved": "Đã gỡ tệp"
+    "fileRemoved": "Đã gỡ tệp",
+    "codeSent": "Mã đang được gửi. Nếu chưa nhận được, hãy xem thư rác hoặc thử lại sau một phút."
   },
   "profile": {
     "title": "Hồ sơ",
@@ -426,7 +434,11 @@
     "unverified": "Chưa xác minh",
     "edit": "Sửa",
     "editTitle": "Chỉnh sửa hồ sơ người dùng",
-    "editing": "Đang chỉnh sửa {name} ({email})"
+    "editing": "Đang chỉnh sửa {name} ({email})",
+    "roles": {
+      "admin": "Quản trị viên",
+      "user": "Học viên"
+    }
   },
   "uploader": {
     "drop": "Kéo tệp vào đây hoặc <link>bấm để tải lên</link>",
@@ -463,11 +475,15 @@
     "titleRequired": "Hãy nhập tiêu đề bằng tiếng Anh hoặc tiếng Việt",
     "fileRequired": "Hãy tải tệp lên",
     "wholeNumber": "Hãy nhập số nguyên",
-    "price": "Giá phải là số dương",
+    "price": "Hãy nhập giá, hoặc 0 nếu khóa học miễn phí",
     "hoursMin": "Thời lượng ít nhất {limit} giờ",
     "hoursMax": "Thời lượng tối đa {limit} giờ",
     "link": "Hãy nhập liên kết hợp lệ",
     "phone": "Hãy nhập số điện thoại hợp lệ",
     "dateInFuture": "Ngày sinh không thể ở tương lai"
+  },
+  "metadata": {
+    "title": "ViLearnest - Học bất cứ điều gì bạn muốn",
+    "description": "ViLearnest là hệ thống quản lý học tập (LMS) hiện đại, giúp bạn dễ dàng tạo, quản lý và bán khóa học trực tuyến"
   }
 }

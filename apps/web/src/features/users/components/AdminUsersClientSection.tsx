@@ -53,7 +53,7 @@ export function AdminUsersClientSection() {
                   </div>
                 </div>
               </TableCell>
-              <TableCell>{user.role}</TableCell>
+              <TableCell>{t(`roles.${user.role}`)}</TableCell>
               <TableCell>{user.phoneNumber ?? "-"}</TableCell>
               <TableCell>
                 <Badge variant={user.phoneVerified ? "default" : "secondary"}>

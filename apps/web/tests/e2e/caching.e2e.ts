@@ -22,7 +22,7 @@ test("visitors see an admin's change at the next load", async ({ browser, page, 
   await signIn(page.context(), lms.actors.admin);
   await page.goto(`/vi/admin/courses/${publishedCourse}/edit`);
   await page.getByRole("tab", { name: "VI" }).click();
-  await page.getByLabel("Tiêu đề").fill(title);
+  await page.getByLabel("Tiêu đề", { exact: true }).fill(title);
   // The course of the fixture has a category that the form does not offer.
   await page.getByLabel("Danh mục").click();
   await page.getByRole("option").first().click();

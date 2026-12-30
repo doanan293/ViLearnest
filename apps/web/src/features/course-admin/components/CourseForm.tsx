@@ -2,7 +2,7 @@
 import { SelectValue } from "@radix-ui/react-select";
 import { Loader2, PlusIcon } from "lucide-react";
 import { useTranslations } from "next-intl";
-import { type Control, type Resolver, useForm } from "react-hook-form";
+import { type Control, type DefaultValues, type Resolver, useForm } from "react-hook-form";
 import { Button } from "@/components/ui/button";
 import {
   Form,
@@ -60,6 +60,7 @@ function ChoiceField({ control, label, labelOf, name, options, placeholder }: Ch
               ))}
             </SelectContent>
           </Select>
+          <FormMessage />
         </FormItem>
       )}
     />
@@ -80,7 +81,7 @@ function NumberField({
         <FormItem className="w-full">
           <FormLabel>{label}</FormLabel>
           <FormControl>
-            <Input placeholder={placeholder} type="number" {...field} />
+            <Input placeholder={placeholder} type="number" {...field} value={field.value ?? ""} />
           </FormControl>
           <FormMessage />
         </FormItem>
@@ -90,7 +91,7 @@ function NumberField({
 }
 
 interface CourseFormProps {
-  defaultValues: CourseSchemaType;
+  defaultValues: DefaultValues<CourseSchemaType>;
   isPending: boolean;
   label: string;
   pendingLabel: string;
@@ -130,6 +131,7 @@ export function CourseForm({
               <FormControl>
                 <Uploader fileTypeAccepted="image" onChange={field.onChange} value={field.value} />
               </FormControl>
+              <FormMessage />
             </FormItem>
           )}
         />

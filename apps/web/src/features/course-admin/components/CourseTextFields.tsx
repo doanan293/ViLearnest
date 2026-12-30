@@ -53,7 +53,7 @@ export function CourseTextFields({ form }: { form: UseFormReturn<CourseSchemaTyp
           </FormItem>
         )}
       />
-      <div className="flex gap-4 items-end">
+      <div className="flex gap-4 items-start">
         <FormField
           control={form.control}
           name="slug"
@@ -63,12 +63,13 @@ export function CourseTextFields({ form }: { form: UseFormReturn<CourseSchemaTyp
               <FormControl>
                 <Input placeholder={t("slug")} {...field} />
               </FormControl>
+              <FormMessage />
             </FormItem>
           )}
         />
         <Button
           type="button"
-          className="w-fit"
+          className="mt-5.5 w-fit"
           onClick={() => {
             const source = slugSource(form.getValues("titleEn"), form.getValues("titleVi"));
             form.setValue("slug", slugify(source, { lower: true, strict: true, locale: "vi" }), {
@@ -89,6 +90,7 @@ export function CourseTextFields({ form }: { form: UseFormReturn<CourseSchemaTyp
             <FormControl>
               <Textarea placeholder={t("smallDescription")} className="min-h-[120px]" {...field} />
             </FormControl>
+            <FormMessage />
           </FormItem>
         )}
       />

@@ -10,7 +10,8 @@ import { useCreateAdminCourseMutation } from "../hooks/use-admin-course-mutation
 import type { CourseSchemaType } from "../lib/course-schemas";
 import { CourseForm } from "./CourseForm";
 
-const EMPTY_COURSE: CourseSchemaType = {
+/** Without a price: a course must not become free by accident. */
+const EMPTY_COURSE: Partial<CourseSchemaType> = {
   titleEn: "",
   titleVi: "",
   smallDescriptionEn: "",
@@ -18,7 +19,6 @@ const EMPTY_COURSE: CourseSchemaType = {
   descriptionEn: "",
   descriptionVi: "",
   fileKey: "",
-  price: 0,
   duration: 0,
   level: "Beginner",
   category: "Health & Fitness",
@@ -50,6 +50,7 @@ export function CreateCourseForm() {
         <Link
           href="/admin/courses"
           className={buttonVariants({ variant: "outline", size: "icon" })}
+          aria-label={t("goBack")}
         >
           <ArrowLeft className="size-4" />
         </Link>

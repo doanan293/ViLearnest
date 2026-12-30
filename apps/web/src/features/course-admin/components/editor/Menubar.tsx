@@ -111,6 +111,7 @@ function FormatGroup({ editor, formats }: { editor: Editor; formats: Format[] })
         <WithTooltip key={`${label}${level}`} label={t(label, { level })}>
           <Toggle
             size="sm"
+            aria-label={t(label, { level })}
             pressed={isActive(editor)}
             onPressedChange={() => apply(editor.chain().focus()).run()}
             className={cn(isActive(editor) && "bg-muted text-muted-foreground")}
@@ -141,6 +142,7 @@ export function Menubar({ editor }: { editor: Editor | null }) {
                 size="sm"
                 variant="ghost"
                 type="button"
+                aria-label={t(command)}
                 onClick={() => editor.chain().focus()[command]().run()}
                 disabled={!editor.can()[command]()}
               >

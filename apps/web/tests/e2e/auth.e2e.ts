@@ -76,6 +76,22 @@ test("a learner who forgot their password chooses a new one", async ({ page, lms
   await expect(page).toHaveURL(/\/vi$/);
 });
 
+test("a phone shows the way to sign in and the menu, without scrolling sideways", async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 360, height: 740 });
+  await page.goto("/vi");
+  await expect(page.getByRole("link", { name: "Đăng nhập" })).toBeInViewport({ ratio: 1 });
+  const overflow = await page.evaluate(
+    () => document.documentElement.scrollWidth - document.documentElement.clientWidth,
+  );
+  expect(overflow).toBe(0);
+
+  await page.getByRole("button", { name: "Mở menu" }).click();
+  await page.getByRole("menuitem", { name: "Khóa học" }).click();
+  await expect(page).toHaveURL(/\/vi\/courses$/);
+});
+
 test("the admin area is closed to visitors and learners", async ({ page, lms }) => {
   await page.goto("/vi/admin");
   await expect(page).toHaveURL(/\/vi\/login/);

@@ -1,6 +1,7 @@
 import type { DraggableSyntheticListeners } from "@dnd-kit/core";
 import { SortableContext, verticalListSortingStrategy } from "@dnd-kit/sortable";
 import { ChevronDown, ChevronRight, FileText, GripVertical } from "lucide-react";
+import { useTranslations } from "next-intl";
 import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
 import { Collapsible, CollapsibleContent, CollapsibleTrigger } from "@/components/ui/collapsible";
@@ -18,12 +19,19 @@ interface LessonRowProps {
 }
 
 function LessonRow({ chapterId, courseId, lesson }: LessonRowProps) {
+  const t = useTranslations("admin");
+
   return (
     <SortableItem id={lesson.id} data={{ type: "lesson", chapterId }}>
       {(listeners) => (
         <div className="flex items-center justify-between p-2 hover:bg-accent rounded-sm">
           <div className="flex items-center gap-2">
-            <Button variant="ghost" size="icon" {...listeners}>
+            <Button
+              variant="ghost"
+              size="icon"
+              aria-label={t("moveNamed", { title: lesson.title })}
+              {...listeners}
+            >
               <GripVertical className="size-4" />
             </Button>
             <FileText className="size-4" />
@@ -31,7 +39,12 @@ function LessonRow({ chapterId, courseId, lesson }: LessonRowProps) {
               {lesson.title}
             </Link>
           </div>
-          <DeleteLesson chapterId={chapterId} courseId={courseId} lessonId={lesson.id} />
+          <DeleteLesson
+            chapterId={chapterId}
+            courseId={courseId}
+            lessonId={lesson.id}
+            title={lesson.title}
+          />
         </div>
       )}
     </SortableItem>
@@ -46,6 +59,7 @@ interface ChapterCardProps {
 }
 
 export function ChapterCard({ chapter, courseId, listeners, onToggle }: ChapterCardProps) {
+  const t = useTranslations("admin");
   const Chevron = chapter.isOpen ? ChevronDown : ChevronRight;
 
   return (
@@ -57,18 +71,24 @@ export function ChapterCard({ chapter, courseId, listeners, onToggle }: ChapterC
               variant="ghost"
               size="icon"
               className="cursor-grab opacity-60 hover:opacity-100"
+              aria-label={t("moveNamed", { title: chapter.title })}
               {...listeners}
             >
               <GripVertical className="size-4" />
             </Button>
             <CollapsibleTrigger asChild>
-              <Button size="icon" variant="ghost" className="flex items-center">
+              <Button
+                size="icon"
+                variant="ghost"
+                className="flex items-center"
+                aria-label={t("lessonsNamed", { title: chapter.title })}
+              >
                 <Chevron className="size-4" />
               </Button>
             </CollapsibleTrigger>
             <p className="cursor-pointer hover:text-primary pl-2">{chapter.title}</p>
           </div>
-          <DeleteChapter chapterId={chapter.id} courseId={courseId} />
+          <DeleteChapter chapterId={chapter.id} courseId={courseId} title={chapter.title} />
         </div>
         <CollapsibleContent>
           <div className="p-1">

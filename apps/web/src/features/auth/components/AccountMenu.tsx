@@ -29,7 +29,7 @@ export function AccountMenu() {
       <Link href="/login" className={buttonVariants({ variant: "secondary" })}>
         {t("signIn")}
       </Link>
-      <Link href="/login?tab=signup" className={buttonVariants()}>
+      <Link href="/login?tab=signup" className={buttonVariants({ className: "max-sm:hidden" })}>
         {t("signUp")}
       </Link>
     </>

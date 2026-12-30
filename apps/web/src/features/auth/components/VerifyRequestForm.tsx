@@ -9,6 +9,7 @@ import { InputOTP, InputOTPGroup, InputOTPSlot } from "@/components/ui/input-otp
 import { useRouter } from "@/i18n/navigation";
 import { useSignInCodeMutation, useVerifyEmailMutation } from "../hooks/use-auth-command-mutations";
 import { AuthField } from "./AuthField";
+import { ResendCode } from "./ResendCode";
 
 const CODE_LENGTH = 6;
 
@@ -85,6 +86,7 @@ export function VerifyRequestForm() {
             />
           )}
           <VerifyButton isPending={isPending} isComplete={isComplete} />
+          {email && <ResendCode email={email} isSignUp={isSignUp} />}
         </form>
       </CardContent>
     </Card>

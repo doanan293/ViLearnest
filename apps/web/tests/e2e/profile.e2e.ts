@@ -4,12 +4,16 @@ test("a learner edits their profile, and a wrong avatar file is refused", async 
   await signIn(page.context(), lms.actors.learnerA);
   await page.goto("/vi/dashboard/settings/profile");
 
-  const avatar = page.getByLabel("Chọn ảnh đại diện");
-  await avatar.setInputFiles({
-    name: "notes.txt",
-    mimeType: "text/plain",
-    buffer: Buffer.from("x"),
-  });
+  // The button does nothing until the page is ready, so press it like a person would: again.
+  await expect(async () => {
+    const chooser = page.waitForEvent("filechooser", { timeout: 1000 });
+    await page.getByRole("button", { name: "Tải lên" }).click();
+    await (await chooser).setFiles({
+      name: "notes.txt",
+      mimeType: "text/plain",
+      buffer: Buffer.from("x"),
+    });
+  }).toPass();
   await expect(page.getByText("Hãy chọn một tệp ảnh")).toBeVisible();
 
   const name = page.getByLabel("Họ và tên", { exact: true });

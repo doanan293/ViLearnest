@@ -19,10 +19,12 @@ export function DeleteLesson({
   chapterId,
   courseId,
   lessonId,
+  title,
 }: {
   chapterId: string;
   courseId: string;
   lessonId: string;
+  title: string;
 }) {
   const [open, setOpen] = useState(false);
   const deleteLesson = useDeleteLessonMutation(courseId, chapterId);
@@ -41,7 +43,7 @@ export function DeleteLesson({
   return (
     <AlertDialog open={open} onOpenChange={setOpen}>
       <AlertDialogTrigger asChild>
-        <Button variant="ghost">
+        <Button variant="ghost" aria-label={t("deleteLessonNamed", { title })}>
           <Trash2 className="size-4" />
         </Button>
       </AlertDialogTrigger>
