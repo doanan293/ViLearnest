@@ -67,6 +67,29 @@ interface SortableItemProps {
 type DragItemType = "chapter" | "lesson";
 type DragOver = NonNullable<DragEndEvent["over"]>;
 
+function SortableItem({ children, id, className, data }: SortableItemProps) {
+	const { attributes, listeners, setNodeRef, transform, transition, isDragging } = useSortable({
+		id: id,
+		data: data,
+	});
+
+	const style = {
+		transform: CSS.Transform.toString(transform),
+		transition,
+	};
+
+	return (
+		<div
+			ref={setNodeRef}
+			style={style}
+			{...attributes}
+			className={cn("touch-none", className, isDragging ? "z-10" : "")}
+		>
+			{children(listeners)}
+		</div>
+	);
+}
+
 export function CourseStructure({ data }: iAppProps) {
 	const t = useTranslations("admin");
 	const locale = useLocale() as Locale;
@@ -104,29 +127,6 @@ export function CourseStructure({ data }: iAppProps) {
 			return updatedItems;
 		});
 	}, [data, locale]);
-
-	function SortableItem({ children, id, className, data }: SortableItemProps) {
-		const { attributes, listeners, setNodeRef, transform, transition, isDragging } = useSortable({
-			id: id,
-			data: data,
-		});
-
-		const style = {
-			transform: CSS.Transform.toString(transform),
-			transition,
-		};
-
-		return (
-			<div
-				ref={setNodeRef}
-				style={style}
-				{...attributes}
-				className={cn("touch-none", className, isDragging ? "z-10" : "")}
-			>
-				{children(listeners)}
-			</div>
-		);
-	}
 
 	function getTargetChapterId(over: DragOver, overType: DragItemType) {
 		if (overType === "chapter") return over.id;

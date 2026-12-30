@@ -2,12 +2,29 @@
 
 import { ChevronDownIcon, ChevronLeftIcon, ChevronRightIcon, ChevronUpIcon } from "lucide-react";
 import type * as React from "react";
-import { DayPicker } from "react-day-picker";
+import { type CustomComponents, DayPicker } from "react-day-picker";
 
 import { buttonVariants } from "@/components/ui/button";
 import { cn } from "@/lib/utils";
 
 type CalendarProps = React.ComponentProps<typeof DayPicker>;
+
+function CalendarChevron({
+	orientation,
+	className,
+	...props
+}: React.ComponentProps<NonNullable<CustomComponents["Chevron"]>>) {
+	const Icon =
+		orientation === "left"
+			? ChevronLeftIcon
+			: orientation === "right"
+				? ChevronRightIcon
+				: orientation === "up"
+					? ChevronUpIcon
+					: ChevronDownIcon;
+
+	return <Icon className={cn("size-4", className)} {...props} />;
+}
 
 function Calendar({
 	className,
@@ -68,18 +85,7 @@ function Calendar({
 				...classNames,
 			}}
 			components={{
-				Chevron: ({ orientation, className: chevronClassName, ...chevronProps }) => {
-					const Icon =
-						orientation === "left"
-							? ChevronLeftIcon
-							: orientation === "right"
-								? ChevronRightIcon
-								: orientation === "up"
-									? ChevronUpIcon
-									: ChevronDownIcon;
-
-					return <Icon className={cn("size-4", chevronClassName)} {...chevronProps} />;
-				},
+				Chevron: CalendarChevron,
 				...props.components,
 			}}
 			{...props}

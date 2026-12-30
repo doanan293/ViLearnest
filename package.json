@@ -52,8 +52,10 @@
     "typecheck:tests": "npm run typecheck:tests --workspaces --if-present"
   },
   "devDependencies": {
-    "jest": "^30.4.2",
-    "pptxgenjs": "^4.0.1"
+    "@biomejs/biome": "2.6.12",
+    "jest": "30.5.2",
+    "pptxgenjs": "4.0.1",
+    "tsx": "4.23.18"
   },
   "overrides": {
     "postcss": "^8.5.10",

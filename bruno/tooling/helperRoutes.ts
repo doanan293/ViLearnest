@@ -100,12 +100,7 @@ const paymentEventBodySchema = {
 } as const;
 
 type BrunoPaymentEventVariant =
-  | "paid"
-  | "unpaid"
-  | "wrong-owner"
-  | "wrong-course"
-  | "missing-metadata"
-  | "unknown-enrollment";
+  "paid" | "unpaid" | "wrong-owner" | "wrong-course" | "missing-metadata" | "unknown-enrollment";
 
 function readSingleHeader(value: string | string[] | undefined) {
   return Array.isArray(value) ? value[0] : value;

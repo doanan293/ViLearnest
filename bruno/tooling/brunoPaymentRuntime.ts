@@ -9,12 +9,7 @@ import { readRunManifest } from "./fixtures/runStore.js";
 import type { OwnedResource, RunRef } from "./fixtures/types.js";
 
 export type BrunoPaymentEventVariant =
-  | "paid"
-  | "unpaid"
-  | "wrong-owner"
-  | "wrong-course"
-  | "missing-metadata"
-  | "unknown-enrollment";
+  "paid" | "unpaid" | "wrong-owner" | "wrong-course" | "missing-metadata" | "unknown-enrollment";
 type PaymentRuntimeResource = Extract<OwnedResource, { kind: "stripe-customer" | "stripe-session" }>;
 
 const paymentStripe = new Stripe(config.stripeSecretKey, {

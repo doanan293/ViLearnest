@@ -5,8 +5,7 @@ import { readRunManifest, updateRunManifest, validateRunRef } from "./runStore.j
 import type { RunRef } from "./types.js";
 
 export type StorageInspection =
-  | { exists: false }
-  | { exists: true; sha256: string; contentType?: string; bytes: number };
+  { exists: false } | { exists: true; sha256: string; contentType?: string; bytes: number };
 
 export function assertOwnedStorageKey(value: RunRef, key: string) {
   const ref = validateRunRef(value);

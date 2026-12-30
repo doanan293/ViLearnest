@@ -14,9 +14,9 @@ jest.mock("next-intl", () => ({
 }));
 
 function wrapper(client: QueryClient) {
-	return function QueryWrapper({ children }: { children: ReactNode }) {
-		return <QueryClientProvider client={client}>{children}</QueryClientProvider>;
-	};
+	return ({ children }: { children: ReactNode }) => (
+		<QueryClientProvider client={client}>{children}</QueryClientProvider>
+	);
 }
 
 describe("intent prefetch hooks", () => {
