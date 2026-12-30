@@ -11,7 +11,7 @@ interface CourseProgressLesson {
 
 interface CourseProgressData {
   chapter: Array<{
-    lessons: Array<CourseProgressLesson>;
+    lessons: CourseProgressLesson[];
   }>;
 }
 

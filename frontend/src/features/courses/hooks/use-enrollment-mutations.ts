@@ -74,7 +74,7 @@ export function useMarkLessonCompleteMutation() {
     },
     onError: (_error, { lessonId, slug }, snapshot) => {
       if (snapshot) {
-        rollbackCoursePlayerProgress(queryClient, slug, lessonId, locale, snapshot);
+        rollbackCoursePlayerProgress(queryClient, { slug, lessonId, locale }, snapshot);
       }
     },
     onSuccess: (_result, { lessonId, slug }) => {

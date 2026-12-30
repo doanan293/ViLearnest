@@ -1,7 +1,7 @@
 import { QueryClient } from "@tanstack/react-query";
 import { AdminProfileSettingsClient, adminGetUserProfile } from "@/features/users";
 import { adminProfileQueryOptions } from "@/features/users/hooks/use-profile-query";
-import { hydrateQueryClient, QueryHydrationBoundary } from "@/lib/query-hydration";
+import { hydrateQueryClient, prefetch, QueryHydrationBoundary } from "@/lib/query-hydration";
 
 type Params = Promise<{
   userId: string;
@@ -10,7 +10,7 @@ type Params = Promise<{
 export default async function AdminUserProfilePage({ params }: { params: Params }) {
   const { userId } = await params;
   const queryClient = await hydrateQueryClient(new QueryClient(), [
-    adminProfileQueryOptions(userId, () => adminGetUserProfile(userId)),
+    prefetch(adminProfileQueryOptions(userId, () => adminGetUserProfile(userId))),
   ]);
 
   return (

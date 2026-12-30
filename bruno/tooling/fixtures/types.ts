@@ -12,7 +12,7 @@ export type SuiteName = (typeof BRUNO_SUITES)[number];
 export type Actor = "admin" | "learnerA" | "learnerB";
 export type RunRef = { runId: string; suite: SuiteName };
 export type ActorFixture = { id: string; email: string; password: string };
-export type PublicActorFixture = Omit<ActorFixture, "password">;
+type PublicActorFixture = Omit<ActorFixture, "password">;
 export type OwnedResource =
   | { kind: "database"; id: string }
   | { kind: "storage"; key: string }

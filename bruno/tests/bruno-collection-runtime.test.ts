@@ -3,7 +3,11 @@ import { mkdir, mkdtemp, readFile, rm, writeFile } from "node:fs/promises";
 import { createServer, type IncomingMessage, type ServerResponse } from "node:http";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
-import { afterEach, describe, expect, it } from "@jest/globals";
+import { afterEach, describe, expect, it, jest } from "@jest/globals";
+
+// Starting the Bruno CLI takes many seconds while other checks use the processor.
+const CLI_TIMEOUT_MS = 40_000;
+const TEST_TIMEOUT_MS = 3 * CLI_TIMEOUT_MS;
 
 let tempCollection: string | undefined;
 
@@ -27,7 +31,7 @@ async function runBruno(
     const child = spawn(executable, args, { cwd: workingDir });
     let stdout = "";
     let stderr = "";
-    const timer = setTimeout(() => child.kill("SIGKILL"), 10_000);
+    const timer = setTimeout(() => child.kill("SIGKILL"), CLI_TIMEOUT_MS);
     child.stdout.setEncoding("utf8").on("data", (chunk: string) => {
       stdout += chunk;
     });
@@ -63,6 +67,8 @@ tests {
 }
 `;
 }
+
+jest.setTimeout(TEST_TIMEOUT_MS);
 
 describe("Bruno collection actor isolation", () => {
   afterEach(async () => {

@@ -150,9 +150,7 @@ export function markSidebarLessonCompleted(
 
 export function rollbackCoursePlayerProgress(
   queryClient: QueryClient,
-  slug: string,
-  lessonId: string,
-  locale: Locale,
+  { slug, lessonId, locale }: { slug: string; lessonId: string; locale: Locale },
   snapshot: ProgressSnapshot,
 ) {
   queryClient.setQueryData(queryKeys.dashboard.courseSidebar(slug, locale), snapshot.sidebar);

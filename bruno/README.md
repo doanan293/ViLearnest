@@ -71,7 +71,6 @@ Payment executes real test checkout initiation and synthetic signed webhook vali
 npm run test:bruno:tooling
 npm run test:bruno:integration
 npm run build:bruno
-npm run check:bruno
 TEST_DATABASE_URL=<isolated-test-database> npm run test:integration
 npm run test:api:coverage -- --evidence .bruno-reports/evidence.json
 ```

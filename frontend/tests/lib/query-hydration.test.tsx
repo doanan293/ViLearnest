@@ -1,6 +1,6 @@
 import { QueryClient, QueryClientProvider, useQuery } from "@tanstack/react-query";
 import { render, screen } from "@testing-library/react";
-import { hydrateQueryClient, QueryHydrationBoundary } from "@/lib/query-hydration";
+import { hydrateQueryClient, prefetch, QueryHydrationBoundary } from "@/lib/query-hydration";
 
 function HydratedValue() {
   const { data, isLoading } = useQuery({
@@ -16,10 +16,10 @@ describe("query hydration helpers", () => {
   it("hydrates prefetched data before the client component renders", async () => {
     const queryClient = new QueryClient();
     await hydrateQueryClient(queryClient, [
-      {
+      prefetch({
         queryKey: ["hydrated", "value"],
         queryFn: async () => "server value",
-      },
+      }),
     ]);
 
     render(

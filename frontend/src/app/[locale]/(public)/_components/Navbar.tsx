@@ -45,11 +45,7 @@ export default function Navbar() {
               <UserDropdown
                 email={session.user.email}
                 image={avatarUrl(session.user.image, session.user.email)}
-                name={
-                  session.user.name && session.user.name.length > 0
-                    ? session.user.name
-                    : session.user.email.split("@")[0]
-                }
+                name={session.user.name || session.user.email.replace(/@.*$/, "")}
               />
             ) : (
               <>

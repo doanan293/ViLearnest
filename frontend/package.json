@@ -79,6 +79,7 @@
     "@types/node": "24.19.5",
     "@types/react": "19.3.4",
     "@types/react-dom": "19.3.0",
+    "@vilearnest/tsconfig": "1.0.0",
     "jest": "30.5.2",
     "jest-environment-jsdom": "30.5.2",
     "tailwindcss": "4.3.5",

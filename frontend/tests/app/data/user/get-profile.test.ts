@@ -4,7 +4,7 @@ import { getServerApiClient } from "@/lib/server-api-client";
 const redirectMock = jest.fn();
 
 jest.mock("next/navigation", () => ({
-  redirect: (...args: Array<unknown>) => redirectMock(...args),
+  redirect: (...args: unknown[]) => redirectMock(...args),
 }));
 
 jest.mock("@/lib/server-api-client", () => ({

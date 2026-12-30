@@ -8,8 +8,8 @@ import { patchAdminUsersListProfile } from "./use-admin-users-query";
 
 type UpdateProfileOptions = {
   mode: "me" | "admin";
-  userId?: string;
-  onSaved?: (profile: ProfileResponse) => void;
+  userId?: string | undefined;
+  onSaved?: ((profile: ProfileResponse) => void) | undefined;
 };
 
 export function useUpdateProfileMutation({ mode, userId, onSaved }: UpdateProfileOptions) {

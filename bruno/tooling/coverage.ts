@@ -6,7 +6,7 @@ import { build } from "../../backend/src/build-app.js";
 import { client } from "../../backend/src/db/index.js";
 
 export type RouteEntry = { method: string; path: string };
-export type Scenario = { id: string; layer: "bruno" | "backend"; files: string[]; purpose: string };
+type Scenario = { id: string; layer: "bruno" | "backend"; files: string[]; purpose: string };
 export type CoverageEntry = {
   route: RouteEntry;
   access: "public" | "session" | "admin" | "signature" | "helper";
@@ -200,7 +200,7 @@ export function renderCoverageReport(inventory: CoverageEntry[], evidence: Scena
   ].join("\n");
 }
 
-export function routeKey(route: RouteEntry) {
+function routeKey(route: RouteEntry) {
   return `${route.method.toUpperCase()} ${normalizePath(route.path)}`;
 }
 

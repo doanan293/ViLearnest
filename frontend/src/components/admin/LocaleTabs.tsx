@@ -1,5 +1,5 @@
 "use client";
-import { useEffect } from "react";
+import { useEffect, useRef } from "react";
 import type { Locale } from "@/i18n/pathname";
 import { cn } from "@/lib/utils";
 
@@ -17,7 +17,7 @@ export function LocaleTabs({
 }) {
   return (
     <div role="tablist" className="inline-flex rounded-md border p-0.5 text-xs font-medium">
-      {(Object.keys(LABELS) as Array<Locale>).map((locale) => (
+      {(Object.keys(LABELS) as Locale[]).map((locale) => (
         <button
           key={locale}
           type="button"
@@ -47,8 +47,11 @@ export function useShowErroredLocale(
 ) {
   const other: Locale = locale === "en" ? "vi" : "en";
   const switchTo = !hasError[locale] && hasError[other] ? other : null;
-  // biome-ignore lint/correctness/useExhaustiveDependencies: only react to a new submit attempt
+  const handledSubmit = useRef(submitCount);
   useEffect(() => {
+    // Only a new submit attempt may switch the tab, not typing afterwards.
+    if (handledSubmit.current === submitCount) return;
+    handledSubmit.current = submitCount;
     if (switchTo) setLocale(switchTo);
-  }, [submitCount]);
+  }, [submitCount, switchTo, setLocale]);
 }

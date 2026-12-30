@@ -213,7 +213,7 @@ function ControlledDatePicker({ control, name, label }: ControlledProps) {
                 <Calendar
                   mode="single"
                   selected={selectedDate}
-                  defaultMonth={selectedDate}
+                  {...(selectedDate ? { defaultMonth: selectedDate } : {})}
                   disabled={(date) => date > new Date()}
                   onSelect={(date) => {
                     if (!date) return;
@@ -309,7 +309,15 @@ function ControlledTextarea({ control, name, label, rows = 3 }: ControlledProps)
   );
 }
 
-function Field({ label, error, children }: { label: string; error?: string; children: ReactNode }) {
+function Field({
+  label,
+  error,
+  children,
+}: {
+  label: string;
+  error?: string | undefined;
+  children: ReactNode;
+}) {
   return (
     <div className="space-y-2">
       <Label>{label}</Label>

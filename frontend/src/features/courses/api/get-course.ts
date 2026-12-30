@@ -38,5 +38,3 @@ export async function getIndividualCourse(slug: string) {
     };
   }
 }
-
-export type IndividualCourseType = Awaited<ReturnType<typeof getIndividualCourse>>;

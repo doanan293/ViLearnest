@@ -357,30 +357,3 @@ export async function cleanupRun(
     };
   });
 }
-
-export async function validateOwnedFixture(ref: RunRef, resourceId: string) {
-  const manifest = await readRunManifest(ref);
-  if (manifest?.status !== "active") throw new Error("active run was not found");
-  if (
-    !Object.values(manifest.ids).includes(resourceId) &&
-    !Object.values(manifest.actors).some((actor) => actor.id === resourceId)
-  ) {
-    throw new Error("resource is not owned by this run");
-  }
-  return manifest;
-}
-
-export async function userHasRunFixture(ref: RunRef, actor: Actor) {
-  const manifest = await readRunManifest(ref);
-  if (manifest?.status !== "active") return false;
-  return withDatabase(async (database) =>
-    Boolean(
-      await database.query.user.findFirst({
-        where: and(
-          eq(schema.user.id, manifest.actors[actor].id),
-          eq(schema.user.email, manifest.actors[actor].email),
-        ),
-      }),
-    ),
-  );
-}

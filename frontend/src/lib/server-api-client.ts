@@ -66,7 +66,7 @@ type CourseSidebarResponse = {
         title: string;
         position: number;
         description: string | null;
-        lessonProgess: Array<LessonProgressResponse>;
+        lessonProgess: LessonProgressResponse[];
       }>;
     }>;
   };
@@ -83,7 +83,7 @@ type LessonContentResponse = {
   thumbnailKey: string | null;
   videoKey: string | null;
   position: number;
-  lessonProgess: Array<LessonProgressResponse>;
+  lessonProgess: LessonProgressResponse[];
   Chapter: {
     courseId: string;
     Course: { slug: string };
@@ -178,7 +178,7 @@ export async function getServerApiClient() {
     request<T>(path, {
       method: "POST",
       cookie,
-      body: body === undefined ? undefined : JSON.stringify(body),
+      ...(body === undefined ? {} : { body: JSON.stringify(body) }),
     });
 
   return {
@@ -194,7 +194,7 @@ export async function getServerApiClient() {
       getMe: () => get<ProfileResponse>("/api/v1/profile/me"),
     },
     courses: {
-      getAllCourses: () => get<Array<PublicCourseResponse>>(`/api/v1/courses${localeQuery}`),
+      getAllCourses: () => get<PublicCourseResponse[]>(`/api/v1/courses${localeQuery}`),
       getBySlug: ({ params }: ParamsArg<{ slug: string }>) =>
         get<PublicCourseResponse>(`/api/v1/courses/by-slug/${params.slug}${localeQuery}`),
       getSidebarData: ({ params }: ParamsArg<{ slug: string }>) =>
@@ -202,13 +202,13 @@ export async function getServerApiClient() {
       getLessonContent: ({ params }: ParamsArg<{ lessonId: string }>) =>
         get<LessonContentResponse>(`/api/v1/courses/lessons/${params.lessonId}${localeQuery}`),
       getEnrolledCourses: () =>
-        get<Array<EnrolledCourseResponse>>(`/api/v1/courses/enrolled${localeQuery}`),
+        get<EnrolledCourseResponse[]>(`/api/v1/courses/enrolled${localeQuery}`),
       isEnrolled: ({ params }: ParamsArg<{ courseId: string }>) =>
         get<{ enrolled: boolean }>(`/api/v1/courses/${params.courseId}/is-enrolled`),
     },
     admin: {
       users: {
-        getUsers: () => get<Array<AdminUserSummary>>("/api/v1/admin/users"),
+        getUsers: () => get<AdminUserSummary[]>("/api/v1/admin/users"),
         getUserProfile: ({ params }: ParamsArg<{ userId: string }>) =>
           get<ProfileResponse>(`/api/v1/admin/users/${params.userId}/profile`),
       },
@@ -216,7 +216,7 @@ export async function getServerApiClient() {
         createCourse: {
           mutation: ({ body }: { body: unknown }) => post("/api/v1/admin/courses", body),
         },
-        getCourses: () => get<Array<AdminCourseResponse>>("/api/v1/admin/courses"),
+        getCourses: () => get<AdminCourseResponse[]>("/api/v1/admin/courses"),
         getCourse: ({ params }: ParamsArg<{ id: string }>) =>
           get<AdminCourseResponse>(`/api/v1/admin/courses/${params.id}`),
         getLesson: ({ params }: ParamsArg<{ id: string }>) =>
@@ -224,7 +224,7 @@ export async function getServerApiClient() {
         getDashboardStats: () => get<DashboardStatsResponse>("/api/v1/admin/dashboard/stats"),
         getEnrollmentStats: () =>
           get<EnrollmentStatsResponse>("/api/v1/admin/dashboard/enrollment-stats"),
-        getRecentCourses: () => get<Array<AdminCourseResponse>>("/api/v1/admin/courses/recent"),
+        getRecentCourses: () => get<AdminCourseResponse[]>("/api/v1/admin/courses/recent"),
       },
     },
   };

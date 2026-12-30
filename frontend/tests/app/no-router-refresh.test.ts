@@ -3,7 +3,7 @@ import { join } from "node:path";
 
 const sourceRoots = ["src"];
 
-function walk(dir: string): Array<string> {
+function walk(dir: string): string[] {
   return readdirSync(dir).flatMap((entry) => {
     const fullPath = join(dir, entry);
     const stat = statSync(fullPath);

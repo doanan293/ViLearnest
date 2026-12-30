@@ -10,8 +10,6 @@ import {
   ChartTooltipContent,
 } from "@/components/ui/chart";
 
-export const description = "An interactive area chart";
-
 interface ChartAreaInteractiveProps {
   data: Array<{ date: string; enrollments: number }>;
 }

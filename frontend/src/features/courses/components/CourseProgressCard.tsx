@@ -5,7 +5,6 @@ import { Badge } from "@/components/ui/badge";
 import { buttonVariants } from "@/components/ui/button";
 import { Card, CardContent } from "@/components/ui/card";
 import { Progress } from "@/components/ui/progress";
-import { Skeleton } from "@/components/ui/skeleton";
 import type { EnrolledCourseType } from "@/features/users";
 import { useConstructUrl } from "@/hooks/use-construct-url";
 import { Link } from "@/i18n/navigation";
@@ -70,36 +69,6 @@ export function CourseProgressCard({ data }: iAppProps) {
         >
           {tCourses("learnMore")}
         </Link>
-      </CardContent>
-    </Card>
-  );
-}
-
-export function PublicCourseCardSkeleton() {
-  return (
-    <Card className="group relative py-0 gap-0">
-      <div className="absolute top-2 right-2 z-10 flex items-center">
-        <Skeleton className="h-6 w-20 rounded-full" />
-      </div>
-      <div className="w-full relative h-fit">
-        <Skeleton className="w-full rounded-t-xl aspect-video" />
-      </div>
-      <CardContent className="p-4">
-        <div className="space-y-2">
-          <Skeleton className="h-6 w-full" />
-          <Skeleton className="h-6 w-3/4" />
-        </div>
-        <div className="mt-4 flex items-center gap-x-5">
-          <div className="flex items-center gap-x-2">
-            <Skeleton className="size-6 rounded-md" />
-            <Skeleton className="h-4 w-8" />
-          </div>
-          <div className="flex items-center gap-x-2">
-            <Skeleton className="size-6 rounded-md" />
-            <Skeleton className="h-4 w-8" />
-          </div>
-        </div>
-        <Skeleton className="mt-4 w-full h-10 rounded-md" />
       </CardContent>
     </Card>
   );

@@ -2,7 +2,7 @@ import type { Locale } from "@/i18n/pathname";
 
 // Course content keys end with the locale. Without a locale the key is a prefix that matches
 // every language, which is what invalidation after a write needs.
-function localized<const T extends ReadonlyArray<string>>(key: T, locale?: Locale) {
+function localized<const T extends readonly string[]>(key: T, locale?: Locale) {
   return locale ? ([...key, locale] as const) : key;
 }
 

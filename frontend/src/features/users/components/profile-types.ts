@@ -1,4 +1,4 @@
-export type ProfileDetails = {
+type ProfileDetails = {
   dateOfBirth: string | null;
   gender: string | null;
   phoneNumber: string | null;

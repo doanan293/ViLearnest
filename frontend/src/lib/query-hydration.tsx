@@ -3,27 +3,21 @@ import {
   type FetchQueryOptions,
   HydrationBoundary,
   type QueryClient,
+  type QueryKey,
 } from "@tanstack/react-query";
 import type { ReactNode } from "react";
 
-type PrefetchableQuery = FetchQueryOptions<
-  // TanStack Query's queryOptions preserves exact tuple keys. The helper accepts
-  // a heterogeneous list, so these generics intentionally stay open.
-  // biome-ignore lint/suspicious/noExplicitAny: heterogeneous query option list
-  any,
-  // biome-ignore lint/suspicious/noExplicitAny: heterogeneous query option list
-  any,
-  // biome-ignore lint/suspicious/noExplicitAny: heterogeneous query option list
-  any,
-  // biome-ignore lint/suspicious/noExplicitAny: heterogeneous query option list
-  any
->;
+type Prefetch = (queryClient: QueryClient) => Promise<void>;
 
-export async function hydrateQueryClient(
-  queryClient: QueryClient,
-  queries: Array<PrefetchableQuery>,
-) {
-  await Promise.all(queries.map((query) => queryClient.prefetchQuery(query)));
+/** Wraps one query's options, so queries with different data types fit in one list. */
+export function prefetch<TQueryFnData, TError, TData, TQueryKey extends QueryKey>(
+  options: FetchQueryOptions<TQueryFnData, TError, TData, TQueryKey>,
+): Prefetch {
+  return (queryClient) => queryClient.prefetchQuery(options);
+}
+
+export async function hydrateQueryClient(queryClient: QueryClient, prefetches: Prefetch[]) {
+  await Promise.all(prefetches.map((run) => run(queryClient)));
   return queryClient;
 }
 

@@ -4,7 +4,6 @@ import { SelectValue } from "@radix-ui/react-select";
 import { Loader2, PlusIcon } from "lucide-react";
 import { useTranslations } from "next-intl";
 import { type Resolver, useForm } from "react-hook-form";
-// import { CreateCourse } from "./action";
 import { toast } from "sonner";
 import { CourseTextFields } from "@/components/admin/CourseTextFields";
 import { Uploader } from "@/components/file-uploader/Uploader";

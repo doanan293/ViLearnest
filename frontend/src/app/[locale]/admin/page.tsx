@@ -10,7 +10,7 @@ import {
   adminRecentCoursesQueryOptions,
 } from "@/features/courses/hooks/use-admin-course-queries";
 import { Link } from "@/i18n/navigation";
-import { hydrateQueryClient, QueryHydrationBoundary } from "@/lib/query-hydration";
+import { hydrateQueryClient, prefetch, QueryHydrationBoundary } from "@/lib/query-hydration";
 import { AdminEnrollmentChartSection } from "./_components/AdminEnrollmentChartSection";
 import { AdminRecentCoursesSection } from "./_components/AdminRecentCoursesSection";
 import { AdminSectionCards } from "./_components/AdminSectionCards";
@@ -18,9 +18,9 @@ import { AdminSectionCards } from "./_components/AdminSectionCards";
 export default async function AdminIndexPage() {
   const t = await getTranslations("admin");
   const queryClient = await hydrateQueryClient(new QueryClient(), [
-    adminDashboardStatsQueryOptions(adminGetDashboardStats),
-    adminEnrollmentStatsQueryOptions(adminGetEnrollmentStats),
-    adminRecentCoursesQueryOptions(adminGetRecentCourses),
+    prefetch(adminDashboardStatsQueryOptions(adminGetDashboardStats)),
+    prefetch(adminEnrollmentStatsQueryOptions(adminGetEnrollmentStats)),
+    prefetch(adminRecentCoursesQueryOptions(adminGetRecentCourses)),
   ]);
 
   return (

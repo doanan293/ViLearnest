@@ -1,7 +1,7 @@
 import { Card, CardContent } from "@/components/ui/card";
 import { Skeleton } from "@/components/ui/skeleton";
 
-export function CourseProgressCardSkeleton() {
+function CourseProgressCardSkeleton() {
   return (
     <Card className="relative py-0 gap-0">
       <Skeleton className="absolute top-2 right-2 z-10 h-5 w-20" />
@@ -24,7 +24,7 @@ export function CourseProgressCardSkeleton() {
   );
 }
 
-export function PublicCourseCardSkeleton() {
+function PublicCourseCardSkeleton() {
   return (
     <Card className="relative py-0 gap-0">
       <Skeleton className="absolute top-2 right-2 z-10 h-5 w-20" />

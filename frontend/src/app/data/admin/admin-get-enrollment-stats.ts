@@ -19,7 +19,7 @@ function buildFallbackDays(): Array<{ date: string; enrollments: number }> {
   for (let i = 29; i >= 0; i--) {
     const date = new Date();
     date.setDate(date.getDate() - i);
-    days.push({ date: date.toISOString().split("T")[0], enrollments: 0 });
+    days.push({ date: date.toISOString().slice(0, 10), enrollments: 0 });
   }
   return days;
 }

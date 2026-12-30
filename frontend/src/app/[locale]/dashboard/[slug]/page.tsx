@@ -9,8 +9,7 @@ export default async function CourseSlugRoute({ params }: iAppProps) {
   const { locale, slug } = await params;
   const t = await getTranslations("dashboard");
   const course = await getCourseSidebarData(slug);
-  const firstChapter = course.course.chapter[0];
-  const firstLesson = firstChapter.lessons[0];
+  const firstLesson = course.course.chapter.flatMap((chapter) => chapter.lessons)[0];
 
   if (firstLesson) {
     redirect({ href: `/dashboard/${slug}/${firstLesson.id}`, locale });

@@ -29,7 +29,7 @@ function Harness({
   validate?: boolean;
 }) {
   const form = useForm<Partial<CourseSchemaType>>({
-    resolver: validate ? (zodResolver(courseSchema) as never) : undefined,
+    ...(validate ? { resolver: zodResolver(courseSchema) as never } : {}),
     defaultValues: {
       titleEn: "AI Fast",
       titleVi: "",

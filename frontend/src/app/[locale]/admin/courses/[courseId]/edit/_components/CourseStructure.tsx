@@ -49,7 +49,7 @@ interface ChapterItem {
   title: string;
   order: number;
   isOpen: boolean;
-  lessons: Array<LessonItem>;
+  lessons: LessonItem[];
 }
 
 interface iAppProps {
@@ -69,8 +69,8 @@ type DragOver = NonNullable<DragEndEvent["over"]>;
 
 function SortableItem({ children, id, className, data }: SortableItemProps) {
   const { attributes, listeners, setNodeRef, transform, transition, isDragging } = useSortable({
-    id: id,
-    data: data,
+    id,
+    ...(data ? { data } : {}),
   });
 
   const style = {
@@ -134,10 +134,7 @@ export function CourseStructure({ data }: iAppProps) {
     return null;
   }
 
-  function persistChapterOrder(
-    updatedChapters: Array<ChapterItem>,
-    previousItems: Array<ChapterItem>,
-  ) {
+  function persistChapterOrder(updatedChapters: ChapterItem[], previousItems: ChapterItem[]) {
     const chaptersToUpdate = updatedChapters.map((chapter) => ({
       id: chapter.id,
       position: chapter.order,
@@ -198,8 +195,8 @@ export function CourseStructure({ data }: iAppProps) {
 
   function persistLessonOrder(
     chapterId: string,
-    updatedLessons: Array<LessonItem>,
-    previousItems: Array<ChapterItem>,
+    updatedLessons: LessonItem[],
+    previousItems: ChapterItem[],
   ) {
     const lessonsToUpdate = updatedLessons.map((lesson) => ({
       id: lesson.id,

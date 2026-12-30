@@ -2,11 +2,11 @@ import { QueryClient } from "@tanstack/react-query";
 import { adminGetUsers } from "@/features/users";
 import { AdminUsersClientSection } from "@/features/users/components/AdminUsersClientSection";
 import { adminUsersQueryOptions } from "@/features/users/hooks/use-admin-users-query";
-import { hydrateQueryClient, QueryHydrationBoundary } from "@/lib/query-hydration";
+import { hydrateQueryClient, prefetch, QueryHydrationBoundary } from "@/lib/query-hydration";
 
 export default async function AdminUsersPage() {
   const queryClient = await hydrateQueryClient(new QueryClient(), [
-    adminUsersQueryOptions(adminGetUsers),
+    prefetch(adminUsersQueryOptions(adminGetUsers)),
   ]);
 
   return (

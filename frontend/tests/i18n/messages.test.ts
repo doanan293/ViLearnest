@@ -1,7 +1,7 @@
 import en from "@/messages/en.json";
 import vi from "@/messages/vi.json";
 
-function flattenKeys(value: unknown, prefix = ""): Array<string> {
+function flattenKeys(value: unknown, prefix = ""): string[] {
   if (value === null || typeof value !== "object" || Array.isArray(value)) {
     return [prefix];
   }

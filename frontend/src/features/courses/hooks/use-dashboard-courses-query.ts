@@ -23,7 +23,7 @@ export function enrolledCoursesQueryOptions(
 
 export function availableCoursesQueryOptions(
   locale: Locale,
-  queryFn: QueryFn<Array<PublicCourseType>> = async () => {
+  queryFn: QueryFn<PublicCourseType[]> = async () => {
     const [courses, enrolledCourses] = await Promise.all([
       api.courses.getAllCourses(locale),
       api.courses.getEnrolledCourses(locale),

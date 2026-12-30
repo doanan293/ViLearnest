@@ -13,5 +13,3 @@ export async function adminGetRecentCourses() {
     return [];
   }
 }
-
-export type RecentCourseType = Awaited<ReturnType<typeof adminGetRecentCourses>>[number];

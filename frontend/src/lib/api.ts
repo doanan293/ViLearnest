@@ -51,18 +51,18 @@ export const api = {
     updateMe: (data: ProfileSchemaType) => http.put<ProfileResponse>("/api/v1/profile/me", data),
   },
   adminUsers: {
-    getUsers: () => http.get<Array<AdminUserSummary>>("/api/v1/admin/users"),
+    getUsers: () => http.get<AdminUserSummary[]>("/api/v1/admin/users"),
     getProfile: (userId: string) =>
       http.get<ProfileResponse>(`/api/v1/admin/users/${userId}/profile`),
     updateProfile: (userId: string, data: ProfileSchemaType) =>
       http.put<ProfileResponse>(`/api/v1/admin/users/${userId}/profile`, data),
   },
   admin: {
-    getCourses: () => http.get<Array<AdminCourseType>>("/api/v1/admin/courses"),
+    getCourses: () => http.get<AdminCourseType[]>("/api/v1/admin/courses"),
     getCourse: (courseId: string) =>
       http.get<AdminCourseSingularType>(`/api/v1/admin/courses/${courseId}`),
     getLesson: (lessonId: string) => http.get<AdminLessonType>(`/api/v1/admin/lessons/${lessonId}`),
-    getRecentCourses: () => http.get<Array<AdminCourseType>>("/api/v1/admin/courses/recent"),
+    getRecentCourses: () => http.get<AdminCourseType[]>("/api/v1/admin/courses/recent"),
     getDashboardStats: () =>
       http.get<{
         totalSignups: number;
@@ -118,9 +118,9 @@ export const api = {
   },
   courses: {
     getAllCourses: (locale: Locale) =>
-      http.get<Array<PublicCourseType>>("/api/v1/courses", { params: { locale } }),
+      http.get<PublicCourseType[]>("/api/v1/courses", { params: { locale } }),
     getEnrolledCourses: (locale: Locale) =>
-      http.get<Array<EnrolledCourseType>>("/api/v1/courses/enrolled", { params: { locale } }),
+      http.get<EnrolledCourseType[]>("/api/v1/courses/enrolled", { params: { locale } }),
     getSidebarData: (slug: string, locale: Locale) =>
       http.get<CourseSidebarDataType>(`/api/v1/courses/by-slug/${slug}/sidebar`, {
         params: { locale },

@@ -4,13 +4,13 @@ import { buttonVariants } from "@/components/ui/button";
 import { adminGetCourses } from "@/features/courses";
 import { adminCourseListQueryOptions } from "@/features/courses/hooks/use-admin-course-queries";
 import { Link } from "@/i18n/navigation";
-import { hydrateQueryClient, QueryHydrationBoundary } from "@/lib/query-hydration";
+import { hydrateQueryClient, prefetch, QueryHydrationBoundary } from "@/lib/query-hydration";
 import { AdminCoursesClientSection } from "./_components/AdminCoursesClientSection";
 
 export default async function AdminCoursesPage() {
   const [t, queryClient] = await Promise.all([
     getTranslations("admin"),
-    hydrateQueryClient(new QueryClient(), [adminCourseListQueryOptions(adminGetCourses)]),
+    hydrateQueryClient(new QueryClient(), [prefetch(adminCourseListQueryOptions(adminGetCourses))]),
   ]);
 
   return (

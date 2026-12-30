@@ -20,8 +20,8 @@ async function fixtureCommand(action: string, scope: string) {
   });
 }
 export const test = base.extend<{ lms: BrowserFixtures }>({
-  // biome-ignore lint/correctness/noEmptyPattern: Playwright requires destructuring for fixtures without dependencies.
-  lms: async ({}, use) => {
+  // Playwright needs a destructured first argument, even without dependencies.
+  lms: async ({ browserName: _browserName }, use) => {
     const scope = randomUUID();
     try {
       const { stdout } = await fixtureCommand("setup", scope);

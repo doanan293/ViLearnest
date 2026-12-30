@@ -11,21 +11,21 @@ type StructureChapter = {
   id: string;
   position: number;
   title?: string;
-  lessons: Array<StructureLesson>;
+  lessons: StructureLesson[];
 };
 type CourseStructure = {
   id: string;
-  chapter: Array<StructureChapter>;
+  chapter: StructureChapter[];
 };
 
-function sortByPosition<T extends { position: number }>(items: Array<T>) {
+function sortByPosition<T extends { position: number }>(items: T[]) {
   return [...items].sort((first, second) => first.position - second.position);
 }
 
 export function applyReorderedStructure(
   queryClient: QueryClient,
   courseId: string,
-  orderedChapters: Array<OrderedItem>,
+  orderedChapters: OrderedItem[],
 ) {
   queryClient.setQueryData<CourseStructure>(
     queryKeys.admin.courseStructure(courseId),
@@ -57,7 +57,7 @@ export function applyReorderedLessons(
   queryClient: QueryClient,
   courseId: string,
   chapterId: string,
-  orderedLessons: Array<OrderedItem>,
+  orderedLessons: OrderedItem[],
 ) {
   queryClient.setQueryData<CourseStructure>(
     queryKeys.admin.courseStructure(courseId),
@@ -165,7 +165,7 @@ export function useReorderChaptersMutation(courseId: string) {
   const queryClient = useQueryClient();
 
   return useMutation({
-    mutationFn: (chapters: Array<OrderedItem>) => api.admin.reorderChapters(courseId, chapters),
+    mutationFn: (chapters: OrderedItem[]) => api.admin.reorderChapters(courseId, chapters),
     onMutate: async (chapters) => {
       await queryClient.cancelQueries({ queryKey: queryKeys.admin.courseStructure(courseId) });
       const previous = queryClient.getQueryData<CourseStructure>(
@@ -187,7 +187,7 @@ export function useReorderLessonsMutation(courseId: string) {
   const queryClient = useQueryClient();
 
   return useMutation({
-    mutationFn: ({ chapterId, lessons }: { chapterId: string; lessons: Array<OrderedItem> }) =>
+    mutationFn: ({ chapterId, lessons }: { chapterId: string; lessons: OrderedItem[] }) =>
       api.admin.reorderLessons(courseId, chapterId, lessons),
     onMutate: async ({ chapterId, lessons }) => {
       await queryClient.cancelQueries({ queryKey: queryKeys.admin.courseStructure(courseId) });

@@ -104,7 +104,11 @@ describe("course player query helpers", () => {
         ),
     ).toBe(true);
 
-    rollbackCoursePlayerProgress(queryClient, "react-course", "lesson-1", "en", snapshot);
+    rollbackCoursePlayerProgress(
+      queryClient,
+      { slug: "react-course", lessonId: "lesson-1", locale: "en" },
+      snapshot,
+    );
 
     expect(queryClient.getQueryData(sidebarKey)).toEqual(sidebarData);
     expect(queryClient.getQueryData(lessonKey)).toEqual(lessonContent);

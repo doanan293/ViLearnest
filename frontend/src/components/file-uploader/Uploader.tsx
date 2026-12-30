@@ -19,15 +19,15 @@ interface UploaderState {
   file: File | null;
   uploading: boolean;
   progess: number;
-  key?: string;
+  key?: string | undefined;
   isDeleting: boolean;
   error: boolean;
-  objectUrl?: string;
+  objectUrl?: string | undefined;
   fileType: "image" | "video";
 }
 
 interface iAppProps {
-  value?: string;
+  value?: string | undefined;
   onChange?: (value: string) => void;
   fileTypeAccepted: "image" | "video";
 }
@@ -86,9 +86,9 @@ export function Uploader({ onChange, value, fileTypeAccepted }: iAppProps) {
   );
 
   const onDrop = useCallback(
-    (acceptedFiles: Array<File>) => {
-      if (acceptedFiles.length > 0) {
-        const file = acceptedFiles[0];
+    (acceptedFiles: File[]) => {
+      const file = acceptedFiles[0];
+      if (file) {
         if (fileState.objectUrl && !fileState.objectUrl.startsWith("http")) {
           URL.revokeObjectURL(fileState.objectUrl);
         }
@@ -146,14 +146,14 @@ export function Uploader({ onChange, value, fileTypeAccepted }: iAppProps) {
     }
   }
 
-  function rejectedFiles(fileRejection: Array<FileRejection>) {
+  function rejectedFiles(fileRejection: FileRejection[]) {
     if (fileRejection.length) {
       const tooManyFiles = fileRejection.find(
-        (rejection) => rejection.errors[0].code === "too-many-files",
+        (rejection) => rejection.errors[0]?.code === "too-many-files",
       );
 
       const fileSizeToBig = fileRejection.find(
-        (rejection) => rejection.errors[0].code === "file-too-large",
+        (rejection) => rejection.errors[0]?.code === "file-too-large",
       );
 
       if (fileSizeToBig) {
