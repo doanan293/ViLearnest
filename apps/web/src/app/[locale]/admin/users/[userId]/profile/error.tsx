@@ -4,10 +4,10 @@ import { RouteErrorState } from "@/components/routes/RouteErrorState";
 
 export default function RouteError({
   error,
-  reset,
+  retry,
 }: {
   error: Error & { digest?: string };
-  reset: () => void;
+  retry: () => void;
 }) {
-  return <RouteErrorState error={error} reset={reset} />;
+  return <RouteErrorState error={error} retry={retry} />;
 }

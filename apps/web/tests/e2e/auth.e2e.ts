@@ -1,18 +1,79 @@
-import { expect, test } from "./fixtures";
+import type { Page } from "@playwright/test";
+import { callApi, expect, signIn, test } from "./fixtures";
+
+async function fillSignIn(page: Page, email: string, password: string) {
+  await page.getByLabel("Email", { exact: true }).fill(email);
+  await page.getByLabel("Mật khẩu", { exact: true }).fill(password);
+  await page.getByRole("button", { name: "Đăng nhập", exact: true }).click();
+}
 
 test("email login keeps the learner session after reloading the dashboard", async ({
   page,
   lms,
 }) => {
+  const { email, password, id } = lms.actors.learnerA;
   await page.goto("/vi/login");
-  await page.getByLabel("Email", { exact: true }).fill(lms.actors.learnerA.email);
-  await page.getByLabel("Mật khẩu", { exact: true }).fill(lms.actors.learnerA.password);
-  await page.getByRole("button", { name: "Đăng nhập", exact: true }).click();
+  await fillSignIn(page, email, "wrong-password");
+  await expect(page.getByText("Email hoặc mật khẩu không đúng.")).toBeVisible();
+
+  await fillSignIn(page, email, password);
   await expect(page).toHaveURL(/\/vi$/);
   await page.goto("/vi/dashboard");
   await page.reload();
   await expect(page).toHaveURL(/\/vi\/dashboard/);
-  const response = await page.request.get("http://localhost:5002/api/v1/auth/session");
-  expect(response.status()).toBe(200);
-  expect((await response.json()).user.id).toBe(lms.actors.learnerA.id);
+  const session = await callApi(page, "/api/v1/auth/session");
+  expect(session.body.user.id).toBe(id);
+});
+
+test("a new learner signs up, enters the emailed code and signs in", async ({
+  page,
+  lms,
+  readCode,
+}) => {
+  const email = `test-${lms.scope}-new@example.com`;
+  const password = "Brand-New-123!";
+  await page.goto("/vi/login?tab=signup");
+  await page.getByLabel("Họ và tên").fill("Người học mới");
+  await page.getByLabel("Email", { exact: true }).fill(email);
+  await page.getByLabel("Mật khẩu", { exact: true }).fill(password);
+  await page.getByLabel("Xác nhận mật khẩu").fill(password);
+  await page.getByRole("button", { name: "Tạo tài khoản" }).click();
+
+  await expect(page).toHaveURL(/\/vi\/verify-request/);
+  await page.getByRole("textbox").fill(await readCode(email, "verify-email"));
+  await page.getByRole("button", { name: "Xác minh email" }).click();
+
+  await expect(page).toHaveURL(/\/vi\/login/);
+  await fillSignIn(page, email, password);
+  await expect(page).toHaveURL(/\/vi$/);
+  await page.goto("/vi/dashboard");
+  await expect(page).toHaveURL(/\/vi\/dashboard/);
+});
+
+test("a learner who forgot their password chooses a new one", async ({ page, lms, readCode }) => {
+  const { email } = lms.actors.learnerA;
+  const password = "Changed-Pass-123!";
+  await page.goto("/vi/forgot-password");
+  await page.getByLabel("Email", { exact: true }).fill(email);
+  await page.getByRole("button", { name: "Gửi mã đặt lại" }).click();
+
+  const codeInput = page.getByLabel("Mã xác minh");
+  await expect(codeInput).toBeVisible();
+  await codeInput.fill(await readCode(email, "reset-password"));
+  await page.getByLabel("Mật khẩu mới").fill(password);
+  await page.getByLabel("Xác nhận mật khẩu").fill(password);
+  await page.getByRole("button", { name: "Đặt lại mật khẩu" }).click();
+
+  await expect(page).toHaveURL(/\/vi\/login/);
+  await fillSignIn(page, email, password);
+  await expect(page).toHaveURL(/\/vi$/);
+});
+
+test("the admin area is closed to visitors and learners", async ({ page, lms }) => {
+  await page.goto("/vi/admin");
+  await expect(page).toHaveURL(/\/vi\/login/);
+
+  await signIn(page.context(), lms.actors.learnerA);
+  await page.goto("/vi/admin");
+  await expect(page).toHaveURL(/\/vi\/not-admin/);
 });

@@ -4,8 +4,10 @@ use secrecy::{ExposeSecret, SecretString};
 
 use crate::error::AppError;
 
-const MIN_LENGTH: usize = 8;
-const MAX_LENGTH: usize = 128;
+/// Fewest characters.
+pub const MIN_LENGTH: usize = 8;
+/// Most characters.
+pub const MAX_LENGTH: usize = 128;
 
 /// A password of an accepted length. Its text never appears in logs.
 #[derive(Clone, Debug)]

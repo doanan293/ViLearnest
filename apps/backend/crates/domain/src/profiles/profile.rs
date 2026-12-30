@@ -6,29 +6,29 @@ use url::Url;
 use crate::{actor::Role, error::AppError, ids::UserId};
 
 /// Longest name.
-const MAX_NAME: usize = 100;
+pub const MAX_NAME: usize = 100;
 /// Longest key or address of a picture.
-const MAX_IMAGE: usize = 500;
+pub const MAX_IMAGE: usize = 500;
 /// Longest date, spaces included.
-const MAX_DATE: usize = 20;
+pub const MAX_DATE: usize = 20;
 /// Longest gender.
-const MAX_GENDER: usize = 40;
+pub const MAX_GENDER: usize = 40;
 /// Longest part of an address.
-const MAX_PLACE: usize = 100;
+pub const MAX_PLACE: usize = 100;
 /// Longest street and house.
-const MAX_ADDRESS_LINE: usize = 240;
+pub const MAX_ADDRESS_LINE: usize = 240;
 /// Longest text about oneself.
-const MAX_BIO: usize = 500;
+pub const MAX_BIO: usize = 500;
 /// Longest link.
-const MAX_URL: usize = 240;
+pub const MAX_URL: usize = 240;
 /// Longest occupation.
-const MAX_OCCUPATION: usize = 120;
+pub const MAX_OCCUPATION: usize = 120;
 /// Longest school or company.
-const MAX_ORGANIZATION: usize = 160;
+pub const MAX_ORGANIZATION: usize = 160;
 /// Fewest characters of a phone number, without the plus.
 const MIN_PHONE: usize = 8;
 /// Most characters of a phone number, without the plus.
-const MAX_PHONE: usize = 29;
+pub const MAX_PHONE: usize = 29;
 
 /// A user as they and admins see them.
 #[derive(Clone, Debug, Eq, PartialEq)]

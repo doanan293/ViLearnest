@@ -18,13 +18,13 @@ import {
   SidebarMenuItem,
   useSidebar,
 } from "@/components/ui/sidebar";
-import { authClient, useSignOut } from "@/features/auth";
+import { useSession, useSignOut } from "@/features/auth";
 import { avatarUrl } from "@/features/users/utils/avatar-url";
 import { Link } from "@/i18n/navigation";
 
 export function NavUser() {
   const { isMobile } = useSidebar();
-  const { data: session, isPending } = authClient.useSession();
+  const { data: session, isPending } = useSession();
   const handleSignOut = useSignOut();
   const t = useTranslations("navigation");
 

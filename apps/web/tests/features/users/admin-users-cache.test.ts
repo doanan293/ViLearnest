@@ -1,4 +1,5 @@
 import { QueryClient } from "@tanstack/react-query";
+import type { UserProfile } from "@vilearnest/api-client";
 import {
   adminUsersQueryOptions,
   patchAdminUsersListProfile,
@@ -13,11 +14,12 @@ const users = [
     image: null,
     role: "user",
     createdAt: "2026-01-01T00:00:00.000Z",
-    profile: { phoneNumber: "123", phoneVerified: false },
+    phoneNumber: "123",
+    phoneVerified: false,
   },
 ];
 
-const savedProfile = {
+const savedProfile: UserProfile = {
   id: "user-1",
   name: "Saved Name",
   email: "an@example.com",
@@ -64,7 +66,8 @@ describe("admin users query cache", () => {
         image: "uploads/avatar.png",
         role: "admin",
         createdAt: "2026-01-01T00:00:00.000Z",
-        profile: { phoneNumber: "456", phoneVerified: true },
+        phoneNumber: "456",
+        phoneVerified: true,
       },
     ]);
   });

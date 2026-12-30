@@ -8,12 +8,7 @@ import { cn } from "@/lib/utils";
 import { useLessonContentIntentPrefetch } from "../hooks/use-intent-prefetch";
 
 interface iAppProps {
-  lesson: {
-    id: string;
-    title: string;
-    position: number;
-    description: string | null;
-  };
+  lesson: { id: string; title: string; position: number };
   slug: string;
   isActive?: boolean;
   completed: boolean;

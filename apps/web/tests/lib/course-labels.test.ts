@@ -1,5 +1,5 @@
+import { courseCategories, courseLevels } from "@/features/courses/lib/course-schemas";
 import { categoryLabel, levelLabel } from "@/lib/course-labels";
-import { courseCategories, courseLevels } from "@/lib/zodSchemas";
 import en from "@/messages/en.json";
 import vi from "@/messages/vi.json";
 

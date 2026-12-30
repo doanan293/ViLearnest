@@ -16,50 +16,29 @@ import {
   DialogTrigger,
 } from "@/components/ui/dialog";
 import { Form } from "@/components/ui/form";
+import { type NameSchemaType, nameSchema } from "@/features/courses";
 import { useCreateChapterMutation } from "@/features/courses/hooks/use-admin-course-structure-mutations";
-import type { CreatedChapter } from "@/lib/api";
-import { type ChapterSchemaType, chapterSchema, emptyToNull } from "@/lib/zodSchemas";
 
-export function NewChapterModal({
-  courseId,
-  onCreated,
-}: {
-  courseId: string;
-  onCreated?: (chapter: CreatedChapter) => void;
-}) {
+export function NewChapterModal({ courseId }: { courseId: string }) {
   const [isOpen, setIsOpen] = useState(false);
   const createChapter = useCreateChapterMutation(courseId);
   const t = useTranslations("admin");
-  const tErrors = useTranslations("errors");
+  const tToasts = useTranslations("toasts");
 
-  const form = useForm<ChapterSchemaType>({
-    resolver: zodResolver(chapterSchema) as Resolver<ChapterSchemaType>,
+  const form = useForm<NameSchemaType>({
+    resolver: zodResolver(nameSchema) as Resolver<NameSchemaType>,
     defaultValues: {
       nameEn: "",
       nameVi: "",
-      courseId: courseId,
     },
   });
 
-  async function onSubmit(values: ChapterSchemaType) {
-    const body = {
-      ...values,
-      nameEn: emptyToNull(values.nameEn),
-      nameVi: emptyToNull(values.nameVi),
-    };
-    createChapter.mutate(body, {
-      onSuccess: (result) => {
-        if (result.status === "success") {
-          toast.success(result.message);
-          onCreated?.(result.chapter);
-          form.reset();
-          setIsOpen(false);
-        } else if (result.status === "error") {
-          toast.error(result.message);
-        }
-      },
-      onError: () => {
-        toast.error(tErrors("unexpected"));
+  function onSubmit(values: NameSchemaType) {
+    createChapter.mutate(values, {
+      onSuccess: () => {
+        toast.success(tToasts("chapterCreated"));
+        form.reset();
+        setIsOpen(false);
       },
     });
   }

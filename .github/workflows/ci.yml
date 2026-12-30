@@ -118,9 +118,10 @@ jobs:
         with:
           node-version-file: .nvmrc
           cache: npm
+      - run: rustup show active-toolchain || rustup toolchain install
+      - uses: Swatinem/rust-cache@v2
       - run: npm ci
-      - run: npx drizzle-kit migrate
-        working-directory: backend
+      - run: cargo run --locked --bin migrate
       - run: npx playwright install --with-deps chromium
         working-directory: apps/web
       # Traces can hold session data, so they are not uploaded.

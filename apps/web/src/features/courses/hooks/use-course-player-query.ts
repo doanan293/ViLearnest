@@ -1,23 +1,29 @@
 import { type QueryClient, queryOptions, useQuery } from "@tanstack/react-query";
+import { ApiError, type LearnerCourse, type LessonPage } from "@vilearnest/api-client";
 import { useLocale } from "next-intl";
-import type { CourseSidebarDataType, LessonContentType } from "@/features/courses";
 import type { Locale } from "@/i18n/pathname";
-import { api } from "@/lib/api";
-import { ApiClientError } from "@/lib/api-client";
+import { browserApi } from "@/lib/api/browser";
+import { HttpStatus } from "@/lib/constants/http";
 import { queryKeys } from "@/lib/query-keys";
 import { queryStaleTimes } from "@/lib/query-stale-times";
+import { completeLesson } from "../lib/course-progress";
 
 type QueryFn<T> = () => Promise<T>;
 
+type Place = { slug: string; lessonId: string; locale: Locale };
 type ProgressSnapshot = {
-  sidebar: CourseSidebarDataType | undefined;
-  lesson: LessonContentType | undefined;
+  sidebar: LearnerCourse | undefined;
+  lesson: LessonPage | undefined;
 };
 
+/** The course that somebody is learning, with their progress. */
 export function courseSidebarQueryOptions(
   slug: string,
   locale: Locale,
-  queryFn: QueryFn<CourseSidebarDataType> = () => api.courses.getSidebarData(slug, locale),
+  queryFn: QueryFn<LearnerCourse> = () =>
+    browserApi.GET("/api/v1/courses/by-slug/{slug}/sidebar", {
+      params: { path: { slug }, query: { locale } },
+    }),
 ) {
   return queryOptions({
     queryKey: queryKeys.dashboard.courseSidebar(slug, locale),
@@ -26,10 +32,14 @@ export function courseSidebarQueryOptions(
   });
 }
 
+/** One lesson with its video and text. */
 export function lessonContentQueryOptions(
   lessonId: string,
   locale: Locale,
-  queryFn: QueryFn<LessonContentType> = () => api.courses.getLessonContent(lessonId, locale),
+  queryFn: QueryFn<LessonPage> = () =>
+    browserApi.GET("/api/v1/lessons/{lesson_id}", {
+      params: { path: { lesson_id: lessonId }, query: { locale } },
+    }),
 ) {
   return queryOptions({
     queryKey: queryKeys.dashboard.lessonContent(lessonId, locale),
@@ -38,119 +48,72 @@ export function lessonContentQueryOptions(
   });
 }
 
+/** The course that somebody is learning, in the language of the page. */
 export function useCourseSidebarQuery(slug: string) {
   const locale = useLocale() as Locale;
   return useQuery(courseSidebarQueryOptions(slug, locale));
 }
 
+/** One lesson, in the language of the page. */
 export function useLessonContentQuery(lessonId: string) {
   const locale = useLocale() as Locale;
   return useQuery(lessonContentQueryOptions(lessonId, locale));
 }
 
-export function enrollmentStatusQueryOptions(
-  courseId: string,
-  queryFn: QueryFn<boolean> = async () => {
-    try {
-      const response = await api.courses.isEnrolled(courseId);
-      return response.enrolled;
-    } catch (error) {
-      // Signed-out visitors are simply not enrolled; retrying a 401 only keeps the button loading.
-      if (error instanceof ApiClientError && error.statusCode === 401) {
-        return false;
-      }
-      throw error;
-    }
-  },
-) {
+async function isEnrolled(courseId: string) {
+  try {
+    const { enrolled } = await browserApi.GET("/api/v1/enrollments/courses/{course_id}", {
+      params: { path: { course_id: courseId } },
+    });
+    return enrolled;
+  } catch (error) {
+    // Signed-out visitors are simply not enrolled.
+    if (error instanceof ApiError && error.status === HttpStatus.UNAUTHORIZED) return false;
+    throw error;
+  }
+}
+
+/** Whether the visitor is enrolled. The button that needs it handles the error itself. */
+export function enrollmentStatusQueryOptions(courseId: string) {
   return queryOptions({
     queryKey: queryKeys.courses.enrollmentStatus(courseId),
-    queryFn,
+    queryFn: () => isEnrolled(courseId),
     staleTime: queryStaleTimes.enrollment,
+    throwOnError: false,
   });
 }
 
+/** Whether the visitor is enrolled in a course. */
 export function useEnrollmentStatusQuery(courseId: string) {
   return useQuery(enrollmentStatusQueryOptions(courseId));
 }
 
-function completedProgress(lessonId: string) {
-  return { lessonId, completed: true };
-}
-
-export function markLessonContentCompleted(
+/** Shows a lesson as completed, on its own page and in the course's sidebar. */
+export function markLessonCompleted(
   queryClient: QueryClient,
-  lessonId: string,
-  locale: Locale,
-) {
-  queryClient.setQueryData<LessonContentType>(
-    queryKeys.dashboard.lessonContent(lessonId, locale),
-    (previous) => {
-      if (!previous) {
-        return previous;
-      }
-
-      const hasProgress = previous.lessonProgess.some((progress) => progress.lessonId === lessonId);
-
-      return {
-        ...previous,
-        lessonProgess: hasProgress
-          ? previous.lessonProgess.map((progress) =>
-              progress.lessonId === lessonId ? { ...progress, completed: true } : progress,
-            )
-          : [...previous.lessonProgess, completedProgress(lessonId)],
-      };
-    },
+  { slug, lessonId, locale }: Place,
+): ProgressSnapshot {
+  const sidebarKey = queryKeys.dashboard.courseSidebar(slug, locale);
+  const lessonKey = queryKeys.dashboard.lessonContent(lessonId, locale);
+  const snapshot = {
+    sidebar: queryClient.getQueryData<LearnerCourse>(sidebarKey),
+    lesson: queryClient.getQueryData<LessonPage>(lessonKey),
+  };
+  queryClient.setQueryData<LearnerCourse>(
+    sidebarKey,
+    (course) => course && completeLesson(course, lessonId),
   );
+  queryClient.setQueryData<LessonPage>(
+    lessonKey,
+    (lesson) => lesson && { ...lesson, completed: true },
+  );
+  return snapshot;
 }
 
-export function markSidebarLessonCompleted(
-  queryClient: QueryClient,
-  slug: string,
-  lessonId: string,
-  locale: Locale,
-) {
-  queryClient.setQueryData<CourseSidebarDataType>(
-    queryKeys.dashboard.courseSidebar(slug, locale),
-    (previous) => {
-      if (!previous) {
-        return previous;
-      }
-
-      return {
-        ...previous,
-        course: {
-          ...previous.course,
-          chapter: previous.course.chapter.map((chapter) => ({
-            ...chapter,
-            lessons: chapter.lessons.map((lesson) => {
-              if (lesson.id !== lessonId) {
-                return lesson;
-              }
-
-              const hasProgress = lesson.lessonProgess.some(
-                (progress) => progress.lessonId === lessonId,
-              );
-
-              return {
-                ...lesson,
-                lessonProgess: hasProgress
-                  ? lesson.lessonProgess.map((progress) =>
-                      progress.lessonId === lessonId ? { ...progress, completed: true } : progress,
-                    )
-                  : [...lesson.lessonProgess, completedProgress(lessonId)],
-              };
-            }),
-          })),
-        },
-      } as CourseSidebarDataType;
-    },
-  );
-}
-
+/** Shows the progress as it was before a change that failed. */
 export function rollbackCoursePlayerProgress(
   queryClient: QueryClient,
-  { slug, lessonId, locale }: { slug: string; lessonId: string; locale: Locale },
+  { slug, lessonId, locale }: Place,
   snapshot: ProgressSnapshot,
 ) {
   queryClient.setQueryData(queryKeys.dashboard.courseSidebar(slug, locale), snapshot.sidebar);

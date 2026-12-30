@@ -7,9 +7,7 @@ function localized<const T extends readonly string[]>(key: T, locale?: Locale) {
 }
 
 export const queryKeys = {
-  auth: {
-    session: () => ["auth", "session"] as const,
-  },
+  session: () => ["session"] as const,
   profile: {
     me: () => ["profile", "me"] as const,
     adminUser: (userId: string) => ["profile", "adminUser", userId] as const,
@@ -35,9 +33,9 @@ export const queryKeys = {
       list: () => ["admin", "users", "list"] as const,
     },
     courses: {
-      list: () => ["admin", "courses", "list"] as const,
+      list: (locale?: Locale) => localized(["admin", "courses", "list"] as const, locale),
       detail: (courseId: string) => ["admin", "courses", "detail", courseId] as const,
-      recent: () => ["admin", "courses", "recent"] as const,
+      recent: (locale?: Locale) => localized(["admin", "courses", "recent"] as const, locale),
     },
     dashboard: {
       stats: () => ["admin", "dashboard", "stats"] as const,

@@ -15,34 +15,18 @@ import {
 import { Button } from "@/components/ui/button";
 import { useDeleteChapterMutation } from "@/features/courses/hooks/use-admin-course-structure-mutations";
 
-export function DeleteChapter({
-  chapterId,
-  courseId,
-  onDeleted,
-}: {
-  chapterId: string;
-  courseId: string;
-  onDeleted?: () => void;
-}) {
+export function DeleteChapter({ chapterId, courseId }: { chapterId: string; courseId: string }) {
   const [open, setOpen] = useState(false);
   const deleteChapter = useDeleteChapterMutation(courseId);
   const t = useTranslations("admin");
   const tCommon = useTranslations("common");
-  const tErrors = useTranslations("errors");
+  const tToasts = useTranslations("toasts");
 
-  async function onSubmit() {
+  function onSubmit() {
     deleteChapter.mutate(chapterId, {
-      onSuccess: (result) => {
-        if (result.status === "success") {
-          toast.success(result.message);
-          setOpen(false);
-          onDeleted?.();
-        } else if (result.status === "error") {
-          toast.error(result.message);
-        }
-      },
-      onError: () => {
-        toast.error(tErrors("unexpected"));
+      onSuccess: () => {
+        toast.success(tToasts("chapterDeleted"));
+        setOpen(false);
       },
     });
   }

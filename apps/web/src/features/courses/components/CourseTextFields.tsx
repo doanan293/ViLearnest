@@ -4,14 +4,14 @@ import { useTranslations } from "next-intl";
 import { useState } from "react";
 import type { UseFormReturn } from "react-hook-form";
 import slugify from "slugify";
+import { LocaleTabs, useShowErroredLocale } from "@/components/admin/LocaleTabs";
 import { RichTextEditor } from "@/components/rich-text-editor/Editor";
 import { Button } from "@/components/ui/button";
 import { FormControl, FormField, FormItem, FormLabel, FormMessage } from "@/components/ui/form";
 import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
 import type { Locale } from "@/i18n/pathname";
-import { type CourseSchemaType, slugSource } from "@/lib/zodSchemas";
-import { LocaleTabs, useShowErroredLocale } from "./LocaleTabs";
+import { type CourseSchemaType, slugSource } from "../lib/course-schemas";
 
 const SUFFIX = { en: "En", vi: "Vi" } as const;
 

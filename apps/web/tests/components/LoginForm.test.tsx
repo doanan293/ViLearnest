@@ -4,15 +4,16 @@ import userEvent from "@testing-library/user-event";
 import { useSearchParams } from "next/navigation";
 import type React from "react";
 import { Suspense } from "react";
+import { toast } from "sonner";
 import { LoginForm } from "@/app/[locale]/(auth)/login/_components/LoginForm";
-import { authClient } from "@/features/auth";
+import { apiMock } from "../support/api-mock";
 
 const mockPush = jest.fn();
 const mockRefresh = jest.fn();
 const mockReplace = jest.fn();
 
 jest.mock("next-intl", () => ({
-  useTranslations: () => (key: string) => key,
+  useTranslations: () => Object.assign((key: string) => key, { has: () => true }),
   useLocale: () => "vi",
 }));
 
@@ -27,24 +28,8 @@ jest.mock("@/i18n/navigation", () => ({
   useRouter: () => ({ push: mockPush, refresh: mockRefresh, replace: mockReplace }),
 }));
 
-jest.mock("@/features/auth", () => ({
-  authClient: {
-    useSession: jest.fn(() => ({ data: null, isPending: false })),
-    signIn: {
-      social: jest.fn(),
-      email: jest.fn(),
-    },
-  },
-  getAuthCallbackURL: jest.fn(),
-}));
-
-jest.mock("@/lib/api", () => ({
-  api: {
-    auth: {
-      emailExists: jest.fn(),
-    },
-  },
-}));
+jest.mock("@/lib/api/browser");
+jest.mock("sonner", () => ({ toast: { error: jest.fn(), success: jest.fn() } }));
 
 const mockUseSearchParams = useSearchParams as jest.Mock;
 
@@ -110,7 +95,7 @@ describe("LoginForm", () => {
 
   it("replaces the route after successful email sign in without refreshing", async () => {
     mockUseSearchParams.mockReturnValue(new URLSearchParams());
-    jest.mocked(authClient.signIn.email).mockResolvedValue({ error: null } as never);
+    apiMock.POST.mockResolvedValue(undefined);
     const user = userEvent.setup();
 
     renderLoginForm();
@@ -119,9 +104,35 @@ describe("LoginForm", () => {
     await user.type(screen.getByLabelText("password"), "password123");
     await user.click(screen.getByRole("button", { name: "signIn" }));
 
-    await waitFor(() => expect(authClient.signIn.email).toHaveBeenCalled());
-    expect(mockReplace).toHaveBeenCalledWith("/");
+    await waitFor(() => expect(mockReplace).toHaveBeenCalledWith("/"));
+    expect(apiMock.POST).toHaveBeenCalledWith("/api/v1/auth/sign-in/password", {
+      body: { email: "an@example.com", password: "password123" },
+    });
     expect(mockPush).not.toHaveBeenCalledWith("/");
     expect(mockRefresh).not.toHaveBeenCalled();
+  });
+
+  it("shows why signing in with Google or GitHub failed", () => {
+    mockUseSearchParams.mockReturnValue(new URLSearchParams("error=SOCIAL_SIGN_IN_FAILED"));
+
+    renderLoginForm();
+
+    expect(screen.getByRole("alert")).toHaveTextContent("codes.SOCIAL_SIGN_IN_FAILED");
+  });
+
+  it("keeps a visitor on the form when the address already has an account", async () => {
+    mockUseSearchParams.mockReturnValue(new URLSearchParams("tab=signup"));
+    apiMock.POST.mockResolvedValue({ exists: true });
+    const user = userEvent.setup();
+    renderLoginForm();
+
+    await user.type(screen.getByLabelText("fullName"), "An");
+    await user.type(screen.getByLabelText("email"), "an@example.com");
+    await user.type(screen.getByLabelText("password"), "password123");
+    await user.type(screen.getByLabelText("confirmPassword"), "password123");
+    await user.click(screen.getByRole("button", { name: "createAccount" }));
+
+    await waitFor(() => expect(toast.error).toHaveBeenCalledWith("emailAlreadyExists"));
+    expect(mockPush).not.toHaveBeenCalled();
   });
 });

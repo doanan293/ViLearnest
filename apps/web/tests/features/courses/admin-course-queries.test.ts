@@ -12,14 +12,16 @@ import { queryStaleTimes } from "@/lib/query-stale-times";
 
 describe("admin course query options", () => {
   it("uses central query keys for admin list and aggregate reads", () => {
-    expect(adminCourseListQueryOptions().queryKey).toEqual(queryKeys.admin.courses.list());
-    expect(adminRecentCoursesQueryOptions().queryKey).toEqual(queryKeys.admin.courses.recent());
+    expect(adminCourseListQueryOptions("vi").queryKey).toEqual(queryKeys.admin.courses.list("vi"));
+    expect(adminRecentCoursesQueryOptions("vi").queryKey).toEqual(
+      queryKeys.admin.courses.recent("vi"),
+    );
     expect(adminDashboardStatsQueryOptions().queryKey).toEqual(queryKeys.admin.dashboard.stats());
     expect(adminEnrollmentStatsQueryOptions().queryKey).toEqual(
       queryKeys.admin.dashboard.enrollmentStats(),
     );
-    expect(adminCourseListQueryOptions().staleTime).toBe(queryStaleTimes.adminList);
-    expect(adminRecentCoursesQueryOptions().staleTime).toBe(queryStaleTimes.adminList);
+    expect(adminCourseListQueryOptions("vi").staleTime).toBe(queryStaleTimes.adminList);
+    expect(adminRecentCoursesQueryOptions("vi").staleTime).toBe(queryStaleTimes.adminList);
     expect(adminDashboardStatsQueryOptions().staleTime).toBe(queryStaleTimes.dashboard);
     expect(adminEnrollmentStatsQueryOptions().staleTime).toBe(queryStaleTimes.dashboard);
   });

@@ -16,23 +16,7 @@ import { useAdminUsersQuery } from "../hooks/use-admin-users-query";
 import { avatarUrl } from "../utils/avatar-url";
 
 export function AdminUsersClientSection() {
-  const { data: users = [], isError, isFetching, refetch } = useAdminUsersQuery();
-
-  if (isError) {
-    return (
-      <div className="space-y-3 rounded-md border p-6">
-        <p className="text-muted-foreground text-sm">Could not load users.</p>
-        <Button
-          type="button"
-          variant="outline"
-          disabled={isFetching}
-          onClick={() => void refetch()}
-        >
-          Retry
-        </Button>
-      </div>
-    );
-  }
+  const { data: users = [] } = useAdminUsersQuery();
 
   return (
     <div className="overflow-hidden rounded-md border">
@@ -64,11 +48,11 @@ export function AdminUsersClientSection() {
                   </div>
                 </div>
               </TableCell>
-              <TableCell>{user.role ?? "user"}</TableCell>
-              <TableCell>{user.profile?.phoneNumber ?? "-"}</TableCell>
+              <TableCell>{user.role}</TableCell>
+              <TableCell>{user.phoneNumber ?? "-"}</TableCell>
               <TableCell>
-                <Badge variant={user.profile?.phoneVerified ? "default" : "secondary"}>
-                  {user.profile?.phoneVerified ? "Verified" : "Unverified"}
+                <Badge variant={user.phoneVerified ? "default" : "secondary"}>
+                  {user.phoneVerified ? "Verified" : "Unverified"}
                 </Badge>
               </TableCell>
               <TableCell>{new Date(user.createdAt).toLocaleDateString()}</TableCell>

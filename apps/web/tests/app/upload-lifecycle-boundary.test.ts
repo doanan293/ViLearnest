@@ -18,12 +18,12 @@ describe("upload lifecycle boundary", () => {
       "utf8",
     );
 
-    expect(hookSource).toContain("api.s3.getPresignedUrl");
-    expect(hookSource).toContain("api.s3.deleteFile");
+    expect(hookSource).toContain("/api/v1/storage/uploads");
+    expect(hookSource).toContain("/api/v1/storage/files");
     expect(uploaderSource).toContain("useFileUploadMutation");
     expect(uploaderSource).toContain("useDeleteFileMutation");
-    expect(uploaderSource).not.toContain("api.s3.");
+    expect(uploaderSource).not.toContain("browserApi");
     expect(avatarSource).toContain("useFileUploadMutation");
-    expect(avatarSource).not.toContain("api.s3.");
+    expect(avatarSource).not.toContain("browserApi");
   });
 });

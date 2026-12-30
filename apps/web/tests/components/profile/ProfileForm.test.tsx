@@ -1,18 +1,16 @@
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { render, screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
+import type { UserProfile } from "@vilearnest/api-client";
+import { ApiError } from "@vilearnest/api-client";
+import { NextIntlClientProvider } from "next-intl";
 import type React from "react";
+import { toast } from "sonner";
+import { QueryProvider } from "@/components/providers/query-provider";
 import { ProfileForm } from "@/features/users/components/ProfileForm";
-import type { ProfileResponse } from "@/features/users/components/profile-types";
-import { api } from "@/lib/api";
-
-const refresh = jest.fn();
-
-jest.mock("next/navigation", () => ({
-  useRouter: () => ({
-    refresh,
-  }),
-}));
+import { queryKeys } from "@/lib/query-keys";
+import en from "@/messages/en.json";
+import { apiMock } from "../../support/api-mock";
 
 jest.mock("sonner", () => ({
   toast: {
@@ -21,28 +19,13 @@ jest.mock("sonner", () => ({
   },
 }));
 
-jest.mock("@/features/auth/lib/auth-client", () => ({
-  authClient: {
-    useSession: jest.fn(() => ({ refetch: jest.fn() })),
-  },
-}));
-
 jest.mock("@/features/users/components/ProfileAvatarUploader", () => ({
   ProfileAvatarUploader: () => <div>Avatar uploader</div>,
 }));
 
-jest.mock("@/lib/api", () => ({
-  api: {
-    profile: {
-      updateMe: jest.fn(),
-    },
-    adminUsers: {
-      updateProfile: jest.fn(),
-    },
-  },
-}));
+jest.mock("@/lib/api/browser");
 
-const profile: ProfileResponse = {
+const profile: UserProfile = {
   id: "user-1",
   name: "An Nguyen",
   email: "an@example.com",
@@ -86,7 +69,7 @@ describe("ProfileForm", () => {
   it("uses shadcn controls for date of birth and gender", async () => {
     const user = userEvent.setup();
 
-    renderWithClient(<ProfileForm profile={profile} mode="me" />);
+    renderWithClient(<ProfileForm profile={profile} />);
 
     expect(screen.queryByDisplayValue("1995-04-12")).not.toBeInTheDocument();
     expect(screen.getByRole("button", { name: /date of birth/i })).toHaveTextContent(
@@ -103,11 +86,20 @@ describe("ProfileForm", () => {
     expect(screen.queryByRole("option", { name: /other/i })).not.toBeInTheDocument();
   });
 
+  it.each(["Full name", "Email", "Bio", "Occupation"])(
+    "ties the label %s to its field",
+    (label) => {
+      renderWithClient(<ProfileForm profile={profile} />);
+
+      expect(screen.getByLabelText(label)).toHaveRole("textbox");
+    },
+  );
+
   it("submits selected gender and date as profile schema values", async () => {
     const user = userEvent.setup();
-    jest.mocked(api.profile.updateMe).mockResolvedValue(profile);
+    apiMock.PUT.mockResolvedValue(profile);
 
-    renderWithClient(<ProfileForm profile={profile} mode="me" />);
+    renderWithClient(<ProfileForm profile={profile} />);
 
     await user.click(screen.getByRole("button", { name: /date of birth/i }));
     await user.click(await screen.findByRole("button", { name: /April 15/i }));
@@ -116,26 +108,50 @@ describe("ProfileForm", () => {
     await user.click(screen.getByRole("button", { name: "Save changes" }));
 
     await waitFor(() =>
-      expect(api.profile.updateMe).toHaveBeenCalledWith(
-        expect.objectContaining({
+      expect(apiMock.PUT).toHaveBeenCalledWith("/api/v1/profile/me", {
+        body: expect.objectContaining({
           dateOfBirth: "1995-04-15",
           gender: "Female",
         }),
-      ),
+      }),
     );
   });
 
-  it("calls onSaved with the saved profile without refreshing the route", async () => {
+  it("saves somebody else's profile as an admin and shows it everywhere", async () => {
     const user = userEvent.setup();
-    const savedProfile = { ...profile, name: "An Saved" };
-    const onSaved = jest.fn();
-    jest.mocked(api.profile.updateMe).mockResolvedValue(savedProfile);
-
-    renderWithClient(<ProfileForm profile={profile} mode="me" onSaved={onSaved} />);
+    const saved = { ...profile, name: "An Saved" };
+    apiMock.PUT.mockResolvedValue(saved);
+    const queryClient = renderWithClient(<ProfileForm profile={profile} userId="user-1" />);
 
     await user.click(screen.getByRole("button", { name: "Save changes" }));
 
-    await waitFor(() => expect(onSaved).toHaveBeenCalledWith(savedProfile));
-    expect(refresh).not.toHaveBeenCalled();
+    await waitFor(() =>
+      expect(queryClient.getQueryData(queryKeys.profile.adminUser("user-1"))).toEqual(saved),
+    );
+    expect(apiMock.PUT).toHaveBeenCalledWith("/api/v1/admin/users/{user_id}/profile", {
+      params: { path: { user_id: "user-1" } },
+      body: expect.objectContaining({ name: "An Nguyen" }),
+    });
+  });
+
+  it("asks to sign in again when the session ended, and keeps what was typed", async () => {
+    const user = userEvent.setup();
+    apiMock.PUT.mockRejectedValue(new ApiError(401, "SESSION_REQUIRED", "Sign in first"));
+    render(
+      <NextIntlClientProvider locale="en" messages={en}>
+        <QueryProvider>
+          <ProfileForm profile={profile} />
+        </QueryProvider>
+      </NextIntlClientProvider>,
+    );
+
+    const name = screen.getByDisplayValue("An Nguyen");
+    await user.clear(name);
+    await user.type(name, "A new name");
+    await user.click(screen.getByRole("button", { name: "Save changes" }));
+
+    await waitFor(() => expect(toast.error).toHaveBeenCalledWith(en.errors.codes.SESSION_REQUIRED));
+    expect(name).toHaveValue("A new name");
+    expect(toast.success).not.toHaveBeenCalled();
   });
 });

@@ -19,32 +19,22 @@ export function DeleteLesson({
   chapterId,
   courseId,
   lessonId,
-  onDeleted,
 }: {
   chapterId: string;
   courseId: string;
   lessonId: string;
-  onDeleted?: () => void;
 }) {
   const [open, setOpen] = useState(false);
   const deleteLesson = useDeleteLessonMutation(courseId, chapterId);
   const t = useTranslations("admin");
   const tCommon = useTranslations("common");
-  const tErrors = useTranslations("errors");
+  const tToasts = useTranslations("toasts");
 
-  async function onSubmit() {
+  function onSubmit() {
     deleteLesson.mutate(lessonId, {
-      onSuccess: (result) => {
-        if (result.status === "success") {
-          toast.success(result.message);
-          setOpen(false);
-          onDeleted?.();
-        } else if (result.status === "error") {
-          toast.error(result.message);
-        }
-      },
-      onError: () => {
-        toast.error(tErrors("unexpected"));
+      onSuccess: () => {
+        toast.success(tToasts("lessonDeleted"));
+        setOpen(false);
       },
     });
   }

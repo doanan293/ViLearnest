@@ -1,6 +1,7 @@
 "use client";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { useQuery } from "@tanstack/react-query";
+import type { AdminLesson } from "@vilearnest/api-client";
 import { ArrowLeft } from "lucide-react";
 import { useTranslations } from "next-intl";
 import { useState } from "react";
@@ -20,24 +21,22 @@ import {
   FormMessage,
 } from "@/components/ui/form";
 import { Input } from "@/components/ui/input";
-import type { AdminLessonType } from "@/features/courses";
+import { type LessonSchemaType, lessonSchema } from "@/features/courses";
 import { adminLessonQueryOptions } from "@/features/courses/hooks/use-admin-course-queries";
 import { useUpdateLessonMutation } from "@/features/courses/hooks/use-admin-course-structure-mutations";
 import { Link } from "@/i18n/navigation";
 import type { Locale } from "@/i18n/pathname";
-import { emptyToNull, type LessonSchemaType, lessonSchema } from "@/lib/zodSchemas";
 
 interface iAppProps {
-  data: AdminLessonType;
-  chapterId: string;
+  data: AdminLesson;
   courseId: string;
 }
 
-export function LessonForm({ data, chapterId, courseId }: iAppProps) {
+export function LessonForm({ data, courseId }: iAppProps) {
   const { data: lesson = data } = useQuery(adminLessonQueryOptions(data.id));
   const updateLesson = useUpdateLessonMutation(courseId, lesson.id);
   const t = useTranslations("admin");
-  const tErrors = useTranslations("errors");
+  const tToasts = useTranslations("toasts");
 
   const [locale, setLocale] = useState<Locale>("en");
   const suffix = locale === "en" ? "En" : "Vi";
@@ -47,12 +46,10 @@ export function LessonForm({ data, chapterId, courseId }: iAppProps) {
     defaultValues: {
       nameEn: lesson.titleEn ?? "",
       nameVi: lesson.titleVi ?? "",
-      chapterId: chapterId,
-      courseId: courseId,
       descriptionEn: lesson.descriptionEn ?? "",
       descriptionVi: lesson.descriptionVi ?? "",
-      videoKey: lesson.videoKey ?? undefined,
-      thumbnailKey: lesson.thumbnailKey ?? undefined,
+      videoKey: lesson.videoKey ?? "",
+      thumbnailKey: lesson.thumbnailKey ?? "",
     },
   });
   const [nameEn, nameVi] = form.watch(["nameEn", "nameVi"]);
@@ -65,26 +62,7 @@ export function LessonForm({ data, chapterId, courseId }: iAppProps) {
   );
 
   function onSubmit(values: LessonSchemaType) {
-    // Both languages are always sent, so editing one tab keeps the other one's text.
-    const body = {
-      ...values,
-      nameEn: emptyToNull(values.nameEn),
-      nameVi: emptyToNull(values.nameVi),
-      descriptionEn: emptyToNull(values.descriptionEn),
-      descriptionVi: emptyToNull(values.descriptionVi),
-    };
-    updateLesson.mutate(body, {
-      onSuccess: (result) => {
-        if (result.status === "success") {
-          toast.success(result.message);
-        } else if (result.status === "error") {
-          toast.error(result.message);
-        }
-      },
-      onError: () => {
-        toast.error(tErrors("unexpected"));
-      },
-    });
+    updateLesson.mutate(values, { onSuccess: () => toast.success(tToasts("lessonUpdated")) });
   }
 
   return (

@@ -44,7 +44,7 @@
     "typecheck:bruno:tests": "npm run typecheck:tests --workspace=@vilearnest/bruno",
     "test:unit": "npm run test --workspaces --if-present && npm run test:bruno:tooling",
     "sample-courses:prepare": "node apps/backend/scripts/prepare-youtube-sample-courses.mjs",
-    "test:e2e": "npm run test:e2e --workspace=@vilearnest/web --",
+    "test:e2e": "cargo build --quiet --locked --package backend-http && npm run test:e2e --workspace=@vilearnest/web --",
     "test:e2e:install": "npm run test:e2e:install --workspace=@vilearnest/web",
     "typecheck": "npm run typecheck --workspaces --if-present",
     "typecheck:tests": "npm run typecheck:tests --workspaces --if-present",

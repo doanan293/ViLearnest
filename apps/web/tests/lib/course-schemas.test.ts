@@ -1,4 +1,9 @@
-import { chapterSchema, courseSchema, lessonSchema, slugSource } from "@/lib/zodSchemas";
+import {
+  courseSchema,
+  lessonSchema,
+  nameSchema,
+  slugSource,
+} from "@/features/courses/lib/course-schemas";
 
 const course = {
   titleEn: "",
@@ -30,10 +35,9 @@ describe("bilingual course schemas", () => {
 
   it("accepts a chapter named only in Vietnamese", () => {
     expect(
-      chapterSchema.safeParse({
+      nameSchema.safeParse({
         nameEn: "",
         nameVi: "Chương 1",
-        courseId: "0b7c4bde-5d2a-4f2c-9c34-7d0f5a1d2b3c",
       }).success,
     ).toBe(true);
   });
@@ -42,8 +46,10 @@ describe("bilingual course schemas", () => {
     const result = lessonSchema.safeParse({
       nameEn: "",
       nameVi: "",
-      courseId: "0b7c4bde-5d2a-4f2c-9c34-7d0f5a1d2b3c",
-      chapterId: "1b7c4bde-5d2a-4f2c-9c34-7d0f5a1d2b3c",
+      descriptionEn: "",
+      descriptionVi: "",
+      videoKey: "",
+      thumbnailKey: "",
     });
 
     expect(result.success).toBe(false);

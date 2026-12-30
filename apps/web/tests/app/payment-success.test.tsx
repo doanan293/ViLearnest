@@ -4,8 +4,8 @@ import userEvent from "@testing-library/user-event";
 import { useSearchParams } from "next/navigation";
 import type React from "react";
 import PaymentSuccessfull from "@/app/[locale]/payment/success/page";
-import { api } from "@/lib/api";
 import { queryKeys } from "@/lib/query-keys";
+import { apiMock } from "../support/api-mock";
 
 const refresh = jest.fn();
 
@@ -39,13 +39,7 @@ jest.mock("@/hooks/use-confetti", () => ({
   useConfetti: () => ({ triggerConfetti: jest.fn() }),
 }));
 
-jest.mock("@/lib/api", () => ({
-  api: {
-    courses: {
-      confirmCheckout: jest.fn(),
-    },
-  },
-}));
+jest.mock("@/lib/api/browser");
 
 const mockUseSearchParams = useSearchParams as jest.Mock;
 
@@ -65,13 +59,15 @@ describe("PaymentSuccessfull", () => {
 
   it("confirms checkout and invalidates dashboard enrollment data without refreshing", async () => {
     mockUseSearchParams.mockReturnValue(new URLSearchParams("session_id=cs_123"));
-    jest
-      .mocked(api.courses.confirmCheckout)
-      .mockResolvedValue({ status: "success", message: "ok" });
+    apiMock.POST.mockResolvedValue(undefined);
 
     const { invalidateSpy } = renderWithClient(<PaymentSuccessfull />);
 
-    await waitFor(() => expect(api.courses.confirmCheckout).toHaveBeenCalledWith("cs_123"));
+    await waitFor(() =>
+      expect(apiMock.POST).toHaveBeenCalledWith("/api/v1/enrollments/confirm", {
+        body: { sessionId: "cs_123" },
+      }),
+    );
     expect(invalidateSpy).toHaveBeenCalledWith({
       queryKey: queryKeys.dashboard.enrolledCourses(),
     });
@@ -87,10 +83,8 @@ describe("PaymentSuccessfull", () => {
 
   it("shows retry when confirmation fails", async () => {
     mockUseSearchParams.mockReturnValue(new URLSearchParams("session_id=cs_123"));
-    jest.mocked(api.courses.confirmCheckout).mockRejectedValueOnce(new Error("network"));
-    jest
-      .mocked(api.courses.confirmCheckout)
-      .mockResolvedValueOnce({ status: "success", message: "ok" });
+    apiMock.POST.mockRejectedValueOnce(new Error("network"));
+    apiMock.POST.mockResolvedValueOnce(undefined);
     const user = userEvent.setup();
 
     renderWithClient(<PaymentSuccessfull />);
@@ -98,7 +92,7 @@ describe("PaymentSuccessfull", () => {
     const retry = await screen.findByRole("button", { name: /retry/i });
     await user.click(retry);
 
-    await waitFor(() => expect(api.courses.confirmCheckout).toHaveBeenCalledTimes(2));
+    await waitFor(() => expect(apiMock.POST).toHaveBeenCalledTimes(2));
     expect(refresh).not.toHaveBeenCalled();
   });
 });

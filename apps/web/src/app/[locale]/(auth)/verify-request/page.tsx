@@ -7,10 +7,7 @@ import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { InputOTP, InputOTPGroup, InputOTPSlot } from "@/components/ui/input-otp";
-import {
-  useVerifyEmailOtpMutation,
-  useVerifySignInOtpMutation,
-} from "@/features/auth/hooks/use-auth-command-mutations";
+import { useSignInCodeMutation, useVerifyEmailMutation } from "@/features/auth";
 import { useRouter } from "@/i18n/navigation";
 
 export default function VerifyRequestRoute() {
@@ -25,12 +22,11 @@ function VerifyRequest() {
   const router = useRouter();
   const t = useTranslations("auth.verifyRequest");
   const tCommon = useTranslations("common");
-  const tErrors = useTranslations("errors");
   const tToasts = useTranslations("toasts");
   const [otp, setOtp] = useState("");
-  const verifyEmailOtp = useVerifyEmailOtpMutation();
-  const verifySignInOtp = useVerifySignInOtpMutation();
-  const emailPending = verifyEmailOtp.isPending || verifySignInOtp.isPending;
+  const verifyEmail = useVerifyEmailMutation();
+  const signInWithCode = useSignInCodeMutation();
+  const emailPending = verifyEmail.isPending || signInWithCode.isPending;
   const params = useSearchParams();
   const email = params.get("email") as string;
   const type = params.get("type");
@@ -38,30 +34,24 @@ function VerifyRequest() {
 
   function verifyOtp() {
     if (type === "signup") {
-      verifyEmailOtp.mutate(
-        { email, otp },
+      verifyEmail.mutate(
+        { email, code: otp },
         {
           onSuccess: () => {
             toast.success(tToasts("emailVerifiedSignIn"));
             router.push("/login");
-          },
-          onError: (error) => {
-            toast.error(error.message || tErrors("verifyEmailFailed"));
           },
         },
       );
       return;
     }
 
-    verifySignInOtp.mutate(
-      { email, otp },
+    signInWithCode.mutate(
+      { email, code: otp },
       {
         onSuccess: () => {
           toast.success(tToasts("emailVerified"));
           router.push("/");
-        },
-        onError: (error) => {
-          toast.error(error.message || tErrors("verifyOtpFailed"));
         },
       },
     );

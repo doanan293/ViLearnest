@@ -1,6 +1,7 @@
 {
   "extends": "@vilearnest/tsconfig/next.json",
   "compilerOptions": {
+    "allowImportingTsExtensions": true,
     "incremental": true,
     "plugins": [
       {

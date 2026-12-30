@@ -1,9 +1,9 @@
 import { QueryClient } from "@tanstack/react-query";
-import { adminGetCourse } from "@/features/courses";
 import {
   adminCourseDetailQueryOptions,
   adminCourseStructureQueryOptions,
 } from "@/features/courses/hooks/use-admin-course-queries";
+import { adminGetCourse } from "@/features/courses/server";
 import { hydrateQueryClient, prefetch, QueryHydrationBoundary } from "@/lib/query-hydration";
 import { EditCourseClient } from "./_components/EditCourseClient";
 

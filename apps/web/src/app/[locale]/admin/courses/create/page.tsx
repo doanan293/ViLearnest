@@ -5,29 +5,29 @@ import { ArrowLeft, Loader2, PlusIcon } from "lucide-react";
 import { useTranslations } from "next-intl";
 import { type Resolver, useForm } from "react-hook-form";
 import { toast } from "sonner";
-import { CourseTextFields } from "@/components/admin/CourseTextFields";
 import { Uploader } from "@/components/file-uploader/Uploader";
 import { Button, buttonVariants } from "@/components/ui/button";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Form, FormControl, FormField, FormItem, FormLabel } from "@/components/ui/form";
 import { Input } from "@/components/ui/input";
 import { Select, SelectContent, SelectItem, SelectTrigger } from "@/components/ui/select";
-import { useCreateAdminCourseMutation } from "@/features/courses/hooks/use-admin-course-mutations";
-import { useConfetti } from "@/hooks/use-confetti";
-import { Link, useRouter } from "@/i18n/navigation";
 import {
   type CourseSchemaType,
+  CourseTextFields,
   courseCategories,
   courseLevels,
   courseSchema,
   courseStatus,
-} from "@/lib/zodSchemas";
+} from "@/features/courses";
+import { useCreateAdminCourseMutation } from "@/features/courses/hooks/use-admin-course-mutations";
+import { useConfetti } from "@/hooks/use-confetti";
+import { Link, useRouter } from "@/i18n/navigation";
 
 export default function CourseCreationPage() {
   const createCourse = useCreateAdminCourseMutation();
   const router = useRouter();
   const t = useTranslations("admin");
-  const tErrors = useTranslations("errors");
+  const tToasts = useTranslations("toasts");
   const { triggerConfetti } = useConfetti();
 
   const form = useForm<CourseSchemaType>({
@@ -51,18 +51,11 @@ export default function CourseCreationPage() {
 
   function onSubmit(values: CourseSchemaType) {
     createCourse.mutate(values, {
-      onSuccess: (result) => {
-        if (result.status === "success") {
-          toast.success(result.message);
-          triggerConfetti();
-          form.reset();
-          router.push("/admin/courses");
-        } else if (result.status === "error") {
-          toast.error(result.message);
-        }
-      },
-      onError: () => {
-        toast.error(tErrors("unexpected"));
+      onSuccess: () => {
+        toast.success(tToasts("courseCreated"));
+        triggerConfetti();
+        form.reset();
+        router.push("/admin/courses");
       },
     });
   }

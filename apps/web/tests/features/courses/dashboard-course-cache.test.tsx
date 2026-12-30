@@ -11,6 +11,7 @@ import {
 } from "@/features/courses/hooks/use-dashboard-courses-query";
 import { queryKeys } from "@/lib/query-keys";
 import { queryStaleTimes } from "@/lib/query-stale-times";
+import { createCourseSummary } from "../../support/courses";
 
 jest.mock("next-intl", () => ({
   useLocale: () => "en",
@@ -74,63 +75,23 @@ describe("dashboard course cache hooks", () => {
     const queryClient = createQueryClient();
     queryClient.setQueryData(queryKeys.dashboard.enrolledCourses("en"), [
       {
-        Course: {
-          id: "course-1",
-          title: "Hydrated Course",
-          slug: "hydrated-course",
-          smallDescription: "Ready from cache",
-          fileKey: "course.jpg",
-          duration: 10,
-          level: "Beginner",
-          category: "Development",
-          chapter: [
-            {
-              id: "chapter-1",
-              title: "Chapter 1",
-              position: 1,
-              lessons: [
-                {
-                  id: "lesson-1",
-                  title: "Lesson 1",
-                  position: 1,
-                  description: null,
-                  lessonProgess: [{ lessonId: "lesson-1", completed: true }],
-                },
-                {
-                  id: "lesson-2",
-                  title: "Lesson 2",
-                  position: 2,
-                  description: null,
-                  lessonProgess: [{ lessonId: "lesson-2", completed: false }],
-                },
-              ],
-            },
-          ],
-        },
+        ...createCourseSummary({ title: "Hydrated Course" }),
+        completedLessons: 1,
+        totalLessons: 2,
       },
     ]);
 
     renderWithClient(<EnrolledCoursesClientSection />, queryClient);
 
     expect(screen.getByText("Hydrated Course")).toBeInTheDocument();
+    expect(screen.getByText(/50%/)).toBeInTheDocument();
     expect(screen.queryByText("noCoursesPurchasedTitle")).not.toBeInTheDocument();
   });
 
   it("renders available courses from hydrated cache without a loading-only state", () => {
     const queryClient = createQueryClient();
     queryClient.setQueryData(queryKeys.dashboard.availableCourses("en"), [
-      {
-        id: "course-2",
-        title: "Available Hydrated Course",
-        slug: "available-hydrated-course",
-        smallDescription: "Available from cache",
-        fileKey: "course.jpg",
-        price: 100,
-        duration: 10,
-        level: "Beginner",
-        category: "Development",
-        chapter: [],
-      },
+      createCourseSummary({ title: "Available Hydrated Course" }),
     ]);
 
     renderWithClient(<AvailableCoursesClientSection />, queryClient);

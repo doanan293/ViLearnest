@@ -1,16 +1,20 @@
 import { QueryClient } from "@tanstack/react-query";
-import { getTranslations } from "next-intl/server";
+import { getLocale, getTranslations } from "next-intl/server";
 import { buttonVariants } from "@/components/ui/button";
-import { adminGetCourses } from "@/features/courses";
 import { adminCourseListQueryOptions } from "@/features/courses/hooks/use-admin-course-queries";
+import { adminGetCourses } from "@/features/courses/server";
 import { Link } from "@/i18n/navigation";
+import type { Locale } from "@/i18n/pathname";
 import { hydrateQueryClient, prefetch, QueryHydrationBoundary } from "@/lib/query-hydration";
 import { AdminCoursesClientSection } from "./_components/AdminCoursesClientSection";
 
 export default async function AdminCoursesPage() {
+  const locale = (await getLocale()) as Locale;
   const [t, queryClient] = await Promise.all([
     getTranslations("admin"),
-    hydrateQueryClient(new QueryClient(), [prefetch(adminCourseListQueryOptions(adminGetCourses))]),
+    hydrateQueryClient(new QueryClient(), [
+      prefetch(adminCourseListQueryOptions(locale, () => adminGetCourses(locale))),
+    ]),
   ]);
 
   return (

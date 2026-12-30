@@ -1,18 +1,10 @@
 "use client";
 
-import { useQueryClient } from "@tanstack/react-query";
-import { queryKeys } from "@/lib/query-keys";
 import { useAdminProfileQuery } from "../hooks/use-profile-query";
 import { ProfileForm } from "./ProfileForm";
 
-type Props = {
-  userId: string;
-};
-
-export function AdminProfileSettingsClient({ userId }: Props) {
-  const queryClient = useQueryClient();
-  const profileQuery = useAdminProfileQuery(userId);
-  const profile = profileQuery.data;
+export function AdminProfileSettingsClient({ userId }: { userId: string }) {
+  const { data: profile } = useAdminProfileQuery(userId);
 
   if (!profile) {
     return null;
@@ -26,14 +18,7 @@ export function AdminProfileSettingsClient({ userId }: Props) {
           Editing {profile.name} ({profile.email})
         </p>
       </div>
-      <ProfileForm
-        profile={profile}
-        mode="admin"
-        userId={userId}
-        onSaved={(savedProfile) => {
-          queryClient.setQueryData(queryKeys.profile.adminUser(userId), savedProfile);
-        }}
-      />
+      <ProfileForm profile={profile} userId={userId} />
     </div>
   );
 }

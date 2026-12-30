@@ -1,150 +1,89 @@
-import { useMutation } from "@tanstack/react-query";
-import { authClient } from "@/features/auth";
-import { api } from "@/lib/api";
-
-type SocialProvider = "google" | "github";
-type AuthError = { code?: string; message?: string };
-type AuthResult = { error?: AuthError | null };
+import { useMutation, useQueryClient } from "@tanstack/react-query";
+import type {
+  CodeBody,
+  PasswordSignInBody,
+  ResetPasswordBody,
+  SignUpBody,
+  SocialSignInBody,
+} from "@vilearnest/api-client";
+import { browserApi } from "@/lib/api/browser";
 
 function normalizeEmail(email: string) {
   return email.trim().toLowerCase();
 }
 
-function assertNoAuthError(result: AuthResult, fallbackMessage: string) {
-  if (result.error) {
-    throw Object.assign(new Error(result.error.message || fallbackMessage), {
-      code: result.error.code,
-    });
-  }
-  return result;
+/** A new session changes what almost every query answers. */
+function useRefreshAfterSignIn() {
+  const queryClient = useQueryClient();
+  return () => {
+    void queryClient.invalidateQueries();
+  };
 }
 
+/** Starts signing in with Google or GitHub. The answer holds the address to go to. */
 export function useSocialSignInMutation() {
   return useMutation({
-    mutationFn: async ({
-      callbackURL,
-      provider,
-    }: {
-      callbackURL: string;
-      provider: SocialProvider;
-    }) => {
-      const result = (await authClient.signIn.social({ provider, callbackURL })) as AuthResult;
-      return assertNoAuthError(result, "Social sign-in failed");
-    },
+    mutationFn: (body: SocialSignInBody) =>
+      browserApi.POST("/api/v1/auth/sign-in/social", { body }),
   });
 }
 
+/** Signs in with an email address and a password. */
 export function useSignInEmailMutation() {
   return useMutation({
-    mutationFn: async ({
-      callbackURL,
-      email,
-      password,
-    }: {
-      callbackURL: string;
-      email: string;
-      password: string;
-    }) => {
-      const result = (await authClient.signIn.email({
-        email,
-        password,
-        callbackURL,
-      })) as AuthResult;
-      return assertNoAuthError(result, "Sign-in failed");
-    },
+    mutationFn: (body: PasswordSignInBody) =>
+      browserApi.POST("/api/v1/auth/sign-in/password", { body }),
+    onSuccess: useRefreshAfterSignIn(),
   });
 }
 
+/** Creates an account and sends the code that confirms its email address. */
 export function useSignUpEmailMutation() {
   return useMutation({
-    mutationFn: async ({
-      email,
-      name,
-      password,
-    }: {
-      email: string;
-      name: string;
-      password: string;
-    }) => {
-      const normalizedEmail = normalizeEmail(email);
-      const { exists } = await api.auth.emailExists(normalizedEmail);
-      if (exists) {
-        throw Object.assign(new Error("emailAlreadyExists"), { code: "EMAIL_EXISTS" });
-      }
+    mutationFn: async ({ name, password, ...input }: SignUpBody) => {
+      const email = normalizeEmail(input.email);
+      const { exists } = await browserApi.POST("/api/v1/auth/email-exists", { body: { email } });
+      if (exists) return { email, isNew: false };
 
-      const result = (await authClient.signUp.email({
-        email: normalizedEmail,
-        password,
-        name,
-        callbackURL: "/",
-      })) as AuthResult;
-      assertNoAuthError(result, "Create account failed");
-
-      const otpResult = (await authClient.emailOtp.sendVerificationOtp({
-        email: normalizedEmail,
-        type: "email-verification",
-      })) as AuthResult;
-      assertNoAuthError(otpResult, "Send verification code failed");
-
-      return { email: normalizedEmail };
+      await browserApi.POST("/api/v1/auth/sign-up", { body: { email, name, password } });
+      await browserApi.POST("/api/v1/auth/codes", { body: { email, purpose: "verify-email" } });
+      return { email, isNew: true };
     },
   });
 }
 
+/** Sends a code for choosing a new password. */
 export function useRequestPasswordResetMutation() {
   return useMutation({
-    mutationFn: async ({ email }: { email: string }) => {
-      const normalizedEmail = normalizeEmail(email);
-      const result = (await authClient.emailOtp.requestPasswordReset({
-        email: normalizedEmail,
-      })) as AuthResult;
-      assertNoAuthError(result, "Send reset code failed");
-      return { email: normalizedEmail };
+    mutationFn: async (input: { email: string }) => {
+      const email = normalizeEmail(input.email);
+      await browserApi.POST("/api/v1/auth/codes", { body: { email, purpose: "reset-password" } });
+      return { email };
     },
   });
 }
 
+/** Replaces the password with the help of an emailed code. */
 export function useResetPasswordMutation() {
   return useMutation({
-    mutationFn: async ({
-      email,
-      otp,
-      password,
-    }: {
-      email: string;
-      otp: string;
-      password: string;
-    }) => {
-      const result = (await authClient.emailOtp.resetPassword({
-        email: normalizeEmail(email),
-        otp,
-        password,
-      })) as AuthResult;
-      return assertNoAuthError(result, "Reset password failed");
-    },
+    mutationFn: ({ email, ...body }: ResetPasswordBody) =>
+      browserApi.POST("/api/v1/auth/reset-password", {
+        body: { ...body, email: normalizeEmail(email) },
+      }),
   });
 }
 
-export function useVerifyEmailOtpMutation() {
+/** Confirms an email address with an emailed code. */
+export function useVerifyEmailMutation() {
   return useMutation({
-    mutationFn: async ({ email, otp }: { email: string; otp: string }) => {
-      const result = (await authClient.emailOtp.verifyEmail({
-        email,
-        otp,
-      })) as AuthResult;
-      return assertNoAuthError(result, "Verify email failed");
-    },
+    mutationFn: (body: CodeBody) => browserApi.POST("/api/v1/auth/verify-email", { body }),
   });
 }
 
-export function useVerifySignInOtpMutation() {
+/** Signs in with an emailed code. */
+export function useSignInCodeMutation() {
   return useMutation({
-    mutationFn: async ({ email, otp }: { email: string; otp: string }) => {
-      const result = (await authClient.signIn.emailOtp({
-        email,
-        otp,
-      })) as AuthResult;
-      return assertNoAuthError(result, "Verify sign-in code failed");
-    },
+    mutationFn: (body: CodeBody) => browserApi.POST("/api/v1/auth/sign-in/code", { body }),
+    onSuccess: useRefreshAfterSignIn(),
   });
 }

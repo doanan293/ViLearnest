@@ -14,17 +14,18 @@ import { Badge } from "@/components/ui/badge";
 import { Card, CardContent } from "@/components/ui/card";
 import { Collapsible, CollapsibleContent, CollapsibleTrigger } from "@/components/ui/collapsible";
 import { Separator } from "@/components/ui/separator";
-import { getIndividualCourse } from "@/features/courses";
+import { getIndividualCourse } from "@/features/courses/server";
+import type { Locale } from "@/i18n/pathname";
 import { categoryLabel, levelLabel } from "@/lib/course-labels";
 import { env } from "@/lib/env";
 import { EnrollmentCta } from "./_components/EnrollmentCta";
 
-type Params = Promise<{ slug: string }>;
+type Params = Promise<{ locale: string; slug: string }>;
 
 export default async function SlugPage({ params }: { params: Params }) {
-  const { slug } = await params;
+  const { locale, slug } = await params;
   const t = await getTranslations("courses");
-  const course = await getIndividualCourse(slug);
+  const course = await getIndividualCourse(slug, locale as Locale);
 
   return (
     <div className="grid grid-cols-1 gap-8 lg:grid-cols-3 mt-5">
@@ -72,13 +73,13 @@ export default async function SlugPage({ params }: { params: Params }) {
           <div className="flex items-center justify-between">
             <h2 className="text-3xl font-semibold tracking-tight">{t("contentTitle")}</h2>
             <div>
-              {course.chapter.length} {t("chapters")} |{" "}
-              {course.chapter.reduce((total, chapter) => total + chapter.lessons.length, 0) || 0}{" "}
+              {course.chapters.length} {t("chapters")} |{" "}
+              {course.chapters.reduce((total, chapter) => total + chapter.lessons.length, 0) || 0}{" "}
               {t("lessons")}
             </div>
           </div>
           <div className="space-y-4">
-            {course.chapter.map((chapter, index) => (
+            {course.chapters.map((chapter, index) => (
               <Collapsible key={chapter.id} defaultOpen={index === 0}>
                 <Card className="p-0 overflow-hidden border-2 transition-all duration-200 hover:shadow-md gap-0">
                   <CollapsibleTrigger>
@@ -190,7 +191,7 @@ export default async function SlugPage({ params }: { params: Params }) {
                     <div>
                       <p>{t("totalLessons")}</p>
                       <p className="text-sm text-muted-foreground">
-                        {course.chapter.reduce(
+                        {course.chapters.reduce(
                           (total, chapter) => total + chapter.lessons.length,
                           0,
                         ) || 0}{" "}

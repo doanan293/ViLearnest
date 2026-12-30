@@ -34,7 +34,7 @@ describe("route loading and error polish", () => {
       const source = readFileSync(join(process.cwd(), "src", "app", ...parts, "error.tsx"), "utf8");
       expect(source.startsWith('"use client"')).toBe(true);
       expect(source).toContain("RouteErrorState");
-      expect(source).toContain("reset={reset}");
+      expect(source).toContain("retry={retry}");
     }
   });
 

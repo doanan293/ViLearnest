@@ -1,14 +1,16 @@
 "use client";
 
 import { useQuery } from "@tanstack/react-query";
-import { useTranslations } from "next-intl";
+import { useLocale, useTranslations } from "next-intl";
 import { EmptyState } from "@/components/general/EmptyState";
 import { adminRecentCoursesQueryOptions } from "@/features/courses/hooks/use-admin-course-queries";
+import type { Locale } from "@/i18n/pathname";
 import { AdminCourseCard, AdminCourseCardSkeleton } from "../courses/_components/AdminCourseCard";
 
 export function AdminRecentCoursesSection() {
   const t = useTranslations("admin");
-  const { data = [], isLoading } = useQuery(adminRecentCoursesQueryOptions());
+  const locale = useLocale() as Locale;
+  const { data = [], isLoading } = useQuery(adminRecentCoursesQueryOptions(locale));
 
   if (isLoading) {
     return (

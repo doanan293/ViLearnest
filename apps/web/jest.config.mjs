@@ -1,3 +1,7 @@
+// `src/lib/env.ts` refuses to load without these.
+process.env.PUBLIC_API_URL = "http://api.test";
+process.env.NEXT_PUBLIC_S3_BUCKET_NAME_IMAGES = "test-bucket";
+
 /** @type {import("jest").Config} */
 const config = {
   testEnvironment: "jsdom",
@@ -5,6 +9,8 @@ const config = {
   testPathIgnorePatterns: ["<rootDir>/tests/e2e/"],
   testMatch: ["**/*.{spec,test}.{ts,tsx}"],
   moduleNameMapper: {
+    // Next.js replaces this package, which only guards bundles.
+    "^server-only$": "next/dist/compiled/server-only/empty.js",
     "^@/(.*)$": "<rootDir>/src/$1",
   },
   transform: {
@@ -20,9 +26,9 @@ const config = {
       },
     ],
   },
-  // html-react-parser's own dependencies ship only ES modules, which Jest must compile.
+  // These and the packages they need ship only ES modules, which Jest must compile.
   transformIgnorePatterns: [
-    "/node_modules/(?!(?:.*/)?(?:dom-serializer|domelementtype|domhandler|domutils|entities|html-dom-parser|htmlparser2)/)",
+    "/node_modules/(?!(?:.*/)?(?:@t3-oss|@formatjs|icu-minify|intl-messageformat|next-intl|use-intl|openapi-fetch|openapi-typescript-helpers|dom-serializer|domelementtype|domhandler|domutils|entities|html-dom-parser|htmlparser2)/)",
   ],
   setupFilesAfterEnv: ["<rootDir>/src/test-utils/setup.ts"],
   collectCoverageFrom: [

@@ -1,9 +1,9 @@
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { render, screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
+import { ApiError } from "@vilearnest/api-client";
 import { EnrollmentCta } from "@/app/[locale]/(public)/courses/[slug]/_components/EnrollmentCta";
-import { api } from "@/lib/api";
-import { ApiClientError } from "@/lib/api-client";
+import { apiMock } from "../../support/api-mock";
 
 jest.mock("next-intl", () => ({
   useLocale: () => "en",
@@ -29,14 +29,7 @@ jest.mock("@/i18n/navigation", () => ({
   ),
 }));
 
-jest.mock("@/lib/api", () => ({
-  api: {
-    courses: {
-      enroll: jest.fn(),
-      isEnrolled: jest.fn(),
-    },
-  },
-}));
+jest.mock("@/lib/api/browser");
 
 function renderWithClient() {
   const queryClient = new QueryClient({
@@ -61,7 +54,7 @@ describe("EnrollmentCta", () => {
   });
 
   it("renders the dashboard link when the user is enrolled", async () => {
-    jest.mocked(api.courses.isEnrolled).mockResolvedValue({ enrolled: true });
+    apiMock.GET.mockResolvedValue({ enrolled: true });
 
     renderWithClient();
 
@@ -70,7 +63,7 @@ describe("EnrollmentCta", () => {
   });
 
   it("renders the enrollment button when the user is not enrolled", async () => {
-    jest.mocked(api.courses.isEnrolled).mockResolvedValue({ enrolled: false });
+    apiMock.GET.mockResolvedValue({ enrolled: false });
 
     renderWithClient();
 
@@ -78,27 +71,22 @@ describe("EnrollmentCta", () => {
   });
 
   it("shows the enroll button right away for signed-out visitors", async () => {
-    jest
-      .mocked(api.courses.isEnrolled)
-      .mockRejectedValue(new ApiClientError("Unauthorized", 401, "UNAUTHORIZED"));
-    jest
-      .mocked(api.courses.enroll)
-      .mockRejectedValue(new ApiClientError("Unauthorized", 401, "UNAUTHORIZED"));
+    apiMock.GET.mockRejectedValue(new ApiError(401, "SESSION_REQUIRED", "Sign in first"));
+    apiMock.POST.mockRejectedValue(new ApiError(401, "SESSION_REQUIRED", "Sign in first"));
     const user = userEvent.setup();
 
     renderWithClient();
 
     await user.click(await screen.findByRole("button", { name: "enrollNow" }));
 
-    expect(api.courses.isEnrolled).toHaveBeenCalledTimes(1);
+    expect(apiMock.GET).toHaveBeenCalledTimes(1);
     await waitFor(() => expect(mockPush).toHaveBeenCalledWith("/login"));
   });
 
   it("allows retrying when enrollment status fails", async () => {
-    jest
-      .mocked(api.courses.isEnrolled)
-      .mockRejectedValueOnce(new Error("network"))
-      .mockResolvedValueOnce({ enrolled: true });
+    apiMock.GET.mockRejectedValueOnce(new Error("network")).mockResolvedValueOnce({
+      enrolled: true,
+    });
     const user = userEvent.setup();
 
     renderWithClient();
@@ -106,7 +94,7 @@ describe("EnrollmentCta", () => {
     const retry = await screen.findByRole("button", { name: "enrollNow" });
     await user.click(retry);
 
-    await waitFor(() => expect(api.courses.isEnrolled).toHaveBeenCalledTimes(2));
+    await waitFor(() => expect(apiMock.GET).toHaveBeenCalledTimes(2));
     expect(await screen.findByRole("link", { name: "watchCourse" })).toBeInTheDocument();
   });
 });

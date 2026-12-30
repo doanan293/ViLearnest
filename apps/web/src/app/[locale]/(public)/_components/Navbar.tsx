@@ -4,13 +4,13 @@ import { LanguageSwitcher } from "@/components/general/LanguageSwitcher";
 import { Logo } from "@/components/Logo";
 import { buttonVariants } from "@/components/ui/button";
 import { ThemeToggle } from "@/components/ui/themeToggle";
-import { authClient } from "@/features/auth";
+import { useSession } from "@/features/auth";
 import { avatarUrl } from "@/features/users/utils/avatar-url";
 import { Link } from "@/i18n/navigation";
 import { UserDropdown } from "./UserDropdown";
 
 export default function Navbar() {
-  const { data: session, isPending } = authClient.useSession();
+  const { data: session, isPending } = useSession();
   const t = useTranslations("navigation");
   const tAuth = useTranslations("auth.login");
   const navigationItems = [

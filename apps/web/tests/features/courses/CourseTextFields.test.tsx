@@ -2,9 +2,9 @@ import { zodResolver } from "@hookform/resolvers/zod";
 import { render, screen } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { useForm } from "react-hook-form";
-import { CourseTextFields } from "@/components/admin/CourseTextFields";
 import { Form } from "@/components/ui/form";
-import { type CourseSchemaType, courseSchema } from "@/lib/zodSchemas";
+import { CourseTextFields } from "@/features/courses/components/CourseTextFields";
+import { type CourseSchemaType, courseSchema } from "@/features/courses/lib/course-schemas";
 
 jest.mock("next-intl", () => ({
   useLocale: () => "en",

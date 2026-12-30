@@ -1,10 +1,10 @@
 import { QueryClient, QueryClientProvider, useQueryClient } from "@tanstack/react-query";
 import { fireEvent, render, screen, waitFor } from "@testing-library/react";
 import type React from "react";
-import type { CourseSidebarDataType } from "@/features/courses/api/get-course-sidebar-data";
 import { CourseSidebar } from "@/features/courses/components/CourseSidebar";
-import { markSidebarLessonCompleted } from "@/features/courses/hooks/use-course-player-query";
+import { markLessonCompleted } from "@/features/courses/hooks/use-course-player-query";
 import { queryKeys } from "@/lib/query-keys";
+import { createLearnerCourse } from "../../support/courses";
 
 jest.mock("next-intl", () => ({
   useLocale: () => "en",
@@ -28,51 +28,15 @@ jest.mock("@/i18n/navigation", () => ({
   usePathname: () => "/en/dashboard/ai-fast/lesson-1",
 }));
 
-function createCourse(): CourseSidebarDataType["course"] {
-  return {
-    id: "course-1",
-    title: "AI Fast",
-    description: "Course description",
-    fileKey: "course-thumbnail",
-    price: 0,
-    duration: 10,
-    level: "Beginner",
-    category: "Development",
-    smallDescription: "Short course description",
-    slug: "ai-fast",
-    chapter: [
-      {
-        id: "chapter-1",
-        title: "Chapter 1",
-        position: 1,
-        lessons: [
-          {
-            id: "lesson-1",
-            title: "Lesson 1",
-            position: 1,
-            description: null,
-            lessonProgess: [],
-          },
-          {
-            id: "lesson-2",
-            title: "Lesson 2",
-            position: 2,
-            description: null,
-            lessonProgess: [],
-          },
-        ],
-      },
-    ],
-  };
-}
-
 function CompleteLessonButton() {
   const queryClient = useQueryClient();
 
   return (
     <button
       type="button"
-      onClick={() => markSidebarLessonCompleted(queryClient, "ai-fast", "lesson-1", "en")}
+      onClick={() =>
+        markLessonCompleted(queryClient, { slug: "ai-fast", lessonId: "lesson-1", locale: "en" })
+      }
     >
       Complete lesson one
     </button>
@@ -93,9 +57,10 @@ function createQueryClient() {
 describe("CourseSidebar progress cache", () => {
   it("updates progress immediately when query cache marks a lesson complete", async () => {
     const queryClient = createQueryClient();
-    queryClient.setQueryData(queryKeys.dashboard.courseSidebar("ai-fast", "en"), {
-      course: createCourse(),
-    });
+    queryClient.setQueryData(
+      queryKeys.dashboard.courseSidebar("ai-fast", "en"),
+      createLearnerCourse(),
+    );
 
     render(
       <QueryClientProvider client={queryClient}>

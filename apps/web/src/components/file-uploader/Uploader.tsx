@@ -1,9 +1,11 @@
 "use client";
+import { useTranslations } from "next-intl";
 import { useCallback, useEffect, useState } from "react";
 import { type FileRejection, useDropzone } from "react-dropzone";
 import { toast } from "sonner";
 import { v4 as uuidv4 } from "uuid";
 import { useConstructUrl } from "@/hooks/use-construct-url";
+import { errorCodeMessage } from "@/lib/api/error-message";
 import { cn } from "@/lib/utils";
 import { Card, CardContent } from "../ui/card";
 import {
@@ -12,6 +14,7 @@ import {
   RenderUploadedState,
   RenderUploadingState,
 } from "./RenderState";
+import { UPLOAD_LIMITS } from "./upload-limits";
 import { useDeleteFileMutation, useFileUploadMutation } from "./use-file-upload-mutations";
 
 interface UploaderState {
@@ -33,6 +36,8 @@ interface iAppProps {
 }
 
 export function Uploader({ onChange, value, fileTypeAccepted }: iAppProps) {
+  const t = useTranslations("toasts");
+  const tErrors = useTranslations("errors");
   const fileUrl = useConstructUrl(value || "");
   const { mutateAsync: uploadFileMutation } = useFileUploadMutation();
   const { mutateAsync: deleteFileMutation } = useDeleteFileMutation();
@@ -54,6 +59,7 @@ export function Uploader({ onChange, value, fileTypeAccepted }: iAppProps) {
       try {
         const { key } = await uploadFileMutation({
           file,
+          purpose: "course-media",
           onProgress: (progress) => {
             setFileState((prev) => ({
               ...prev,
@@ -71,9 +77,8 @@ export function Uploader({ onChange, value, fileTypeAccepted }: iAppProps) {
 
         onChange?.(key);
 
-        toast.success("File uploaded successfully");
+        toast.success(t("fileUploaded"));
       } catch {
-        toast.error("Something went wrong");
         setFileState((prev) => ({
           ...prev,
           progess: 0,
@@ -82,7 +87,7 @@ export function Uploader({ onChange, value, fileTypeAccepted }: iAppProps) {
         }));
       }
     },
-    [onChange, uploadFileMutation],
+    [onChange, t, uploadFileMutation],
   );
 
   const onDrop = useCallback(
@@ -135,9 +140,8 @@ export function Uploader({ onChange, value, fileTypeAccepted }: iAppProps) {
         id: null,
         isDeleting: false,
       }));
-      toast.success("File removed successfully");
+      toast.success(t("fileRemoved"));
     } catch {
-      toast.error("Error removing file. Please try again");
       setFileState((prev) => ({
         ...prev,
         isDeleting: false,
@@ -146,24 +150,14 @@ export function Uploader({ onChange, value, fileTypeAccepted }: iAppProps) {
     }
   }
 
-  function rejectedFiles(fileRejection: FileRejection[]) {
-    if (fileRejection.length) {
-      const tooManyFiles = fileRejection.find(
-        (rejection) => rejection.errors[0]?.code === "too-many-files",
-      );
-
-      const fileSizeToBig = fileRejection.find(
-        (rejection) => rejection.errors[0]?.code === "file-too-large",
-      );
-
-      if (fileSizeToBig) {
-        toast.error("File is too large, max size is 5MB");
-      }
-
-      if (tooManyFiles) {
-        toast.error("Too many files selected, max is 1");
-      }
+  function rejectedFiles(rejections: FileRejection[]) {
+    const reasons = rejections.map((rejection) => rejection.errors[0]?.code);
+    if (reasons.includes("file-too-large"))
+      toast.error(errorCodeMessage("FILE_TOO_LARGE", tErrors));
+    if (reasons.includes("file-invalid-type")) {
+      toast.error(errorCodeMessage("FILE_TYPE_NOT_ALLOWED", tErrors));
     }
+    if (reasons.includes("too-many-files")) toast.error(tErrors("tooManyFiles"));
   }
 
   function renderContent() {
@@ -197,12 +191,13 @@ export function Uploader({ onChange, value, fileTypeAccepted }: iAppProps) {
     };
   }, [fileState.objectUrl]);
 
+  const limits = UPLOAD_LIMITS[fileTypeAccepted];
   const { getRootProps, getInputProps, isDragActive } = useDropzone({
     onDrop,
-    accept: fileTypeAccepted === "video" ? { "video/*": [] } : { "image/*": [] },
+    accept: Object.fromEntries(limits.types.map((type) => [type, []])),
     maxFiles: 1,
     multiple: false,
-    maxSize: fileTypeAccepted === "image" ? 5 * 1024 * 1024 : 5000 * 1024 * 1024,
+    maxSize: limits.maxBytes,
     onDropRejected: rejectedFiles,
     disabled: fileState.uploading || !!fileState.objectUrl,
   });

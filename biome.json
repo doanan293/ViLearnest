@@ -241,8 +241,7 @@
         "bruno/tooling/fixtures/runStore.ts",
         "bruno/tooling/fixtures/storageProbe.ts",
         "bruno/tooling/helperConfig.ts",
-        "bruno/tooling/helperRoutes.ts",
-        "apps/web/src/lib/zodSchemas.ts"
+        "bruno/tooling/helperRoutes.ts"
       ],
       "linter": {
         "rules": {
@@ -266,8 +265,7 @@
         "apps/web/src/app/\\[locale\\]/payment/success/page.tsx",
         "apps/web/src/components/ui/button.tsx",
         "apps/web/src/components/ui/calendar.tsx",
-        "apps/web/src/features/courses/components/LessonItem.tsx",
-        "apps/web/src/features/users/components/ProfileSettingsClient.tsx"
+        "apps/web/src/features/courses/components/LessonItem.tsx"
       ],
       "linter": {
         "rules": {
@@ -278,20 +276,9 @@
       }
     },
     {
-      "includes": ["apps/web/src/lib/api-client.ts"],
-      "linter": {
-        "rules": {
-          "style": {
-            "useErrorCause": "warn"
-          }
-        }
-      }
-    },
-    {
       "includes": [
         "apps/web/src/app/\\[locale\\]/(auth)/forgot-password/page.tsx",
         "apps/web/src/app/\\[locale\\]/(auth)/login/_components/LoginForm.tsx",
-        "apps/web/src/app/\\[locale\\]/admin/courses/\\[courseId\\]/\\[chapterId\\]/\\[lessonId\\]/_components/LessonForm.tsx",
         "apps/web/src/app/\\[locale\\]/admin/courses/\\[courseId\\]/edit/_components/CourseStructure.tsx",
         "apps/web/src/app/\\[locale\\]/admin/courses/create/page.tsx",
         "apps/web/src/components/file-uploader/Uploader.tsx",
@@ -330,32 +317,8 @@
     },
     {
       "includes": [
-        "apps/web/src/app/data/admin/admin-get-dashboard-stats.ts",
-        "apps/web/src/app/data/admin/admin-get-enrollment-stats.ts",
-        "apps/web/src/features/courses/api/admin-get-course.ts",
-        "apps/web/src/features/courses/api/admin-get-courses.ts",
-        "apps/web/src/features/courses/api/admin-get-lesson.ts",
-        "apps/web/src/features/courses/api/admin-get-recent-courses.ts",
-        "apps/web/src/features/courses/api/get-all-courses.ts",
-        "apps/web/src/features/courses/api/get-course.ts",
-        "apps/web/src/features/users/api/get-enrolled-courses.ts",
-        "apps/web/src/proxy.ts"
-      ],
-      "linter": {
-        "rules": {
-          "suspicious": {
-            "noConsole": "warn"
-          }
-        }
-      }
-    },
-    {
-      "includes": [
         "apps/web/src/components/file-uploader/Uploader.tsx",
-        "apps/web/src/components/providers/query-provider.tsx",
-        "apps/web/src/components/ui/chart.tsx",
-        "apps/web/src/features/auth/hooks/use-auth-command-mutations.ts",
-        "apps/web/src/lib/api-client.ts"
+        "apps/web/src/components/ui/chart.tsx"
       ],
       "linter": {
         "rules": {
@@ -371,21 +334,6 @@
         "rules": {
           "nursery": {
             "noFloatingPromises": "warn"
-          }
-        }
-      }
-    },
-    {
-      "includes": [
-        "apps/web/src/features/auth/lib/auth-client.ts",
-        "apps/web/src/lib/api-client.ts",
-        "apps/web/src/lib/server-api-client.ts",
-        "apps/web/src/proxy.ts"
-      ],
-      "linter": {
-        "rules": {
-          "style": {
-            "noProcessEnv": "warn"
           }
         }
       }

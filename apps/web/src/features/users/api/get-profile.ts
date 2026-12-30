@@ -1,13 +1,5 @@
-import { redirect } from "next/navigation";
-import { getServerApiClient } from "@/lib/server-api-client";
+import { loadForPage } from "@/lib/api/server";
 
-export async function getProfile() {
-  const api = await getServerApiClient();
-  const response = await api.profile.getMe();
-
-  if (response.status !== 200) {
-    return redirect("/login");
-  }
-
-  return response.body;
+export function getProfile() {
+  return loadForPage((api) => api.GET("/api/v1/profile/me"));
 }

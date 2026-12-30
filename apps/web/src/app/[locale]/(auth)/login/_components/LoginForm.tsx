@@ -11,14 +11,16 @@ import { GithubIcon } from "@/components/ui/github-icon";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
-import { getAuthCallbackURL } from "@/features/auth";
 import {
+  getReturnPages,
+  PASSWORD_LENGTH,
   useSignInEmailMutation,
   useSignUpEmailMutation,
   useSocialSignInMutation,
-} from "@/features/auth/hooks/use-auth-command-mutations";
+} from "@/features/auth";
 import { Link, useRouter } from "@/i18n/navigation";
 import type { Locale } from "@/i18n/pathname";
+import { errorCodeMessage } from "@/lib/api/error-message";
 
 export function LoginForm() {
   const router = useRouter();
@@ -29,6 +31,7 @@ export function LoginForm() {
 
   const searchParams = useSearchParams();
   const tabParam = searchParams.get("tab");
+  const socialError = searchParams.get("error");
 
   const [activeTab, setActiveTab] = useState<"signin" | "signup">(
     tabParam === "signup" ? "signup" : "signin",
@@ -57,37 +60,10 @@ export function LoginForm() {
   const [signUpConfirmPassword, setSignUpConfirmPassword] = useState("");
   const signUpPending = signUpEmailMutation.isPending;
 
-  function signInWithGoogle() {
+  function signInWith(provider: "google" | "github") {
     socialSignIn.mutate(
-      {
-        provider: "google",
-        callbackURL: getAuthCallbackURL(window.location.origin, locale),
-      },
-      {
-        onSuccess: () => {
-          toast.success(tToasts("googleSignedIn"));
-        },
-        onError: () => {
-          toast.error(tErrors("internalServer"));
-        },
-      },
-    );
-  }
-
-  function signInWithGithub() {
-    socialSignIn.mutate(
-      {
-        provider: "github",
-        callbackURL: getAuthCallbackURL(window.location.origin, locale),
-      },
-      {
-        onSuccess: () => {
-          toast.success(tToasts("githubSignedIn"));
-        },
-        onError: () => {
-          toast.error(tErrors("internalServer"));
-        },
-      },
+      { provider, ...getReturnPages(window.location.origin, locale) },
+      { onSuccess: ({ url }) => window.location.assign(url) },
     );
   }
 
@@ -102,19 +78,11 @@ export function LoginForm() {
       {
         email: signInEmail,
         password: signInPassword,
-        callbackURL: "/",
       },
       {
         onSuccess: () => {
           toast.success(tToasts("signedIn"));
           router.replace("/");
-        },
-        onError: (error) => {
-          if ("code" in error && error.code === "EMAIL_NOT_VERIFIED") {
-            toast.error(tErrors("emailNotVerified"));
-          } else {
-            toast.error(error.message || tErrors("invalidEmailOrPassword"));
-          }
         },
       },
     );
@@ -132,7 +100,7 @@ export function LoginForm() {
       return;
     }
 
-    if (signUpPassword.length < 8) {
+    if (signUpPassword.length < PASSWORD_LENGTH.min) {
       toast.error(tErrors("passwordTooShort"));
       return;
     }
@@ -140,19 +108,16 @@ export function LoginForm() {
     signUpEmailMutation.mutate(
       { email: signUpEmail, password: signUpPassword, name: signUpName },
       {
-        onSuccess: ({ email }) => {
+        onSuccess: ({ email, isNew }) => {
+          if (!isNew) {
+            toast.error(tErrors("emailAlreadyExists"));
+            return;
+          }
           toast.success(tToasts("accountCreated"));
           router.push({
             pathname: "/verify-request",
             query: { email, type: "signup" },
           });
-        },
-        onError: (error) => {
-          if ("code" in error && error.code === "EMAIL_EXISTS") {
-            toast.error(tErrors("emailAlreadyExists"));
-          } else {
-            toast.error(error.message || tErrors("createAccountFailed"));
-          }
         },
       },
     );
@@ -163,6 +128,11 @@ export function LoginForm() {
       <CardHeader className="space-y-1 text-center">
         <CardTitle className="text-2xl font-bold tracking-tight">{t("title")}</CardTitle>
         <CardDescription>{t("description")}</CardDescription>
+        {socialError && (
+          <p role="alert" className="text-sm text-destructive">
+            {errorCodeMessage(socialError, tErrors)}
+          </p>
+        )}
       </CardHeader>
       <CardContent className="space-y-4">
         <Tabs
@@ -333,7 +303,7 @@ export function LoginForm() {
             variant="outline"
             type="button"
             className="w-full"
-            onClick={signInWithGoogle}
+            onClick={() => signInWith("google")}
             disabled={googlePending}
           >
             {googlePending ? (
@@ -348,7 +318,7 @@ export function LoginForm() {
             variant="outline"
             type="button"
             className="w-full"
-            onClick={signInWithGithub}
+            onClick={() => signInWith("github")}
             disabled={githubPending}
           >
             {githubPending ? (

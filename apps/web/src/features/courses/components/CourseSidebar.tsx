@@ -7,7 +7,7 @@ import { Progress } from "@/components/ui/progress";
 import { usePathname } from "@/i18n/navigation";
 import { categoryLabel } from "@/lib/course-labels";
 import { useCourseSidebarQuery } from "../hooks/use-course-player-query";
-import { useCourseProgress } from "../hooks/use-course-progress";
+import { countLessons, progressPercentage } from "../lib/course-progress";
 import { LessonItem } from "./LessonItem";
 
 export function CourseSidebar({ slug }: { slug: string }) {
@@ -15,16 +15,14 @@ export function CourseSidebar({ slug }: { slug: string }) {
   const t = useTranslations("dashboard");
   const tCourses = useTranslations("courses");
   const currentLessonId = pathname.split("/").pop();
-  const { data } = useCourseSidebarQuery(slug);
-  const course = data?.course;
-
-  const { totalLessons, completedLessons, progressPercentage } = useCourseProgress({
-    courseData: course ?? { chapter: [] },
-  });
+  const { data: course } = useCourseSidebarQuery(slug);
 
   if (!course) {
     return null;
   }
+
+  const { completedLessons, totalLessons } = countLessons(course);
+  const percentage = progressPercentage(completedLessons, totalLessons);
 
   return (
     <div className="flex flex-col h-full">
@@ -47,14 +45,14 @@ export function CourseSidebar({ slug }: { slug: string }) {
               {completedLessons}/{totalLessons} {t("lessons")}
             </span>
           </div>
-          <Progress value={progressPercentage} className="h-1.5" />
+          <Progress value={percentage} className="h-1.5" />
           <p className="text-xs text-muted-foreground">
-            {progressPercentage}% {t("complete")}
+            {percentage}% {t("complete")}
           </p>
         </div>
       </div>
       <div className="py-4 pr-4 space-y-3">
-        {course.chapter.map((chapter, index) => (
+        {course.chapters.map((chapter, index) => (
           <Collapsible key={chapter.id} defaultOpen={index === 0}>
             <CollapsibleTrigger asChild>
               <Button variant="outline" className="w-full p-3 h-auto flex items-center gap-2">
@@ -78,10 +76,7 @@ export function CourseSidebar({ slug }: { slug: string }) {
                   lesson={lesson}
                   slug={course.slug}
                   isActive={currentLessonId === lesson.id}
-                  completed={
-                    lesson.lessonProgess.find((progress) => progress.lessonId === lesson.id)
-                      ?.completed || false
-                  }
+                  completed={lesson.completed}
                 />
               ))}
             </CollapsibleContent>

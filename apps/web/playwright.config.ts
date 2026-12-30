@@ -20,14 +20,14 @@ export default defineConfig({
   projects: [{ name: "chromium", use: { ...devices["Desktop Chrome"] } }],
   webServer: [
     {
-      command: "node --import tsx tests/e2e/run-server.mjs backend",
-      url: "http://localhost:5002/api/v1/health",
+      command: "node tests/e2e/run-server.mjs backend",
+      url: "http://localhost:5002/health",
       reuseExistingServer: false,
       timeout: 60_000,
       gracefulShutdown: { signal: "SIGTERM", timeout: 10_000 },
     },
     {
-      command: "node --import tsx tests/e2e/run-server.mjs web",
+      command: "node tests/e2e/run-server.mjs web",
       url: "http://localhost:3002/vi/login",
       reuseExistingServer: false,
       timeout: 300_000,

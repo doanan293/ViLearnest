@@ -1,15 +1,8 @@
-import { getServerApiClient } from "@/lib/server-api-client";
+import type { Locale } from "@/i18n/pathname";
+import { loadForPage } from "@/lib/api/server";
 
-export async function adminGetRecentCourses() {
-  try {
-    const api = await getServerApiClient();
-    const response = await api.admin.courses.getRecentCourses();
-    if (response.status === 200) {
-      return response.body;
-    }
-    return [];
-  } catch (error) {
-    console.warn("Failed to fetch recent courses, returning empty array:", error);
-    return [];
-  }
+export function adminGetRecentCourses(locale: Locale) {
+  return loadForPage((api) =>
+    api.GET("/api/v1/admin/courses/recent", { params: { query: { locale } } }),
+  );
 }

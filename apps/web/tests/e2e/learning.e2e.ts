@@ -1,15 +1,13 @@
-import { expect, signIn, test } from "./fixtures";
+import { callApi, expect, signIn, test } from "./fixtures";
 
 test("an unenrolled learner cannot read the protected lesson", async ({ page, lms }) => {
   await signIn(page.context(), lms.actors.learnerA);
-  const response = await page.request.get(
-    `http://localhost:5002/api/v1/courses/lessons/${lms.ids.unenrolledLesson}`,
-  );
-  expect(response.status()).toBe(403);
   await page.goto(`/vi/dashboard/${lms.ids.unenrolledSlug}/${lms.ids.unenrolledLesson}`);
+  const { status } = await callApi(page, `/api/v1/lessons/${lms.ids.unenrolledLesson}`);
+  expect(status).toBe(403);
   await expect(page.getByRole("heading", { name: "404", exact: true })).toBeVisible();
   await expect(
-    page.getByRole("heading", { name: "Unenrolled Lesson (vi)", exact: true }),
+    page.getByRole("heading", { name: "Lesson unenrolled (vi)", exact: true }),
   ).not.toBeVisible();
   await expect(
     page.getByRole("button", { name: "Đánh dấu hoàn thành", exact: true }),
@@ -25,7 +23,7 @@ test("completion persists after reload and stays isolated from another learner",
   const lessonPath = `/vi/dashboard/${lms.ids.activeSlug}/${lms.ids.activeLesson}`;
   await page.goto(lessonPath);
   await expect(
-    page.getByRole("heading", { name: "Active Lesson (vi)", exact: true }),
+    page.getByRole("heading", { name: "Lesson active (vi)", exact: true }),
   ).toBeVisible();
   await page.getByRole("button", { name: "Đánh dấu hoàn thành", exact: true }).click();
   await expect(page.getByRole("button", { name: "Đã hoàn thành", exact: true })).toBeVisible();
@@ -50,9 +48,9 @@ test("completion persists after reload and stays isolated from another learner",
 test("lesson titles follow the page locale", async ({ page, lms }) => {
   await signIn(page.context(), lms.actors.learnerA);
   await page.goto(`/en/dashboard/${lms.ids.activeSlug}/${lms.ids.activeLesson}`);
-  await expect(page.getByRole("heading", { name: "Active Lesson", exact: true })).toBeVisible();
+  await expect(page.getByRole("heading", { name: "Lesson active", exact: true })).toBeVisible();
   await page.goto(`/vi/dashboard/${lms.ids.activeSlug}/${lms.ids.activeLesson}`);
   await expect(
-    page.getByRole("heading", { name: "Active Lesson (vi)", exact: true }),
+    page.getByRole("heading", { name: "Lesson active (vi)", exact: true }),
   ).toBeVisible();
 });

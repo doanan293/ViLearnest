@@ -1,41 +1,31 @@
 import { type QueryClient, queryOptions, useQuery } from "@tanstack/react-query";
-import { api } from "@/lib/api";
+import type { UserProfile, UserSummary } from "@vilearnest/api-client";
+import { browserApi } from "@/lib/api/browser";
 import { queryKeys } from "@/lib/query-keys";
-import type { AdminUserSummary, ProfileResponse } from "../components/profile-types";
 
-type QueryFn<T> = () => Promise<T>;
-
+/** Every user, for admins. The server passes its own `queryFn`. */
 export function adminUsersQueryOptions(
-  queryFn: QueryFn<AdminUserSummary[]> = () => api.adminUsers.getUsers(),
+  queryFn: () => Promise<UserSummary[]> = () => browserApi.GET("/api/v1/admin/users"),
 ) {
-  return queryOptions({
-    queryKey: queryKeys.admin.users.list(),
-    queryFn,
-  });
+  return queryOptions({ queryKey: queryKeys.admin.users.list(), queryFn });
 }
 
+/** Every user, for admins. */
 export function useAdminUsersQuery() {
   return useQuery(adminUsersQueryOptions());
 }
 
-export function patchAdminUsersListProfile(queryClient: QueryClient, profile: ProfileResponse) {
-  queryClient.setQueryData<AdminUserSummary[]>(queryKeys.admin.users.list(), (current) => {
-    if (!current) return current;
-
-    return current.map((user) => {
-      if (user.id !== profile.id) return user;
-
-      return {
-        ...user,
-        name: profile.name,
-        email: profile.email,
-        image: profile.image,
-        role: profile.role,
-        profile: {
-          phoneNumber: profile.profile?.phoneNumber ?? null,
-          phoneVerified: profile.profile?.phoneVerified ?? false,
-        },
-      };
-    });
-  });
+/** Shows a saved profile in the list of users without loading the list again. */
+export function patchAdminUsersListProfile(
+  queryClient: QueryClient,
+  { profile, ...user }: UserProfile,
+) {
+  const saved: UserSummary = {
+    ...user,
+    phoneNumber: profile?.phoneNumber ?? null,
+    phoneVerified: profile?.phoneVerified ?? false,
+  };
+  queryClient.setQueryData<UserSummary[]>(queryKeys.admin.users.list(), (users) =>
+    users?.map((current) => (current.id === saved.id ? saved : current)),
+  );
 }

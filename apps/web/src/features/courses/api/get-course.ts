@@ -1,40 +1,16 @@
+import { ApiError } from "@vilearnest/api-client";
 import { notFound } from "next/navigation";
-import { getServerApiClient } from "@/lib/server-api-client";
+import type { Locale } from "@/i18n/pathname";
+import { publicApi } from "@/lib/api/public-server";
+import { HttpStatus } from "@/lib/constants/http";
 
-export async function getIndividualCourse(slug: string) {
+export async function getIndividualCourse(slug: string, locale: Locale) {
   try {
-    const api = await getServerApiClient();
-    const response = await api.courses.getBySlug({ params: { slug } });
-    if (response.status === 200) {
-      return response.body;
-    }
-    if (response.status === 404) {
-      return notFound();
-    }
-    return notFound();
+    return await publicApi.GET("/api/v1/courses/by-slug/{slug}", {
+      params: { path: { slug }, query: { locale } },
+    });
   } catch (error) {
-    console.warn("Failed to fetch course, returning fallback:", error);
-    return {
-      id: "mock-id",
-      title: "Fallback Course Title",
-      description: JSON.stringify([
-        {
-          type: "paragraph",
-          children: [{ text: "Offline fallback description." }],
-        },
-      ]),
-      fileKey: "fallback-file-key",
-      price: 99,
-      duration: 10,
-      level: "Beginner" as const,
-      category: "Development" as const,
-      smallDescription: "Offline fallback small description.",
-      slug,
-      chapter: [] as Array<{
-        id: string;
-        title: string;
-        lessons: Array<{ id: string; title: string }>;
-      }>,
-    };
+    if (error instanceof ApiError && error.status === HttpStatus.NOT_FOUND) notFound();
+    throw error;
   }
 }

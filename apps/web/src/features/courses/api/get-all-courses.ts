@@ -1,17 +1,6 @@
-import { getServerApiClient } from "@/lib/server-api-client";
+import type { Locale } from "@/i18n/pathname";
+import { publicApi } from "@/lib/api/public-server";
 
-export type PublicCourseType = Awaited<ReturnType<typeof getAllCourses>>[number];
-
-export async function getAllCourses() {
-  try {
-    const serverApi = await getServerApiClient();
-    const response = await serverApi.courses.getAllCourses();
-    if (response.status === 200) {
-      return response.body;
-    }
-    return [];
-  } catch (error) {
-    console.error("Failed to fetch courses from Fastify:", error);
-    return [];
-  }
+export function getAllCourses(locale: Locale) {
+  return publicApi.GET("/api/v1/courses", { params: { query: { locale } } });
 }

@@ -1,36 +1,36 @@
 "use client";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { SelectValue } from "@radix-ui/react-select";
+import type { AdminCourse } from "@vilearnest/api-client";
 import { Loader2, PlusIcon } from "lucide-react";
 import { useTranslations } from "next-intl";
 import { type Resolver, useForm } from "react-hook-form";
 import { toast } from "sonner";
-import { CourseTextFields } from "@/components/admin/CourseTextFields";
 import { Uploader } from "@/components/file-uploader/Uploader";
 import { Button } from "@/components/ui/button";
 import { Form, FormControl, FormField, FormItem, FormLabel } from "@/components/ui/form";
 import { Input } from "@/components/ui/input";
 import { Select, SelectContent, SelectItem, SelectTrigger } from "@/components/ui/select";
-import type { AdminCourseSingularType } from "@/features/courses";
-import { useEditAdminCourseMutation } from "@/features/courses/hooks/use-admin-course-mutations";
-import { useRouter } from "@/i18n/navigation";
 import {
   type CourseSchemaType,
+  CourseTextFields,
   courseCategories,
   courseLevels,
   courseSchema,
   courseStatus,
-} from "@/lib/zodSchemas";
+} from "@/features/courses";
+import { useEditAdminCourseMutation } from "@/features/courses/hooks/use-admin-course-mutations";
+import { useRouter } from "@/i18n/navigation";
 
 interface iAppProps {
-  data: AdminCourseSingularType;
+  data: AdminCourse;
 }
 
 export function EditCourseForm({ data }: iAppProps) {
   const editCourse = useEditAdminCourseMutation(data.id);
   const router = useRouter();
   const t = useTranslations("admin");
-  const tErrors = useTranslations("errors");
+  const tToasts = useTranslations("toasts");
   //Define your form
   const form = useForm<CourseSchemaType>({
     resolver: zodResolver(courseSchema) as Resolver<CourseSchemaType>,
@@ -54,17 +54,9 @@ export function EditCourseForm({ data }: iAppProps) {
   //Define a submit handler
   function onSubmit(values: CourseSchemaType) {
     editCourse.mutate(values, {
-      onSuccess: (result) => {
-        if (result.status === "success") {
-          toast.success(result.message);
-          form.reset();
-          router.push("/admin/courses");
-        } else if (result.status === "error") {
-          toast.error(result.message);
-        }
-      },
-      onError: () => {
-        toast.error(tErrors("unexpected"));
+      onSuccess: () => {
+        toast.success(tToasts("courseUpdated"));
+        router.push("/admin/courses");
       },
     });
   }

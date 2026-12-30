@@ -1,7 +1,5 @@
-import { getServerApiClient } from "@/lib/server-api-client";
+import { loadForPage } from "@/lib/api/server";
 
-export async function adminGetUsers() {
-  const api = await getServerApiClient();
-  const response = await api.admin.users.getUsers();
-  return response.body;
+export function adminGetUsers() {
+  return loadForPage((api) => api.GET("/api/v1/admin/users"));
 }

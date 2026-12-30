@@ -1,41 +1,77 @@
-import { execFile } from "node:child_process";
-import { randomUUID } from "node:crypto";
-import { resolve } from "node:path";
-import { promisify } from "node:util";
-import { type BrowserContext, test as base, expect } from "@playwright/test";
+import { randomInt, randomUUID } from "node:crypto";
+import { type BrowserContext, test as base, expect, type Page } from "@playwright/test";
+import {
+  type Actor,
+  type CodePurpose,
+  cleanupProductFixtures,
+  openTestDatabase,
+  type ProductFixtures,
+  readEmailedCode,
+  setupProductFixtures,
+} from "@vilearnest/test-support";
 
-export type Actor = { id: string; email: string; password: string };
-export type BrowserFixtures = {
-  scope: string;
-  actors: Record<"admin" | "learnerA" | "learnerB", Actor>;
-  ids: Record<string, string>;
+const LAST_BYTE = 255;
+
+type Fixtures = {
+  lms: ProductFixtures;
+  /** Reads the code that the API emailed to an address. */
+  readCode: (email: string, purpose: CodePurpose) => Promise<string>;
 };
-const execute = promisify(execFile);
-const root = resolve(__dirname, "../../../..");
-const cli = resolve(root, "backend/tests/support/e2e-fixtures.ts");
-async function fixtureCommand(action: string, scope: string) {
-  return execute(process.execPath, ["--import", "tsx", cli, action, "--scope", scope], {
-    cwd: root,
-    env: process.env,
-  });
-}
-export const test = base.extend<{ lms: BrowserFixtures }>({
+
+export const test = base.extend<Fixtures>({
+  // Each test is a visitor with an address of its own, because the API limits requests by address.
   // Playwright needs a destructured first argument, even without dependencies.
+  extraHTTPHeaders: async ({ browserName: _browserName }, use) => {
+    await use({ "x-forwarded-for": `198.51.100.${randomInt(1, LAST_BYTE)}` });
+  },
+  // Pictures come from other hosts. Tests do not need them, and must not wait for them.
+  context: async ({ context }, use) => {
+    await context.route(
+      (url) => url.hostname !== "localhost",
+      (route) => route.abort(),
+    );
+    await use(context);
+  },
   lms: async ({ browserName: _browserName }, use) => {
     const scope = randomUUID();
     try {
-      const { stdout } = await fixtureCommand("setup", scope);
-      await use(JSON.parse(stdout) as BrowserFixtures);
+      await use(await setupProductFixtures(scope));
     } finally {
-      await fixtureCommand("cleanup", scope);
+      await cleanupProductFixtures(scope);
+    }
+  },
+  readCode: async ({ browserName: _browserName }, use) => {
+    const database = openTestDatabase();
+    try {
+      await use((email, purpose) => readEmailedCode(database, email, purpose));
+    } finally {
+      await database.end();
     }
   },
 });
+
 export { expect };
-export async function signIn(context: BrowserContext, actor: Actor) {
-  const response = await context.request.post("http://localhost:5002/api/auth/sign-in/email", {
-    headers: { origin: "http://localhost:3002" },
-    data: { email: actor.email, password: actor.password },
-  });
-  expect(response.status()).toBe(200);
+
+/** Calls the API as the visitor of an open page, from the browser like the web app does. */
+export function callApi(page: Page, path: string, post?: object) {
+  return page.evaluate(
+    async ([url, body]) => {
+      const response = await fetch(url, {
+        method: body ? "POST" : "GET",
+        headers: { "content-type": "application/json" },
+        ...(body ? { body: JSON.stringify(body) } : {}),
+      });
+      const text = await response.text();
+      return { status: response.status, body: text ? JSON.parse(text) : null };
+    },
+    [path, post] as const,
+  );
+}
+
+export async function signIn(context: BrowserContext, { email, password }: Actor) {
+  const page = await context.newPage();
+  await page.goto("/vi/login");
+  const { status } = await callApi(page, "/api/v1/auth/sign-in/password", { email, password });
+  expect(status).toBe(204);
+  await page.close();
 }

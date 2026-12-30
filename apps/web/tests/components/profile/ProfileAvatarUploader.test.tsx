@@ -127,7 +127,7 @@ describe("ProfileAvatarUploader", () => {
       expect.any(HTMLImageElement),
       expect.objectContaining({ outputSize: 320, sourceName: "current-avatar.jpg" }),
     );
-    expect(mockUploadMutateAsync).toHaveBeenCalledWith({ file: croppedFile });
+    expect(mockUploadMutateAsync).toHaveBeenCalledWith({ file: croppedFile, purpose: "avatar" });
   });
 
   it("uploads the cropped avatar and updates the form value", async () => {
@@ -158,6 +158,6 @@ describe("ProfileAvatarUploader", () => {
       expect.any(HTMLImageElement),
       expect.objectContaining({ outputSize: 320 }),
     );
-    expect(mockUploadMutateAsync).toHaveBeenCalledWith({ file: croppedFile });
+    expect(mockUploadMutateAsync).toHaveBeenCalledWith({ file: croppedFile, purpose: "avatar" });
   });
 });

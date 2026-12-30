@@ -1,3 +1,4 @@
+export { type CodePurpose, readEmailedCode } from "./codes.ts";
 export { openTestDatabase, type TestDatabase } from "./database.ts";
 export { requireTestDatabaseUrl } from "./env.ts";
 export { hashPassword } from "./password.ts";

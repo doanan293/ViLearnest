@@ -11,6 +11,7 @@ import {
   lessonContentQueryOptions,
 } from "./use-course-player-query";
 
+/** Loads the enrollment status once the visitor points at a course. */
 export function useEnrollmentStatusIntentPrefetch(courseId: string) {
   const queryClient = useQueryClient();
   return useCallback(
@@ -19,6 +20,7 @@ export function useEnrollmentStatusIntentPrefetch(courseId: string) {
   );
 }
 
+/** Loads the learner's course once they point at it. */
 export function useCourseSidebarIntentPrefetch(slug: string) {
   const queryClient = useQueryClient();
   const locale = useLocale() as Locale;
@@ -28,6 +30,7 @@ export function useCourseSidebarIntentPrefetch(slug: string) {
   );
 }
 
+/** Loads a lesson once the learner points at it. */
 export function useLessonContentIntentPrefetch(lessonId: string) {
   const queryClient = useQueryClient();
   const locale = useLocale() as Locale;
@@ -37,6 +40,7 @@ export function useLessonContentIntentPrefetch(lessonId: string) {
   );
 }
 
+/** Loads a course for editing once the admin points at it. */
 export function useAdminCourseIntentPrefetch(courseId: string) {
   const queryClient = useQueryClient();
   return useCallback(

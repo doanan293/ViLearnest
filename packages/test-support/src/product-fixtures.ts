@@ -46,15 +46,21 @@ export async function setupProductFixtures(scope: string): Promise<ProductFixtur
   return fixtures;
 }
 
-/** Deletes the rows of a scope and nothing else. Can be repeated. */
+/**
+ * Deletes the rows of a scope and nothing else, with accounts that a test made for an address like
+ * `test-<scope>-…`. Can be repeated.
+ */
 export async function cleanupProductFixtures(scope: string): Promise<void> {
   const { actors, ids } = describeProductFixtures(scope);
   const courses = COURSES.map((name) => ids[`${name}Course`] ?? "");
   const users = Object.values(actors).map((actor) => actor.id);
+  const addresses = `test-${scope}-%@example.com`;
   await withDatabase((database) =>
     database.begin(async (transaction) => {
       await transaction`DELETE FROM "Course" WHERE id IN ${transaction(courses)}`;
-      await transaction`DELETE FROM "user" WHERE id IN ${transaction(users)}`;
+      await transaction`DELETE FROM "user" 
+        WHERE id IN ${transaction(users)} OR email LIKE ${addresses}`;
+      await transaction`DELETE FROM "EmailCode" WHERE email LIKE ${addresses}`;
     }),
   );
 }

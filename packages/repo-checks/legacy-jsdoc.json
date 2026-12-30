@@ -1,26 +1,7 @@
 [
-  "jsdoc: apps/web/src/features/auth/hooks/use-auth-command-mutations.ts",
-  "jsdoc: apps/web/src/features/auth/hooks/use-singout.ts",
-  "jsdoc: apps/web/src/features/auth/lib/auth-callback.ts",
-  "jsdoc: apps/web/src/features/courses/hooks/use-admin-course-mutations.ts",
-  "jsdoc: apps/web/src/features/courses/hooks/use-admin-course-queries.ts",
-  "jsdoc: apps/web/src/features/courses/hooks/use-admin-course-structure-mutations.ts",
-  "jsdoc: apps/web/src/features/courses/hooks/use-course-player-query.ts",
-  "jsdoc: apps/web/src/features/courses/hooks/use-course-progress.ts",
-  "jsdoc: apps/web/src/features/courses/hooks/use-dashboard-courses-query.ts",
-  "jsdoc: apps/web/src/features/courses/hooks/use-enrollment-mutations.ts",
-  "jsdoc: apps/web/src/features/courses/hooks/use-intent-prefetch.ts",
-  "jsdoc: apps/web/src/features/users/hooks/use-admin-users-query.ts",
-  "jsdoc: apps/web/src/features/users/hooks/use-profile-query.ts",
-  "jsdoc: apps/web/src/features/users/hooks/use-update-profile-mutation.ts",
   "jsdoc: apps/web/src/hooks/use-construct-url.ts",
   "jsdoc: apps/web/src/hooks/use-mobile.ts",
   "jsdoc: apps/web/src/hooks/use-stable-scroll-on-toggle.ts",
-  "jsdoc: apps/web/src/lib/api-client.ts",
   "jsdoc: apps/web/src/lib/course-labels.ts",
-  "jsdoc: apps/web/src/lib/localized-text.ts",
-  "jsdoc: apps/web/src/lib/query-hydration.tsx",
-  "jsdoc: apps/web/src/lib/server-api-client.ts",
-  "jsdoc: apps/web/src/lib/utils.ts",
-  "jsdoc: apps/web/src/lib/zodSchemas.ts"
+  "jsdoc: apps/web/src/lib/utils.ts"
 ]

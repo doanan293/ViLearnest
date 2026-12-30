@@ -1,6 +1,7 @@
 "use client";
 
 import { zodResolver } from "@hookform/resolvers/zod";
+import type { UserProfile } from "@vilearnest/api-client";
 import { format } from "date-fns";
 import { CalendarIcon } from "lucide-react";
 import type { ReactNode } from "react";
@@ -21,21 +22,19 @@ import {
 } from "@/components/ui/select";
 import { Textarea } from "@/components/ui/textarea";
 import { cn } from "@/lib/utils";
+import { useUpdateProfileMutation } from "../hooks/use-update-profile-mutation";
 import {
   type ProfileSchemaInput,
   type ProfileSchemaType,
   profileGenderOptions,
   profileSchema,
-} from "@/lib/zodSchemas";
-import { useUpdateProfileMutation } from "../hooks/use-update-profile-mutation";
+} from "../lib/profile-schema";
 import { ProfileAvatarUploader } from "./ProfileAvatarUploader";
-import type { ProfileResponse } from "./profile-types";
 
 type Props = {
-  profile: ProfileResponse;
-  mode: "me" | "admin";
+  profile: UserProfile;
+  /** Set when an admin edits somebody else's profile. */
   userId?: string;
-  onSaved?: (profile: ProfileResponse) => void;
 };
 
 const emptyProfileDetails = {
@@ -57,7 +56,7 @@ const emptyProfileDetails = {
   education: null,
 } satisfies Omit<ProfileSchemaType, "name" | "image">;
 
-function defaults(profile: ProfileResponse): ProfileSchemaType {
+function defaults(profile: UserProfile): ProfileSchemaType {
   const details = profile.profile ?? emptyProfileDetails;
 
   return {
@@ -104,21 +103,16 @@ function formatDateValue(date: Date): string {
   return `${year}-${month}-${day}`;
 }
 
-export function ProfileForm({ profile, mode, userId, onSaved }: Props) {
-  const updateProfile = useUpdateProfileMutation({ mode, userId, onSaved });
+export function ProfileForm({ profile, userId }: Props) {
+  const updateProfile = useUpdateProfileMutation(userId);
   const form = useForm<ProfileSchemaInput, unknown, ProfileSchemaType>({
     resolver: zodResolver(profileSchema),
     defaultValues: defaults(profile),
   });
-  const saving = form.formState.isSubmitting || updateProfile.isPending;
+  const saving = updateProfile.isPending;
 
-  async function onSubmit(values: ProfileSchemaType) {
-    try {
-      await updateProfile.mutateAsync(values);
-      toast.success("Profile saved");
-    } catch (error) {
-      toast.error(error instanceof Error ? error.message : "Profile save failed");
-    }
+  function onSubmit(values: ProfileSchemaType) {
+    updateProfile.mutate(values, { onSuccess: () => toast.success("Profile saved") });
   }
 
   return (
@@ -129,14 +123,15 @@ export function ProfileForm({ profile, mode, userId, onSaved }: Props) {
           value={form.watch("image") ?? null}
           name={form.watch("name") ?? profile.name}
           email={profile.email}
+          userId={userId}
           onChange={(value) => form.setValue("image", value, { shouldDirty: true })}
         />
         <div className="grid gap-4 md:grid-cols-2">
-          <Field label="Full name" error={form.formState.errors.name?.message}>
-            <Input {...form.register("name")} />
+          <Field id="name" label="Full name" error={form.formState.errors.name?.message}>
+            <Input id="name" {...form.register("name")} />
           </Field>
-          <Field label="Email">
-            <Input value={profile.email} readOnly aria-readonly="true" />
+          <Field id="email" label="Email">
+            <Input id="email" value={profile.email} readOnly aria-readonly="true" />
           </Field>
           <ControlledDatePicker control={form.control} name="dateOfBirth" label="Date of birth" />
           <ControlledGenderSelect control={form.control} name="gender" label="Gender" />
@@ -193,10 +188,11 @@ function ControlledDatePicker({ control, name, label }: ControlledProps) {
         const selectedDate = parseDateValue((field.value as string | null) ?? null);
 
         return (
-          <Field label={label} error={fieldState.error?.message}>
+          <Field id={name} label={label} error={fieldState.error?.message}>
             <Popover open={open} onOpenChange={setOpen}>
               <PopoverTrigger asChild>
                 <Button
+                  id={name}
                   type="button"
                   variant="outline"
                   aria-label={label}
@@ -237,12 +233,12 @@ function ControlledGenderSelect({ control, name, label }: ControlledProps) {
       control={control}
       name={name}
       render={({ field, fieldState }) => (
-        <Field label={label} error={fieldState.error?.message}>
+        <Field id={name} label={label} error={fieldState.error?.message}>
           <Select
             value={normalizeGender((field.value as string | null) ?? null) ?? undefined}
             onValueChange={field.onChange}
           >
-            <SelectTrigger aria-label={label} className="w-full">
+            <SelectTrigger id={name} aria-label={label} className="w-full">
               <SelectValue placeholder="Select gender" />
             </SelectTrigger>
             <SelectContent>
@@ -273,9 +269,10 @@ function ControlledInput({ control, name, label, type = "text" }: ControlledProp
       control={control}
       name={name}
       render={({ field, fieldState }) => (
-        <Field label={label} error={fieldState.error?.message}>
+        <Field id={name} label={label} error={fieldState.error?.message}>
           <Input
             type={type}
+            id={name}
             name={field.name}
             ref={field.ref}
             onBlur={field.onBlur}
@@ -294,8 +291,9 @@ function ControlledTextarea({ control, name, label, rows = 3 }: ControlledProps)
       control={control}
       name={name}
       render={({ field, fieldState }) => (
-        <Field label={label} error={fieldState.error?.message}>
+        <Field id={name} label={label} error={fieldState.error?.message}>
           <Textarea
+            id={name}
             name={field.name}
             ref={field.ref}
             onBlur={field.onBlur}
@@ -310,17 +308,20 @@ function ControlledTextarea({ control, name, label, rows = 3 }: ControlledProps)
 }
 
 function Field({
+  id,
   label,
   error,
   children,
 }: {
+  /** The id of the field that the label belongs to. */
+  id: string;
   label: string;
   error?: string | undefined;
   children: ReactNode;
 }) {
   return (
     <div className="space-y-2">
-      <Label>{label}</Label>
+      <Label htmlFor={id}>{label}</Label>
       {children}
       {error && <p className="text-sm text-destructive">{error}</p>}
     </div>

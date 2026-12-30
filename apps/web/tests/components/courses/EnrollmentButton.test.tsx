@@ -3,8 +3,8 @@ import { render, screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { toast } from "sonner";
 import { EnrollmentButton } from "@/app/[locale]/(public)/courses/[slug]/_components/EnrollmentButton";
-import { api } from "@/lib/api";
 import { queryKeys } from "@/lib/query-keys";
+import { apiMock } from "../../support/api-mock";
 
 jest.mock("next-intl", () => ({
   useLocale: () => "en",
@@ -22,13 +22,7 @@ jest.mock("sonner", () => ({
   },
 }));
 
-jest.mock("@/lib/api", () => ({
-  api: {
-    courses: {
-      enroll: jest.fn(),
-    },
-  },
-}));
+jest.mock("@/lib/api/browser");
 
 function renderWithClient() {
   const queryClient = new QueryClient({
@@ -49,16 +43,17 @@ describe("EnrollmentButton", () => {
   });
 
   it("enrolls and invalidates enrollment/dashboard queries", async () => {
-    jest.mocked(api.courses.enroll).mockResolvedValue({
-      status: "success",
-      message: "Enrolled",
-    });
+    apiMock.POST.mockResolvedValue({ status: "active" });
     const user = userEvent.setup();
     const { invalidateSpy, queryClient } = renderWithClient();
 
     await user.click(screen.getByRole("button", { name: "enrollNow" }));
 
-    await waitFor(() => expect(api.courses.enroll).toHaveBeenCalledWith("course-1", "en"));
+    await waitFor(() =>
+      expect(apiMock.POST).toHaveBeenCalledWith("/api/v1/enrollments", {
+        body: { courseId: "course-1", locale: "en" },
+      }),
+    );
     expect(invalidateSpy).toHaveBeenCalledWith({
       queryKey: queryKeys.courses.enrollmentStatus("course-1"),
     });
@@ -69,6 +64,6 @@ describe("EnrollmentButton", () => {
       queryKey: queryKeys.dashboard.availableCourses(),
     });
     expect(queryClient.getQueryData(queryKeys.courses.enrollmentStatus("course-1"))).toBe(true);
-    expect(toast.success).toHaveBeenCalledWith("Enrolled");
+    expect(toast.success).toHaveBeenCalledWith("enrolled");
   });
 });

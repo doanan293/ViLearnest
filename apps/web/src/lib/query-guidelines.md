@@ -10,14 +10,14 @@
 ## Direct API Calls That Can Stay Direct
 
 - File uploads can stay direct when the upload component owns its own local progress and does not affect shared cached data.
-- Server Components should keep using server API helpers for SEO-critical public content and request-scoped private data.
-- Better Auth client calls can stay on `authClient` when Better Auth owns the session lifecycle; use explicit session refetch when profile or login changes need UI synchronization.
+- Server Components should keep using server API for SEO-critical public content (`publicApi`) and private pages (`loadForPage`).
+- The session is one query, `useSession`. Signing in refetches it, signing out clears it with everything else.
 
 ## Private Page Hydration
 
 Private learner and admin pages can prefetch query data in Server Components and render a
 `HydrationBoundary` around the Client Component that owns interaction. Use feature-owned
-query option helpers for both `prefetchQuery` and `useQuery`.
+query option helpers for both `prefetch` and `useQuery`.
 
 Use this shape:
 
@@ -51,9 +51,12 @@ when profile/course query caches should update.
 ## Final Migration Boundary
 
 Use TanStack Query for shared server state, private page hydration, and command mutation
-state. Do not migrate local-only UI state, public SEO content, Better Auth session state,
+state. Do not migrate local-only UI state, public SEO content,
 rich text editor internals, drag/drop state, or upload byte progress into query cache.
 
-Profile and admin users pages should hydrate private data from Server Components. Auth
-forms may use mutation hooks for command lifecycles, but the session remains owned by
-Better Auth.
+Profile and admin users pages should hydrate private data from Server Components.
+
+## Errors
+
+- A failed change shows one message, from `QueryProvider`. Components only add what is special to them.
+- Data that cannot be loaded shows the `error.tsx` of the route, never made-up or empty data.

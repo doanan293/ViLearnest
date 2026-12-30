@@ -1,7 +1,10 @@
-import { getAuthCallbackURL } from "@/features/auth/lib/auth-callback";
+import { getReturnPages } from "@/features/auth/lib/auth-callback";
 
-describe("getAuthCallbackURL", () => {
-  it("builds an absolute locale-aware callback URL", () => {
-    expect(getAuthCallbackURL("https://app.example.com", "vi")).toBe("https://app.example.com/vi");
+describe("getReturnPages", () => {
+  it("leads back to the visitor's language, and to the sign-in page after a failure", () => {
+    expect(getReturnPages("https://app.example.com/", "vi")).toEqual({
+      returnTo: "https://app.example.com/vi",
+      errorReturnTo: "https://app.example.com/vi/login",
+    });
   });
 });

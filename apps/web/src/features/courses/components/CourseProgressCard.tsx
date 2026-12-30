@@ -1,34 +1,31 @@
 "use client";
+import type { EnrolledCourse } from "@vilearnest/api-client";
 import Image from "next/image";
 import { useTranslations } from "next-intl";
 import { Badge } from "@/components/ui/badge";
 import { buttonVariants } from "@/components/ui/button";
 import { Card, CardContent } from "@/components/ui/card";
 import { Progress } from "@/components/ui/progress";
-import type { EnrolledCourseType } from "@/features/users";
 import { useConstructUrl } from "@/hooks/use-construct-url";
 import { Link } from "@/i18n/navigation";
 import { levelLabel } from "@/lib/course-labels";
-import { useCourseProgress } from "../hooks/use-course-progress";
 import { useCourseSidebarIntentPrefetch } from "../hooks/use-intent-prefetch";
+import { progressPercentage } from "../lib/course-progress";
 
 interface iAppProps {
-  data: EnrolledCourseType;
+  data: EnrolledCourse;
 }
 
 export function CourseProgressCard({ data }: iAppProps) {
-  const thumbnailUrl = useConstructUrl(data.Course.fileKey);
+  const thumbnailUrl = useConstructUrl(data.fileKey);
   const tCourses = useTranslations("courses");
   const tDashboard = useTranslations("dashboard");
-  const prefetchCourseSidebar = useCourseSidebarIntentPrefetch(data.Course.slug);
-  const { totalLessons, completedLessons, progressPercentage } = useCourseProgress({
-    courseData: data.Course,
-  });
+  const prefetchCourseSidebar = useCourseSidebarIntentPrefetch(data.slug);
+  const { completedLessons, totalLessons } = data;
+  const percentage = progressPercentage(completedLessons, totalLessons);
   return (
     <Card className="group relative py-0 gap-0">
-      <Badge className="absolute top-2 right-2 z-10">
-        {levelLabel(tCourses, data.Course.level)}
-      </Badge>
+      <Badge className="absolute top-2 right-2 z-10">{levelLabel(tCourses, data.level)}</Badge>
       <Image
         width={600}
         height={400}
@@ -40,28 +37,28 @@ export function CourseProgressCard({ data }: iAppProps) {
       <CardContent className="p-4">
         <Link
           className="font-medium text-lg line-clamp-2 hover:underline group-hover:text-primary transition-colors"
-          href={`/dashboard/${data.Course.slug}`}
+          href={`/dashboard/${data.slug}`}
           onFocus={prefetchCourseSidebar}
           onPointerEnter={prefetchCourseSidebar}
           onTouchStart={prefetchCourseSidebar}
         >
-          {data.Course.title}
+          {data.title}
         </Link>
         <p className="line-clamp-2 text-sm text-muted-foreground leading-tight mt-2">
-          {data.Course.smallDescription}
+          {data.smallDescription}
         </p>
         <div className="space-y-4 mt-5">
           <div className="flex justify-between mb-1 text-sm">
             <p>{tDashboard("progress")}:</p>
-            <div className="font-medium">{progressPercentage}%</div>
+            <div className="font-medium">{percentage}%</div>
           </div>
-          <Progress value={progressPercentage} className="h-1.5" />
+          <Progress value={percentage} className="h-1.5" />
           <p className="text-xs text-muted-foreground mt-1">
             {tDashboard("progressSummary", { completed: completedLessons, total: totalLessons })}
           </p>
         </div>
         <Link
-          href={`/dashboard/${data.Course.slug}`}
+          href={`/dashboard/${data.slug}`}
           className={buttonVariants({ className: "w-full mt-4" })}
           onFocus={prefetchCourseSidebar}
           onPointerEnter={prefetchCourseSidebar}

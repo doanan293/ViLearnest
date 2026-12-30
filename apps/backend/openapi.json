@@ -4625,106 +4625,125 @@
             "type": [
               "string",
               "null"
-            ]
+            ],
+            "maxLength": 240
           },
           "bio": {
             "type": [
               "string",
               "null"
-            ]
+            ],
+            "maxLength": 500
           },
           "country": {
             "type": [
               "string",
               "null"
-            ]
+            ],
+            "maxLength": 100
           },
           "dateOfBirth": {
             "type": [
               "string",
               "null"
-            ]
+            ],
+            "maxLength": 20
           },
           "district": {
             "type": [
               "string",
               "null"
-            ]
+            ],
+            "maxLength": 100
           },
           "education": {
             "type": [
               "string",
               "null"
-            ]
+            ],
+            "maxLength": 160
           },
           "facebookUrl": {
             "type": [
               "string",
               "null"
-            ]
+            ],
+            "maxLength": 240
           },
           "gender": {
             "type": [
               "string",
               "null"
-            ]
+            ],
+            "maxLength": 40
           },
           "githubUrl": {
             "type": [
               "string",
               "null"
-            ]
+            ],
+            "maxLength": 240
           },
           "image": {
             "type": [
               "string",
               "null"
-            ]
+            ],
+            "maxLength": 500
           },
           "linkedinUrl": {
             "type": [
               "string",
               "null"
-            ]
+            ],
+            "maxLength": 240
           },
           "name": {
-            "type": "string"
+            "type": "string",
+            "maxLength": 100,
+            "minLength": 1
           },
           "occupation": {
             "type": [
               "string",
               "null"
-            ]
+            ],
+            "maxLength": 120
           },
           "organization": {
             "type": [
               "string",
               "null"
-            ]
+            ],
+            "maxLength": 160
           },
           "phoneNumber": {
             "type": [
               "string",
               "null"
-            ]
+            ],
+            "maxLength": 30
           },
           "province": {
             "type": [
               "string",
               "null"
-            ]
+            ],
+            "maxLength": 100
           },
           "ward": {
             "type": [
               "string",
               "null"
-            ]
+            ],
+            "maxLength": 100
           },
           "websiteUrl": {
             "type": [
               "string",
               "null"
-            ]
+            ],
+            "maxLength": 240
           }
         },
         "additionalProperties": false
@@ -4867,7 +4886,9 @@
             "type": "string"
           },
           "password": {
-            "type": "string"
+            "type": "string",
+            "maxLength": 128,
+            "minLength": 8
           }
         },
         "additionalProperties": false
@@ -4949,10 +4970,14 @@
             "type": "string"
           },
           "name": {
-            "type": "string"
+            "type": "string",
+            "maxLength": 100,
+            "minLength": 1
           },
           "password": {
-            "type": "string"
+            "type": "string",
+            "maxLength": 128,
+            "minLength": 8
           }
         },
         "additionalProperties": false

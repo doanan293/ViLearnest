@@ -1,154 +1,130 @@
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
-import { act, renderHook } from "@testing-library/react";
+import { renderHook, waitFor } from "@testing-library/react";
+import { ApiError } from "@vilearnest/api-client";
 import type { ReactNode } from "react";
-import { authClient } from "@/features/auth";
 import {
   useRequestPasswordResetMutation,
   useResetPasswordMutation,
+  useSession,
+  useSignInCodeMutation,
   useSignInEmailMutation,
+  useSignOut,
   useSignUpEmailMutation,
   useSocialSignInMutation,
-  useVerifyEmailOtpMutation,
-  useVerifySignInOtpMutation,
-} from "@/features/auth/hooks/use-auth-command-mutations";
-import { api } from "@/lib/api";
+  useVerifyEmailMutation,
+} from "@/features/auth";
+import { queryKeys } from "@/lib/query-keys";
+import { apiMock } from "../../support/api-mock";
 
-jest.mock("@/features/auth", () => ({
-  authClient: {
-    signIn: {
-      email: jest.fn(),
-      emailOtp: jest.fn(),
-      social: jest.fn(),
-    },
-    signUp: {
-      email: jest.fn(),
-    },
-    emailOtp: {
-      requestPasswordReset: jest.fn(),
-      resetPassword: jest.fn(),
-      sendVerificationOtp: jest.fn(),
-      verifyEmail: jest.fn(),
-    },
-  },
-}));
+const mockPush = jest.fn();
 
-jest.mock("@/lib/api", () => ({
-  api: {
-    auth: {
-      emailExists: jest.fn(),
-    },
-  },
-}));
+jest.mock("@/lib/api/browser");
+jest.mock("next-intl", () => ({ useTranslations: () => (key: string) => key }));
+jest.mock("@/i18n/navigation", () => ({ useRouter: () => ({ push: mockPush }) }));
 
-function wrapper({ children }: { children: ReactNode }) {
-  const queryClient = new QueryClient({
-    defaultOptions: { queries: { retry: false }, mutations: { retry: false } },
-  });
-  return <QueryClientProvider client={queryClient}>{children}</QueryClientProvider>;
+function setup<T>(hook: () => T) {
+  const queryClient = new QueryClient();
+  const wrapper = ({ children }: { children: ReactNode }) => (
+    <QueryClientProvider client={queryClient}>{children}</QueryClientProvider>
+  );
+  return { queryClient, ...renderHook(hook, { wrapper }) };
 }
 
-describe("auth command mutations", () => {
-  afterEach(() => {
-    jest.clearAllMocks();
+const email = "an@example.com";
+const password = "password123";
+const code = "123456";
+
+describe("signing in", () => {
+  beforeEach(() => {
+    jest.resetAllMocks();
   });
 
-  it("signs in with email credentials", async () => {
-    jest.mocked(authClient.signIn.email).mockResolvedValue({ error: null } as never);
-    const { result } = renderHook(() => useSignInEmailMutation(), { wrapper });
+  it("signs in with a password and asks again who is signed in", async () => {
+    const { result, queryClient } = setup(useSignInEmailMutation);
+    queryClient.setQueryData(queryKeys.session(), null);
 
-    await act(async () => {
-      await result.current.mutateAsync({
-        email: "an@example.com",
-        password: "password123",
-        callbackURL: "/",
-      });
-    });
+    await result.current.mutateAsync({ email, password });
 
-    expect(authClient.signIn.email).toHaveBeenCalledWith({
-      email: "an@example.com",
-      password: "password123",
-      callbackURL: "/",
+    expect(apiMock.POST).toHaveBeenCalledWith("/api/v1/auth/sign-in/password", {
+      body: { email, password },
     });
+    expect(queryClient.getQueryState(queryKeys.session())?.isInvalidated).toBe(true);
   });
 
-  it("signs up after checking email and sends verification OTP", async () => {
-    jest.mocked(api.auth.emailExists).mockResolvedValue({ exists: false });
-    jest.mocked(authClient.signUp.email).mockResolvedValue({ error: null } as never);
-    jest
-      .mocked(authClient.emailOtp.sendVerificationOtp)
-      .mockResolvedValue({ error: null } as never);
-    const { result } = renderHook(() => useSignUpEmailMutation(), { wrapper });
+  it("signs up a new address and sends the code that confirms it", async () => {
+    apiMock.POST.mockResolvedValueOnce({ exists: false });
+    const { result } = setup(useSignUpEmailMutation);
 
-    await act(async () => {
-      await result.current.mutateAsync({
-        email: "AN@example.com",
-        name: "An Nguyen",
-        password: "password123",
-      });
-    });
+    await expect(
+      result.current.mutateAsync({ email: " AN@example.com", name: "An", password }),
+    ).resolves.toEqual({ email, isNew: true });
 
-    expect(api.auth.emailExists).toHaveBeenCalledWith("an@example.com");
-    expect(authClient.signUp.email).toHaveBeenCalledWith({
-      email: "an@example.com",
-      password: "password123",
-      name: "An Nguyen",
-      callbackURL: "/",
-    });
-    expect(authClient.emailOtp.sendVerificationOtp).toHaveBeenCalledWith({
-      email: "an@example.com",
-      type: "email-verification",
-    });
+    expect(apiMock.POST.mock.calls).toEqual([
+      ["/api/v1/auth/email-exists", { body: { email } }],
+      ["/api/v1/auth/sign-up", { body: { email, name: "An", password } }],
+      ["/api/v1/auth/codes", { body: { email, purpose: "verify-email" } }],
+    ]);
   });
 
-  it("runs social sign-in and forgot/verify commands", async () => {
-    jest.mocked(authClient.signIn.social).mockResolvedValue({ error: null } as never);
-    jest
-      .mocked(authClient.emailOtp.requestPasswordReset)
-      .mockResolvedValue({ error: null } as never);
-    jest.mocked(authClient.emailOtp.resetPassword).mockResolvedValue({ error: null } as never);
-    jest.mocked(authClient.emailOtp.verifyEmail).mockResolvedValue({ error: null } as never);
-    jest.mocked(authClient.signIn.emailOtp).mockResolvedValue({ error: null } as never);
+  it("does not sign up an address that has an account", async () => {
+    apiMock.POST.mockResolvedValueOnce({ exists: true });
+    const { result } = setup(useSignUpEmailMutation);
 
-    const social = renderHook(() => useSocialSignInMutation(), { wrapper });
-    const requestReset = renderHook(() => useRequestPasswordResetMutation(), { wrapper });
-    const resetPassword = renderHook(() => useResetPasswordMutation(), { wrapper });
-    const verifyEmail = renderHook(() => useVerifyEmailOtpMutation(), { wrapper });
-    const verifySignIn = renderHook(() => useVerifySignInOtpMutation(), { wrapper });
+    await expect(
+      result.current.mutateAsync({ email, name: "An", password }),
+    ).resolves.toMatchObject({ isNew: false });
+    expect(apiMock.POST).toHaveBeenCalledTimes(1);
+  });
 
-    await act(async () => {
-      await social.result.current.mutateAsync({
-        provider: "google",
-        callbackURL: "https://app.test/vi",
-      });
-      await requestReset.result.current.mutateAsync({ email: "AN@example.com" });
-      await resetPassword.result.current.mutateAsync({
-        email: "AN@example.com",
-        otp: "123456",
-        password: "password123",
-      });
-      await verifyEmail.result.current.mutateAsync({ email: "an@example.com", otp: "123456" });
-      await verifySignIn.result.current.mutateAsync({ email: "an@example.com", otp: "123456" });
-    });
+  it("sends the other commands", async () => {
+    const pages = { returnTo: "https://a.test/vi", errorReturnTo: "https://a.test/vi/login" };
+    const { result } = setup(() => ({
+      social: useSocialSignInMutation(),
+      requestReset: useRequestPasswordResetMutation(),
+      reset: useResetPasswordMutation(),
+      verify: useVerifyEmailMutation(),
+      withCode: useSignInCodeMutation(),
+    }));
 
-    expect(authClient.signIn.social).toHaveBeenCalledWith({
-      provider: "google",
-      callbackURL: "https://app.test/vi",
-    });
-    expect(authClient.emailOtp.requestPasswordReset).toHaveBeenCalledWith({
-      email: "an@example.com",
-    });
-    expect(authClient.emailOtp.resetPassword).toHaveBeenCalledWith({
-      email: "an@example.com",
-      otp: "123456",
-      password: "password123",
-    });
-    expect(authClient.emailOtp.verifyEmail).toHaveBeenCalledWith({
-      email: "an@example.com",
-      otp: "123456",
-    });
-    expect(authClient.signIn.emailOtp).toHaveBeenCalledWith({
-      email: "an@example.com",
-      otp: "123456",
-    });
+    await result.current.social.mutateAsync({ provider: "google", ...pages });
+    await result.current.requestReset.mutateAsync({ email: "AN@example.com" });
+    await result.current.reset.mutateAsync({ email: "AN@example.com", code, password });
+    await result.current.verify.mutateAsync({ email, code });
+    await result.current.withCode.mutateAsync({ email, code });
+
+    expect(apiMock.POST.mock.calls).toEqual([
+      ["/api/v1/auth/sign-in/social", { body: { provider: "google", ...pages } }],
+      ["/api/v1/auth/codes", { body: { email, purpose: "reset-password" } }],
+      ["/api/v1/auth/reset-password", { body: { email, code, password } }],
+      ["/api/v1/auth/verify-email", { body: { email, code } }],
+      ["/api/v1/auth/sign-in/code", { body: { email, code } }],
+    ]);
+  });
+});
+
+describe("the session", () => {
+  beforeEach(() => {
+    jest.resetAllMocks();
+  });
+
+  it("is null for a signed-out visitor", async () => {
+    apiMock.GET.mockRejectedValue(new ApiError(401, "SESSION_REQUIRED", "Sign in first"));
+    const { result } = setup(useSession);
+
+    await waitFor(() => expect(result.current.isSuccess).toBe(true));
+    expect(result.current.data).toBeNull();
+  });
+
+  it("is forgotten at sign-out, with everything loaded for that person", async () => {
+    const { result, queryClient } = setup(useSignOut);
+    queryClient.setQueryData(queryKeys.session(), { user: { name: "An" } });
+    queryClient.setQueryData(queryKeys.profile.me(), { name: "An" });
+
+    result.current();
+
+    await waitFor(() => expect(mockPush).toHaveBeenCalledWith("/"));
+    expect(apiMock.POST).toHaveBeenCalledWith("/api/v1/auth/sign-out");
+    expect(queryClient.getQueryData(queryKeys.session())).toBeNull();
+    expect(queryClient.getQueryData(queryKeys.profile.me())).toBeUndefined();
   });
 });

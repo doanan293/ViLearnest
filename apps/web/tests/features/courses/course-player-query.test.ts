@@ -1,61 +1,19 @@
 import { QueryClient } from "@tanstack/react-query";
-import type { CourseSidebarDataType, LessonContentType } from "@/features/courses";
+import type { LearnerCourse, LessonPage } from "@vilearnest/api-client";
 import {
   courseSidebarQueryOptions,
   enrollmentStatusQueryOptions,
   lessonContentQueryOptions,
-  markLessonContentCompleted,
-  markSidebarLessonCompleted,
+  markLessonCompleted,
   rollbackCoursePlayerProgress,
 } from "@/features/courses/hooks/use-course-player-query";
 import { queryKeys } from "@/lib/query-keys";
 import { queryStaleTimes } from "@/lib/query-stale-times";
+import { createLearnerCourse, createLessonPage } from "../../support/courses";
 
 jest.mock("next-intl", () => ({
   useLocale: () => "en",
 }));
-
-const sidebarData: CourseSidebarDataType = {
-  course: {
-    id: "course-1",
-    title: "React Course",
-    slug: "react-course",
-    category: "Development",
-    description: "Learn React",
-    smallDescription: "React basics",
-    fileKey: "courses/react.png",
-    price: 0,
-    duration: 1,
-    level: "Beginner",
-    chapter: [
-      {
-        id: "chapter-1",
-        title: "Intro",
-        position: 1,
-        lessons: [
-          {
-            id: "lesson-1",
-            title: "Start",
-            position: 1,
-            description: null,
-            lessonProgess: [{ lessonId: "lesson-1", completed: false }],
-          },
-        ],
-      },
-    ],
-  },
-};
-
-const lessonContent: LessonContentType = {
-  id: "lesson-1",
-  title: "Start",
-  description: null,
-  thumbnailKey: null,
-  videoKey: null,
-  position: 1,
-  lessonProgess: [{ lessonId: "lesson-1", completed: false }],
-  Chapter: { courseId: "course-1", Course: { slug: "react-course" } },
-};
 
 describe("course player query helpers", () => {
   it("uses central query keys", () => {
@@ -79,38 +37,26 @@ describe("course player query helpers", () => {
 
   it("marks lesson content and sidebar data completed with rollback support", () => {
     const queryClient = new QueryClient();
-    const sidebarKey = queryKeys.dashboard.courseSidebar("react-course", "en");
+    const place = { slug: "ai-fast", lessonId: "lesson-1", locale: "en" } as const;
+    const sidebarKey = queryKeys.dashboard.courseSidebar("ai-fast", "en");
     const lessonKey = queryKeys.dashboard.lessonContent("lesson-1", "en");
-    queryClient.setQueryData(sidebarKey, sidebarData);
-    queryClient.setQueryData(lessonKey, lessonContent);
-    const snapshot = {
-      sidebar: queryClient.getQueryData<CourseSidebarDataType>(sidebarKey),
-      lesson: queryClient.getQueryData<LessonContentType>(lessonKey),
-    };
+    const course = createLearnerCourse();
+    const lesson = createLessonPage();
+    queryClient.setQueryData(sidebarKey, course);
+    queryClient.setQueryData(lessonKey, lesson);
 
-    markLessonContentCompleted(queryClient, "lesson-1", "en");
-    markSidebarLessonCompleted(queryClient, "react-course", "lesson-1", "en");
+    const snapshot = markLessonCompleted(queryClient, place);
 
+    expect(queryClient.getQueryData<LessonPage>(lessonKey)?.completed).toBe(true);
     expect(
       queryClient
-        .getQueryData<typeof lessonContent>(lessonKey)
-        ?.lessonProgess.some((progress) => progress.lessonId === "lesson-1" && progress.completed),
-    ).toBe(true);
-    expect(
-      queryClient
-        .getQueryData<typeof sidebarData>(sidebarKey)
-        ?.course.chapter[0]?.lessons[0]?.lessonProgess.some(
-          (progress) => progress.lessonId === "lesson-1" && progress.completed,
-        ),
-    ).toBe(true);
+        .getQueryData<LearnerCourse>(sidebarKey)
+        ?.chapters[0]?.lessons.map(({ completed }) => completed),
+    ).toEqual([true, false]);
 
-    rollbackCoursePlayerProgress(
-      queryClient,
-      { slug: "react-course", lessonId: "lesson-1", locale: "en" },
-      snapshot,
-    );
+    rollbackCoursePlayerProgress(queryClient, place, snapshot);
 
-    expect(queryClient.getQueryData(sidebarKey)).toEqual(sidebarData);
-    expect(queryClient.getQueryData(lessonKey)).toEqual(lessonContent);
+    expect(queryClient.getQueryData(sidebarKey)).toEqual(course);
+    expect(queryClient.getQueryData(lessonKey)).toEqual(lesson);
   });
 });

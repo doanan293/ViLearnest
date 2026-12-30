@@ -33,7 +33,7 @@ describe("client mutation query boundary", () => {
   it.each(directMutationFiles)("%s uses mutation hooks instead of direct API calls", (filePath) => {
     const source = readFileSync(filePath, "utf8");
 
-    expect(source).not.toContain("api.");
+    expect(source).not.toContain("browserApi");
     expect(source).not.toContain("tryCatch(");
   });
 });

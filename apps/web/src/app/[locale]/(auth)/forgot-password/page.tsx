@@ -19,22 +19,19 @@ import {
 import { Input } from "@/components/ui/input";
 import { InputOTP, InputOTPGroup, InputOTPSlot } from "@/components/ui/input-otp";
 import {
-  useRequestPasswordResetMutation,
-  useResetPasswordMutation,
-} from "@/features/auth/hooks/use-auth-command-mutations";
-import { Link, useRouter } from "@/i18n/navigation";
-import {
   type ForgotPasswordRequestSchemaType,
   forgotPasswordRequestSchema,
   type ResetPasswordSchemaType,
   resetPasswordSchema,
-} from "@/lib/zodSchemas";
+  useRequestPasswordResetMutation,
+  useResetPasswordMutation,
+} from "@/features/auth";
+import { Link, useRouter } from "@/i18n/navigation";
 
 export default function ForgotPasswordPage() {
   const router = useRouter();
   const t = useTranslations("auth.forgotPassword");
   const tLogin = useTranslations("auth.login");
-  const tErrors = useTranslations("errors");
   const tToasts = useTranslations("toasts");
   const [codeSent, setCodeSent] = useState(false);
   const requestResetMutation = useRequestPasswordResetMutation();
@@ -65,23 +62,17 @@ export default function ForgotPasswordPage() {
           setCodeSent(true);
           toast.success(tToasts("resetCodeSent"));
         },
-        onError: (error) => {
-          toast.error(error.message || tErrors("sendResetCodeFailed"));
-        },
       },
     );
   }
 
   function resetPassword(data: ResetPasswordSchemaType) {
     resetPasswordMutation.mutate(
-      { email: data.email, otp: data.otp, password: data.password },
+      { email: data.email, code: data.otp, password: data.password },
       {
         onSuccess: () => {
           toast.success(tToasts("passwordReset"));
           router.push("/login");
-        },
-        onError: (error) => {
-          toast.error(error.message || tErrors("resetPasswordFailed"));
         },
       },
     );
@@ -105,9 +96,9 @@ export default function ForgotPasswordPage() {
                 render={({ field }) => (
                   <FormItem>
                     <FormLabel>{tLogin("email")}</FormLabel>
-                    <FormControl>
-                      <div className="relative">
-                        <Mail className="absolute left-3 top-3 h-4 w-4 text-muted-foreground" />
+                    <div className="relative">
+                      <Mail className="absolute left-3 top-3 h-4 w-4 text-muted-foreground" />
+                      <FormControl>
                         <Input
                           className="pl-10"
                           type="email"
@@ -115,8 +106,8 @@ export default function ForgotPasswordPage() {
                           disabled={pending}
                           {...field}
                         />
-                      </div>
-                    </FormControl>
+                      </FormControl>
+                    </div>
                     <FormMessage />
                   </FormItem>
                 )}
@@ -157,9 +148,9 @@ export default function ForgotPasswordPage() {
                 render={({ field }) => (
                   <FormItem>
                     <FormLabel>{t("newPassword")}</FormLabel>
-                    <FormControl>
-                      <div className="relative">
-                        <Lock className="absolute left-3 top-3 h-4 w-4 text-muted-foreground" />
+                    <div className="relative">
+                      <Lock className="absolute left-3 top-3 h-4 w-4 text-muted-foreground" />
+                      <FormControl>
                         <Input
                           className="pl-10"
                           type="password"
@@ -167,8 +158,8 @@ export default function ForgotPasswordPage() {
                           disabled={pending}
                           {...field}
                         />
-                      </div>
-                    </FormControl>
+                      </FormControl>
+                    </div>
                     <FormMessage />
                   </FormItem>
                 )}
@@ -179,9 +170,9 @@ export default function ForgotPasswordPage() {
                 render={({ field }) => (
                   <FormItem>
                     <FormLabel>{tLogin("confirmPassword")}</FormLabel>
-                    <FormControl>
-                      <div className="relative">
-                        <Lock className="absolute left-3 top-3 h-4 w-4 text-muted-foreground" />
+                    <div className="relative">
+                      <Lock className="absolute left-3 top-3 h-4 w-4 text-muted-foreground" />
+                      <FormControl>
                         <Input
                           className="pl-10"
                           type="password"
@@ -189,8 +180,8 @@ export default function ForgotPasswordPage() {
                           disabled={pending}
                           {...field}
                         />
-                      </div>
-                    </FormControl>
+                      </FormControl>
+                    </div>
                     <FormMessage />
                   </FormItem>
                 )}
@@ -210,9 +201,9 @@ export default function ForgotPasswordPage() {
                 render={({ field }) => (
                   <FormItem>
                     <FormLabel>{tLogin("email")}</FormLabel>
-                    <FormControl>
-                      <div className="relative">
-                        <Mail className="absolute left-3 top-3 h-4 w-4 text-muted-foreground" />
+                    <div className="relative">
+                      <Mail className="absolute left-3 top-3 h-4 w-4 text-muted-foreground" />
+                      <FormControl>
                         <Input
                           className="pl-10"
                           type="email"
@@ -221,8 +212,8 @@ export default function ForgotPasswordPage() {
                           disabled={pending}
                           {...field}
                         />
-                      </div>
-                    </FormControl>
+                      </FormControl>
+                    </div>
                     <FormMessage />
                   </FormItem>
                 )}

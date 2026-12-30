@@ -1,17 +1,10 @@
-import { notFound } from "next/navigation";
-import { ApiClientError } from "@/lib/api-client";
-import { getServerApiClient } from "@/lib/server-api-client";
+import type { Locale } from "@/i18n/pathname";
+import { loadForPage } from "@/lib/api/server";
 
-export async function getCourseSidebarData(slug: string) {
-  const api = await getServerApiClient();
-  const response = await api.courses.getSidebarData({ params: { slug } });
-  if (response.status === 200) return response.body;
-  if ([401, 403, 404].includes(response.status)) return notFound();
-  throw new ApiClientError(
-    "Unable to load protected course content",
-    response.status,
-    "REQUEST_ERROR",
+export function getCourseSidebarData(slug: string, locale: Locale) {
+  return loadForPage((api) =>
+    api.GET("/api/v1/courses/by-slug/{slug}/sidebar", {
+      params: { path: { slug }, query: { locale } },
+    }),
   );
 }
-
-export type CourseSidebarDataType = Awaited<ReturnType<typeof getCourseSidebarData>>;

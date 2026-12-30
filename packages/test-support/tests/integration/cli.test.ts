@@ -1,9 +1,14 @@
 import { spawnSync } from "node:child_process";
-import { randomUUID } from "node:crypto";
+import { createHash, randomUUID } from "node:crypto";
 import { fileURLToPath } from "node:url";
 import { expect, it } from "@jest/globals";
 
-import { cleanupProductFixtures, openTestDatabase, setupProductFixtures } from "../../src/index.ts";
+import {
+  cleanupProductFixtures,
+  openTestDatabase,
+  readEmailedCode,
+  setupProductFixtures,
+} from "../../src/index.ts";
 
 const cli = fileURLToPath(new URL("../../src/cli.ts", import.meta.url));
 
@@ -38,4 +43,26 @@ it("refuses a wrong scope, action or database", () => {
   expect(run("setup", "not-a-uuid").status).toBe(1);
   expect(run("drop", randomUUID()).status).toBe(1);
   expect(run("setup", randomUUID(), env).status).toBe(1);
+});
+
+it("reads an emailed code and cleans up what a test signed up", async () => {
+  const scope = randomUUID();
+  const email = `test-${scope}-new@example.com`;
+  const database = openTestDatabase();
+  try {
+    await expect(readEmailedCode(database, email, "verify-email")).rejects.toThrow("No code");
+    await database`
+      INSERT INTO "EmailCode" (email, purpose, "codeHash", "expiresAt")
+      VALUES (${email}, 'verify-email',
+        ${createHash("sha256").update("004217").digest("hex")},
+        now() AT TIME ZONE 'utc' + interval '5 minutes')`;
+    expect(await readEmailedCode(database, email, "verify-email")).toBe("004217");
+
+    await cleanupProductFixtures(scope);
+
+    await expect(readEmailedCode(database, email, "verify-email")).rejects.toThrow("No code");
+  } finally {
+    await cleanupProductFixtures(scope);
+    await database.end();
+  }
 });

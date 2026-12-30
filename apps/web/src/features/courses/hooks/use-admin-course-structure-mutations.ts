@@ -1,278 +1,256 @@
 import { type QueryClient, useMutation, useQueryClient } from "@tanstack/react-query";
-import { api } from "@/lib/api";
+import type {
+  AdminChapter,
+  AdminCourse,
+  AdminLessonItem,
+  LessonBody,
+  NameBody,
+  PlaceBody,
+} from "@vilearnest/api-client";
+import { browserApi } from "@/lib/api/browser";
 import { queryKeys } from "@/lib/query-keys";
-import type { LessonBody } from "@/lib/zodSchemas";
 
-type OrderedItem = { id: string; position: number };
-type StructureChapterInput = { id: string; title: string; position: number };
-type StructureLessonInput = { id: string; title: string; position: number };
-type StructureLesson = { id: string; position: number; title?: string };
-type StructureChapter = {
-  id: string;
-  position: number;
-  title?: string;
-  lessons: StructureLesson[];
-};
-type CourseStructure = {
-  id: string;
-  chapter: StructureChapter[];
-};
+type Positioned = { id: string; position: number };
 
-function sortByPosition<T extends { position: number }>(items: T[]) {
+function sortByPosition<T extends Positioned>(items: T[]) {
   return [...items].sort((first, second) => first.position - second.position);
 }
 
-export function applyReorderedStructure(
-  queryClient: QueryClient,
-  courseId: string,
-  orderedChapters: OrderedItem[],
-) {
-  queryClient.setQueryData<CourseStructure>(
-    queryKeys.admin.courseStructure(courseId),
-    (current) => {
-      if (!current) return current;
-      const positionById = new Map(orderedChapters.map((item) => [item.id, item.position]));
-      return {
-        ...current,
-        chapter: [...current.chapter]
-          .map((chapter) => ({
-            ...chapter,
-            position: positionById.get(chapter.id) ?? chapter.position,
-          }))
-          .sort((a, b) => a.position - b.position),
-      };
-    },
+function moveTo<T extends Positioned>(items: T[], places: PlaceBody[]) {
+  const positions = new Map(places.map(({ id, position }) => [id, position]));
+  return sortByPosition(
+    items.map((item) => ({ ...item, position: positions.get(item.id) ?? item.position })),
   );
 }
 
-export function rollbackCourseStructure(
+function updateChapters(
   queryClient: QueryClient,
   courseId: string,
-  previous: CourseStructure | undefined,
+  update: (chapters: AdminChapter[]) => AdminChapter[],
 ) {
-  queryClient.setQueryData(queryKeys.admin.courseStructure(courseId), previous);
+  queryClient.setQueryData<AdminCourse>(
+    queryKeys.admin.courseStructure(courseId),
+    (course) => course && { ...course, chapters: update(course.chapters) },
+  );
 }
 
+function updateLessons(
+  queryClient: QueryClient,
+  courseId: string,
+  chapterId: string,
+  update: (lessons: AdminLessonItem[]) => AdminLessonItem[],
+) {
+  updateChapters(queryClient, courseId, (chapters) =>
+    chapters.map((chapter) =>
+      chapter.id === chapterId ? { ...chapter, lessons: update(chapter.lessons) } : chapter,
+    ),
+  );
+}
+
+/** Shows the chapters in their new order before the API has answered. */
+export function applyReorderedStructure(
+  queryClient: QueryClient,
+  courseId: string,
+  places: PlaceBody[],
+) {
+  updateChapters(queryClient, courseId, (chapters) => moveTo(chapters, places));
+}
+
+/** Shows the lessons of a chapter in their new order before the API has answered. */
 export function applyReorderedLessons(
   queryClient: QueryClient,
   courseId: string,
   chapterId: string,
-  orderedLessons: OrderedItem[],
+  places: PlaceBody[],
 ) {
-  queryClient.setQueryData<CourseStructure>(
-    queryKeys.admin.courseStructure(courseId),
-    (current) => {
-      if (!current) return current;
-      const positionById = new Map(orderedLessons.map((item) => [item.id, item.position]));
-      return {
-        ...current,
-        chapter: current.chapter.map((chapter) => {
-          if (chapter.id !== chapterId) return chapter;
-          return {
-            ...chapter,
-            lessons: sortByPosition(
-              chapter.lessons.map((lesson) => ({
-                ...lesson,
-                position: positionById.get(lesson.id) ?? lesson.position,
-              })),
-            ),
-          };
-        }),
-      };
-    },
-  );
+  updateLessons(queryClient, courseId, chapterId, (lessons) => moveTo(lessons, places));
 }
 
+/** Shows the structure as it was before a change that failed. */
+export function rollbackCourseStructure(
+  queryClient: QueryClient,
+  courseId: string,
+  previous: AdminCourse | undefined,
+) {
+  queryClient.setQueryData(queryKeys.admin.courseStructure(courseId), previous);
+}
+
+/** Shows a new chapter. */
 export function applyCreatedChapter(
   queryClient: QueryClient,
   courseId: string,
-  chapter: StructureChapterInput,
+  chapter: AdminChapter,
 ) {
-  queryClient.setQueryData<CourseStructure>(
-    queryKeys.admin.courseStructure(courseId),
-    (current) => {
-      if (!current) return current;
-      return {
-        ...current,
-        chapter: sortByPosition([...current.chapter, { ...chapter, lessons: [] }]),
-      };
-    },
-  );
+  updateChapters(queryClient, courseId, (chapters) => sortByPosition([...chapters, chapter]));
 }
 
+/** Hides a deleted chapter. */
 export function applyDeletedChapter(queryClient: QueryClient, courseId: string, chapterId: string) {
-  queryClient.setQueryData<CourseStructure>(
-    queryKeys.admin.courseStructure(courseId),
-    (current) => {
-      if (!current) return current;
-      return {
-        ...current,
-        chapter: current.chapter.filter((chapter) => chapter.id !== chapterId),
-      };
-    },
+  updateChapters(queryClient, courseId, (chapters) =>
+    chapters.filter((chapter) => chapter.id !== chapterId),
   );
 }
 
+/** Shows a new lesson. */
 export function applyCreatedLesson(
   queryClient: QueryClient,
   courseId: string,
   chapterId: string,
-  lesson: StructureLessonInput,
+  lesson: AdminLessonItem,
 ) {
-  queryClient.setQueryData<CourseStructure>(
-    queryKeys.admin.courseStructure(courseId),
-    (current) => {
-      if (!current) return current;
-      return {
-        ...current,
-        chapter: current.chapter.map((chapter) => {
-          if (chapter.id !== chapterId) return chapter;
-          return {
-            ...chapter,
-            lessons: sortByPosition([...chapter.lessons, lesson]),
-          };
-        }),
-      };
-    },
+  updateLessons(queryClient, courseId, chapterId, (lessons) =>
+    sortByPosition([...lessons, lesson]),
   );
 }
 
+/** Hides a deleted lesson. */
 export function applyDeletedLesson(
   queryClient: QueryClient,
   courseId: string,
   chapterId: string,
   lessonId: string,
 ) {
-  queryClient.setQueryData<CourseStructure>(
-    queryKeys.admin.courseStructure(courseId),
-    (current) => {
-      if (!current) return current;
-      return {
-        ...current,
-        chapter: current.chapter.map((chapter) => {
-          if (chapter.id !== chapterId) return chapter;
-          return {
-            ...chapter,
-            lessons: chapter.lessons.filter((lesson) => lesson.id !== lessonId),
-          };
-        }),
-      };
-    },
+  updateLessons(queryClient, courseId, chapterId, (lessons) =>
+    lessons.filter((lesson) => lesson.id !== lessonId),
   );
 }
 
+function refreshCourse(queryClient: QueryClient, courseId: string) {
+  void queryClient.invalidateQueries({ queryKey: queryKeys.admin.courseStructure(courseId) });
+  void queryClient.invalidateQueries({ queryKey: queryKeys.admin.courses.detail(courseId) });
+}
+
+/** What both kinds of reordering share: show it at once, and undo it when the API refuses. */
+function useOptimisticStructure<T>(
+  courseId: string,
+  apply: (client: QueryClient, input: T) => void,
+) {
+  const queryClient = useQueryClient();
+  const queryKey = queryKeys.admin.courseStructure(courseId);
+
+  return {
+    onMutate: async (input: T) => {
+      await queryClient.cancelQueries({ queryKey });
+      const previous = queryClient.getQueryData<AdminCourse>(queryKey);
+      apply(queryClient, input);
+      return { previous };
+    },
+    onError: (_error: Error, _input: T, context?: { previous: AdminCourse | undefined }) =>
+      rollbackCourseStructure(queryClient, courseId, context?.previous),
+    onSettled: () => refreshCourse(queryClient, courseId),
+  };
+}
+
+/** Saves a new order of chapters. */
 export function useReorderChaptersMutation(courseId: string) {
-  const queryClient = useQueryClient();
-
   return useMutation({
-    mutationFn: (chapters: OrderedItem[]) => api.admin.reorderChapters(courseId, chapters),
-    onMutate: async (chapters) => {
-      await queryClient.cancelQueries({ queryKey: queryKeys.admin.courseStructure(courseId) });
-      const previous = queryClient.getQueryData<CourseStructure>(
-        queryKeys.admin.courseStructure(courseId),
-      );
-      applyReorderedStructure(queryClient, courseId, chapters);
-      return { previous };
-    },
-    onError: (_error, _chapters, context) => {
-      rollbackCourseStructure(queryClient, courseId, context?.previous);
-    },
-    onSettled: () => {
-      void queryClient.invalidateQueries({ queryKey: queryKeys.admin.courseStructure(courseId) });
-    },
+    mutationFn: (items: PlaceBody[]) =>
+      browserApi.PUT("/api/v1/admin/courses/{course_id}/chapters/order", {
+        params: { path: { course_id: courseId } },
+        body: { items },
+      }),
+    ...useOptimisticStructure<PlaceBody[]>(courseId, (queryClient, items) =>
+      applyReorderedStructure(queryClient, courseId, items),
+    ),
   });
 }
 
+type LessonOrder = { chapterId: string; items: PlaceBody[] };
+
+/** Saves a new order of the lessons in one chapter. */
 export function useReorderLessonsMutation(courseId: string) {
-  const queryClient = useQueryClient();
-
   return useMutation({
-    mutationFn: ({ chapterId, lessons }: { chapterId: string; lessons: OrderedItem[] }) =>
-      api.admin.reorderLessons(courseId, chapterId, lessons),
-    onMutate: async ({ chapterId, lessons }) => {
-      await queryClient.cancelQueries({ queryKey: queryKeys.admin.courseStructure(courseId) });
-      const previous = queryClient.getQueryData<CourseStructure>(
-        queryKeys.admin.courseStructure(courseId),
-      );
-      applyReorderedLessons(queryClient, courseId, chapterId, lessons);
-      return { previous };
-    },
-    onError: (_error, _variables, context) => {
-      rollbackCourseStructure(queryClient, courseId, context?.previous);
-    },
-    onSettled: () => {
-      void queryClient.invalidateQueries({ queryKey: queryKeys.admin.courseStructure(courseId) });
-      void queryClient.invalidateQueries({ queryKey: queryKeys.admin.courses.detail(courseId) });
-    },
+    mutationFn: ({ chapterId, items }: LessonOrder) =>
+      browserApi.PUT("/api/v1/admin/chapters/{chapter_id}/lessons/order", {
+        params: { path: { chapter_id: chapterId } },
+        body: { items },
+      }),
+    ...useOptimisticStructure<LessonOrder>(courseId, (queryClient, { chapterId, items }) =>
+      applyReorderedLessons(queryClient, courseId, chapterId, items),
+    ),
   });
 }
 
+/** Adds a chapter to a course. */
 export function useCreateChapterMutation(courseId: string) {
   const queryClient = useQueryClient();
 
   return useMutation({
-    mutationFn: api.admin.createChapter,
-    onSuccess: (result) => {
-      if (result.chapter) {
-        applyCreatedChapter(queryClient, courseId, result.chapter);
-      }
-      void queryClient.invalidateQueries({ queryKey: queryKeys.admin.courseStructure(courseId) });
-      void queryClient.invalidateQueries({ queryKey: queryKeys.admin.courses.detail(courseId) });
+    mutationFn: (body: NameBody) =>
+      browserApi.POST("/api/v1/admin/courses/{course_id}/chapters", {
+        params: { path: { course_id: courseId } },
+        body,
+      }),
+    onSuccess: (chapter) => {
+      applyCreatedChapter(queryClient, courseId, chapter);
+      refreshCourse(queryClient, courseId);
     },
   });
 }
 
+/** Deletes a chapter with its lessons. */
 export function useDeleteChapterMutation(courseId: string) {
   const queryClient = useQueryClient();
 
   return useMutation({
-    mutationFn: (chapterId: string) => api.admin.deleteChapter(courseId, chapterId),
+    mutationFn: (chapterId: string) =>
+      browserApi.DELETE("/api/v1/admin/chapters/{chapter_id}", {
+        params: { path: { chapter_id: chapterId } },
+      }),
     onSuccess: (_result, chapterId) => {
       applyDeletedChapter(queryClient, courseId, chapterId);
-      void queryClient.invalidateQueries({ queryKey: queryKeys.admin.courseStructure(courseId) });
-      void queryClient.invalidateQueries({ queryKey: queryKeys.admin.courses.detail(courseId) });
+      refreshCourse(queryClient, courseId);
     },
   });
 }
 
-export function useCreateLessonMutation(courseId: string) {
+/** Adds a lesson to a chapter. */
+export function useCreateLessonMutation(courseId: string, chapterId: string) {
   const queryClient = useQueryClient();
 
   return useMutation({
-    mutationFn: api.admin.createLesson,
-    onSuccess: (result, values) => {
-      if (result.lesson) {
-        applyCreatedLesson(queryClient, courseId, values.chapterId, result.lesson);
-      }
-      void queryClient.invalidateQueries({ queryKey: queryKeys.admin.courseStructure(courseId) });
-      void queryClient.invalidateQueries({ queryKey: queryKeys.admin.courses.detail(courseId) });
+    mutationFn: (body: NameBody) =>
+      browserApi.POST("/api/v1/admin/chapters/{chapter_id}/lessons", {
+        params: { path: { chapter_id: chapterId } },
+        body,
+      }),
+    onSuccess: (lesson) => {
+      applyCreatedLesson(queryClient, courseId, chapterId, lesson);
+      refreshCourse(queryClient, courseId);
     },
   });
 }
 
+/** Deletes a lesson. */
 export function useDeleteLessonMutation(courseId: string, chapterId: string) {
   const queryClient = useQueryClient();
 
   return useMutation({
-    mutationFn: (lessonId: string) => api.admin.deleteLesson(courseId, chapterId, lessonId),
+    mutationFn: (lessonId: string) =>
+      browserApi.DELETE("/api/v1/admin/lessons/{lesson_id}", {
+        params: { path: { lesson_id: lessonId } },
+      }),
     onSuccess: (_result, lessonId) => {
       applyDeletedLesson(queryClient, courseId, chapterId, lessonId);
-      void queryClient.invalidateQueries({ queryKey: queryKeys.admin.courseStructure(courseId) });
-      void queryClient.invalidateQueries({ queryKey: queryKeys.admin.courses.detail(courseId) });
-      void queryClient.invalidateQueries({ queryKey: queryKeys.admin.lesson(lessonId) });
+      queryClient.removeQueries({ queryKey: queryKeys.admin.lesson(lessonId) });
+      refreshCourse(queryClient, courseId);
     },
   });
 }
 
+/** Saves a lesson. */
 export function useUpdateLessonMutation(courseId: string, lessonId: string) {
   const queryClient = useQueryClient();
 
   return useMutation({
-    mutationFn: (values: LessonBody) => api.admin.updateLesson(lessonId, values),
-    onSuccess: () => {
-      void queryClient.invalidateQueries({ queryKey: queryKeys.admin.lesson(lessonId) });
-      void queryClient.invalidateQueries({ queryKey: queryKeys.admin.courseStructure(courseId) });
-      void queryClient.invalidateQueries({ queryKey: queryKeys.admin.courses.detail(courseId) });
+    mutationFn: (body: LessonBody) =>
+      browserApi.PUT("/api/v1/admin/lessons/{lesson_id}", {
+        params: { path: { lesson_id: lessonId } },
+        body,
+      }),
+    onSuccess: (lesson) => {
+      queryClient.setQueryData(queryKeys.admin.lesson(lessonId), lesson);
+      refreshCourse(queryClient, courseId);
     },
   });
 }

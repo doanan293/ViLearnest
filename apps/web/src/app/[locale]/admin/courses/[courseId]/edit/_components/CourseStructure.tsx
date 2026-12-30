@@ -17,6 +17,7 @@ import {
   verticalListSortingStrategy,
 } from "@dnd-kit/sortable";
 import { CSS } from "@dnd-kit/utilities";
+import type { AdminCourse } from "@vilearnest/api-client";
 import { ChevronDown, ChevronRight, FileText, GripVertical } from "lucide-react";
 import { useLocale, useTranslations } from "next-intl";
 import { type ReactNode, useEffect, useState } from "react";
@@ -24,7 +25,6 @@ import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Collapsible, CollapsibleContent, CollapsibleTrigger } from "@/components/ui/collapsible";
-import type { AdminCourseSingularType } from "@/features/courses";
 import {
   useReorderChaptersMutation,
   useReorderLessonsMutation,
@@ -53,7 +53,7 @@ interface ChapterItem {
 }
 
 interface iAppProps {
-  data: AdminCourseSingularType;
+  data: AdminCourse;
 }
 
 interface SortableItemProps {
@@ -92,11 +92,12 @@ function SortableItem({ children, id, className, data }: SortableItemProps) {
 
 export function CourseStructure({ data }: iAppProps) {
   const t = useTranslations("admin");
+  const tToasts = useTranslations("toasts");
   const locale = useLocale() as Locale;
   const reorderChaptersMutation = useReorderChaptersMutation(data.id);
   const reorderLessonsMutation = useReorderLessonsMutation(data.id);
   const initialItems =
-    data.chapter.map((chapter) => ({
+    data.chapters.map((chapter) => ({
       id: chapter.id,
       title: displayTitle(chapter, locale),
       order: chapter.position,
@@ -113,7 +114,7 @@ export function CourseStructure({ data }: iAppProps) {
   useEffect(() => {
     setItems((prevIems) => {
       const updatedItems =
-        data.chapter.map((chapter) => ({
+        data.chapters.map((chapter) => ({
           id: chapter.id,
           title: displayTitle(chapter, locale),
           order: chapter.position,
@@ -140,16 +141,9 @@ export function CourseStructure({ data }: iAppProps) {
       position: chapter.order,
     }));
 
-    toast.promise(reorderChaptersMutation.mutateAsync(chaptersToUpdate), {
-      loading: t("reorderingChapters"),
-      success: (result) => {
-        if (result.status === "success") return result.message;
-        throw new Error(result.message);
-      },
-      error: () => {
-        setItems(previousItems);
-        return t("failedReorderChapters");
-      },
+    reorderChaptersMutation.mutate(chaptersToUpdate, {
+      onSuccess: () => toast.success(tToasts("chaptersReordered")),
+      onError: () => setItems(previousItems),
     });
   }
 
@@ -203,17 +197,13 @@ export function CourseStructure({ data }: iAppProps) {
       position: lesson.order,
     }));
 
-    toast.promise(reorderLessonsMutation.mutateAsync({ chapterId, lessons: lessonsToUpdate }), {
-      loading: t("reorderingLessons"),
-      success: (result) => {
-        if (result.status === "success") return t("lessonsReordered");
-        throw new Error(result.message);
+    reorderLessonsMutation.mutate(
+      { chapterId, items: lessonsToUpdate },
+      {
+        onSuccess: () => toast.success(t("lessonsReordered")),
+        onError: () => setItems(previousItems),
       },
-      error: () => {
-        setItems(previousItems);
-        return t("failedReorderLessons");
-      },
-    });
+    );
   }
 
   function reorderLesson(activeId: string | number, overId: string | number, over: DragOver) {

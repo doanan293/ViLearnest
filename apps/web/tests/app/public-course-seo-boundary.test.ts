@@ -28,7 +28,7 @@ describe("public course SEO boundary", () => {
     expect(detailPage.startsWith('"use client"')).toBe(false);
     expect(listPage).not.toContain('"use client"');
     expect(detailPage).not.toContain('"use client"');
-    expect(listPage).toContain("getAllCourses()");
+    expect(listPage).toContain("getAllCourses(");
     expect(detailPage).toContain("getIndividualCourse");
     expect(listPage).not.toContain("useQuery");
     expect(detailPage).not.toContain("useQuery");
@@ -49,7 +49,7 @@ describe("public course SEO boundary", () => {
       "utf8",
     );
 
-    expect(publicLayout).not.toContain("getServerApiClient");
+    expect(publicLayout).not.toContain("getServerApi");
     expect(publicLayout).not.toContain("getSession");
     expect(publicLayout).not.toContain("initialSession");
     expect(detailPage).not.toContain("checkIfCourseBought");

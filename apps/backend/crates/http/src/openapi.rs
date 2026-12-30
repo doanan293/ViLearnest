@@ -16,6 +16,7 @@ use utoipa::{
 use utoipa_axum::router::OpenApiRouter;
 
 use crate::{
+    openapi_limits,
     problem::ProblemBody,
     router::{browser_routes, limited_routes, open_routes},
 };
@@ -53,6 +54,7 @@ pub fn document() -> OpenApi {
             require_all(schema);
         }
     }
+    openapi_limits::describe(components);
     components
         .schemas
         .insert(PROBLEM.to_owned(), ProblemBody::schema());

@@ -16,52 +16,28 @@ import {
   DialogTrigger,
 } from "@/components/ui/dialog";
 import { Form } from "@/components/ui/form";
+import { type NameSchemaType, nameSchema } from "@/features/courses";
 import { useCreateLessonMutation } from "@/features/courses/hooks/use-admin-course-structure-mutations";
-import type { CreatedLesson } from "@/lib/api";
-import { emptyToNull, type LessonSchemaType, lessonSchema } from "@/lib/zodSchemas";
 
-export function NewLessonModal({
-  courseId,
-  chapterId,
-  onCreated,
-}: {
-  courseId: string;
-  chapterId: string;
-  onCreated?: (lesson: CreatedLesson) => void;
-}) {
+export function NewLessonModal({ courseId, chapterId }: { courseId: string; chapterId: string }) {
   const [isOpen, setIsOpen] = useState(false);
-  const createLesson = useCreateLessonMutation(courseId);
+  const createLesson = useCreateLessonMutation(courseId, chapterId);
   const t = useTranslations("admin");
-  const tErrors = useTranslations("errors");
-  const form = useForm<LessonSchemaType>({
-    resolver: zodResolver(lessonSchema) as Resolver<LessonSchemaType>,
+  const tToasts = useTranslations("toasts");
+  const form = useForm<NameSchemaType>({
+    resolver: zodResolver(nameSchema) as Resolver<NameSchemaType>,
     defaultValues: {
       nameEn: "",
       nameVi: "",
-      courseId: courseId,
-      chapterId: chapterId,
     },
   });
 
-  async function onSubmit(values: LessonSchemaType) {
-    const body = {
-      ...values,
-      nameEn: emptyToNull(values.nameEn),
-      nameVi: emptyToNull(values.nameVi),
-    };
-    createLesson.mutate(body, {
-      onSuccess: (result) => {
-        if (result.status === "success") {
-          toast.success(result.message);
-          onCreated?.(result.lesson);
-          form.reset();
-          setIsOpen(false);
-        } else if (result.status === "error") {
-          toast.error(result.message);
-        }
-      },
-      onError: () => {
-        toast.error(tErrors("unexpected"));
+  function onSubmit(values: NameSchemaType) {
+    createLesson.mutate(values, {
+      onSuccess: () => {
+        toast.success(tToasts("lessonCreated"));
+        form.reset();
+        setIsOpen(false);
       },
     });
   }

@@ -1,7 +1,7 @@
-import { getServerApiClient } from "@/lib/server-api-client";
+import { loadForPage } from "@/lib/api/server";
 
-export async function adminGetUserProfile(userId: string) {
-  const api = await getServerApiClient();
-  const response = await api.admin.users.getUserProfile({ params: { userId } });
-  return response.body;
+export function adminGetUserProfile(userId: string) {
+  return loadForPage((api) =>
+    api.GET("/api/v1/admin/users/{user_id}/profile", { params: { path: { user_id: userId } } }),
+  );
 }

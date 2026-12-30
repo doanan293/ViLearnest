@@ -117,7 +117,6 @@ External services to provision (keys go into the `.env` files below):
 *   **S3-compatible storage** (AWS S3, Cloudflare R2, Tigris, ...): one bucket and an access key pair, with CORS as shown in [S3 Storage Bucket Policy](#-s3-storage-bucket-policy).
 *   **Stripe** (test mode): secret key and webhook signing secret.
 *   **Resend**: API key and a verified sender (optional locally; emails are logged when the key is empty).
-*   **Arcjet**: a site key.
 *   **OAuth apps**: GitHub OAuth app and Google OAuth client, with callbacks `<API_BASE_URL>/api/auth/callback/github` and `.../google`.
 
 ### 💻 Step-by-Step Installation
@@ -137,7 +136,7 @@ External services to provision (keys go into the `.env` files below):
 3.  **Populate Local Environment Variables:**
     Copy each template and fill in the values; every variable is described in its file:
     ```bash
-    cp backend/.env.example backend/.env
+    cp apps/backend/.env.example apps/backend/.env
     cp apps/web/.env.example apps/web/.env
     ```
 
@@ -301,9 +300,9 @@ recover interrupted runs; earlier results are in [the verification record](docs/
 
 ## Test ownership and browser verification
 
-The testing stack is **Jest + Playwright Test + Bruno**. Jest checks product logic, UI and PostgreSQL regressions. Playwright checks browser journeys against the real Next.js frontend and Fastify backend. Bruno checks HTTP workflows on a running API; its Jest tests check the tooling itself.
+The testing stack is **Jest + Playwright Test + Bruno**. Jest checks product logic, UI and PostgreSQL regressions. Playwright checks browser journeys against the real web app and Rust API. Bruno checks HTTP workflows on a running API; its Jest tests check the tooling itself.
 
-[AGENTS.md](AGENTS.md) has the folder map and [the engineering guide](docs/engineering-guide.md) the rules. Backend test support owns common LMS data builders; Bruno retains its manifest, recovery and provider cleanup. Scripts reside in `backend/scripts`, `bruno/tooling` or `docs/presentation`.
+[AGENTS.md](AGENTS.md) has the folder map and [the engineering guide](docs/engineering-guide.md) the rules. `packages/test-support` makes and deletes the rows that Bruno and Playwright use.
 
 ```sh
 npm run verify
@@ -313,16 +312,14 @@ npm run test:e2e:install
 npm run test:e2e
 ```
 
-The integration and browser commands require `TEST_DATABASE_URL` pointing to a migrated isolated PostgreSQL database with `test` in its name. They fail when it is missing. `npm test` needs no running server. Run database migration against that explicit isolated URL before the first integration/browser run.
+The integration and browser commands require `TEST_DATABASE_URL` pointing to a migrated isolated PostgreSQL database with `test` in its name. They fail when it is missing. `npm test` needs no running server. Before the first run, migrate it: `DATABASE_URL=$TEST_DATABASE_URL cargo run --bin migrate`.
 
-Playwright owns ports 5002 (API) and 3002 (frontend), builds the frontend with the matching API URL, and refuses to reuse an existing server. Chromium journeys check email login/session reload, refusal of unenrolled access, persisted progress and isolation between learners. Each browser test prepares its own UUID-scoped data through the BE CLI and cleans it in teardown. It does not depend on the Bruno helper, Stripe or S3.
+Playwright owns ports 5002 (API) and 3002 (web), builds both, and refuses to reuse an existing server. The journeys cover sign-up, sign-in and password reset with emailed codes, the closed admin area, the profile form, refusal of unenrolled access, and progress that is kept and stays private. Each test makes its own rows and deletes them. No email, payment or storage provider is needed.
 
 If a browser run is forcibly terminated, use the scope from the interrupted setup/trace to recover its DB fixtures:
 
 ```sh
-node --import tsx backend/tests/support/e2e-fixtures.ts cleanup --scope <uuid>
+node packages/test-support/src/cli.ts cleanup --scope <uuid>
 ```
 
 `apps/web/test-results` and `apps/web/playwright-report` are ignored local reports. Trace files can contain credentials/cookies; do not publish them without redaction. `npm run build` builds the product; `build:bruno` checks tooling separately. See [verification report](docs/testing/test-boundaries-verification.md).
-
-Sample course preparation now defaults to `backend/sample-courses`; run `npm run sample-courses:prepare`. The course importer uses that same directory.

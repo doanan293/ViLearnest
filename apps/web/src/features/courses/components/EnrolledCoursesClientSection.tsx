@@ -28,7 +28,7 @@ export function EnrolledCoursesClientSection() {
       ) : (
         <div className="grid grid-cols-1 gap-6 md:grid-cols-2">
           {enrolledCourses.map((course) => (
-            <CourseProgressCard key={course.Course.id} data={course} />
+            <CourseProgressCard key={course.id} data={course} />
           ))}
         </div>
       )}

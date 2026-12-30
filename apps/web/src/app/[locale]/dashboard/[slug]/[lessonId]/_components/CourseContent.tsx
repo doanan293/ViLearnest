@@ -57,7 +57,7 @@ export function CourseContent({ lessonId }: iAppProps) {
   const { data } = useLessonContentQuery(lessonId);
   const { triggerConfetti } = useConfetti();
   const t = useTranslations("dashboard");
-  const tErrors = useTranslations("errors");
+  const tToasts = useTranslations("toasts");
 
   if (!data) {
     return <LessonSkeleton />;
@@ -65,24 +65,13 @@ export function CourseContent({ lessonId }: iAppProps) {
 
   const lesson = data;
 
-  const completed = lesson.lessonProgess.some(
-    (progress) => progress.lessonId === lesson.id && progress.completed,
-  );
-
   function onSubmit() {
     markComplete.mutate(
-      { lessonId: lesson.id, slug: lesson.Chapter.Course.slug },
+      { lessonId: lesson.id, slug: lesson.course.slug },
       {
-        onSuccess: (result) => {
-          if (result.status === "success") {
-            toast.success(result.message);
-            triggerConfetti();
-          } else if (result.status === "error") {
-            toast.error(result.message);
-          }
-        },
-        onError: () => {
-          toast.error(tErrors("unexpected"));
+        onSuccess: () => {
+          toast.success(tToasts("lessonCompleted"));
+          triggerConfetti();
         },
       },
     );
@@ -98,7 +87,7 @@ export function CourseContent({ lessonId }: iAppProps) {
         browserNoVideo={t("browserNoVideo")}
       />
       <div className="py-4 border-b">
-        {completed ? (
+        {lesson.completed ? (
           <Button variant="outline" className="bg-green-500/10 text-green-500 hover:text-green-600">
             <CheckCircle className="size-4 mr-2 text-green-500" />
             {t("completed")}

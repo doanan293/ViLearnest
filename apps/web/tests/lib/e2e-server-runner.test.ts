@@ -1,6 +1,6 @@
 /** @jest-environment node */
 import { spawn } from "node:child_process";
-import { copyFile, mkdir, mkdtemp, readFile, rm, symlink, writeFile } from "node:fs/promises";
+import { copyFile, mkdir, mkdtemp, readFile, rm, writeFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { dirname, join, resolve } from "node:path";
 
@@ -28,8 +28,8 @@ function running(pid: number): boolean {
 it("does not leave the backend server alive when the runner's process group is killed", async () => {
   const root = await mkdtemp(join(tmpdir(), "lms-e2e-runner-"));
   const runner = join(root, "apps/web/tests/e2e/run-server.mjs");
-  const validator = join(root, "backend/tests/support/e2e-fixtures.ts");
-  const server = join(root, "backend/src/index.ts");
+  const validator = join(root, "packages/test-support/src/cli.ts");
+  const server = join(root, "target/debug/backend-http");
   const marker = join(root, "server.pid");
   let serverPid: number | undefined;
   let runnerPid: number | undefined;
@@ -39,10 +39,13 @@ it("does not leave the backend server alive when the runner's process group is k
     await writeFile(validator, "process.exit(0);\n");
     await writeFile(
       server,
-      'import { writeFileSync } from "node:fs"; writeFileSync(process.env.PID_MARKER!, String(process.pid)); setInterval(() => {}, 1000);\n',
+      `#!${process.execPath}
+require("node:fs").writeFileSync(process.env.PID_MARKER, String(process.pid));
+setInterval(() => {}, 1000);
+`,
+      { mode: 0o755 },
     );
-    await symlink(join(repo, "node_modules"), join(root, "node_modules"), "dir");
-    const child = spawn(process.execPath, ["--import", "tsx", runner, "backend"], {
+    const child = spawn(process.execPath, [runner, "backend"], {
       cwd: join(root, "apps/web"),
       detached: true,
       stdio: "ignore",

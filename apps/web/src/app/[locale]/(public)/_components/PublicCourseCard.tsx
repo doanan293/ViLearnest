@@ -1,5 +1,6 @@
 "use client";
 
+import type { CourseSummary } from "@vilearnest/api-client";
 import { School, TimerIcon } from "lucide-react";
 import Image from "next/image";
 import { useTranslations } from "next-intl";
@@ -7,14 +8,13 @@ import { Badge } from "@/components/ui/badge";
 import { buttonVariants } from "@/components/ui/button";
 import { Card, CardContent } from "@/components/ui/card";
 import { Skeleton } from "@/components/ui/skeleton";
-import type { PublicCourseType } from "@/features/courses";
 import { useEnrollmentStatusIntentPrefetch } from "@/features/courses/hooks/use-intent-prefetch";
 import { useConstructUrl } from "@/hooks/use-construct-url";
 import { Link } from "@/i18n/navigation";
 import { categoryLabel, levelLabel } from "@/lib/course-labels";
 
 interface iAppProps {
-  data: PublicCourseType;
+  data: CourseSummary;
 }
 
 export function PublicCourseCard({ data }: iAppProps) {

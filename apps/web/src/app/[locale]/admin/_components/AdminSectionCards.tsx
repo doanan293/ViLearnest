@@ -8,37 +8,32 @@ import { adminDashboardStatsQueryOptions } from "@/features/courses/hooks/use-ad
 
 export function AdminSectionCards() {
   const t = useTranslations("admin");
-  const {
-    data = {
-      totalSignups: 0,
-      totalCustomers: 0,
-      totalCourses: 0,
-      totalLessons: 0,
-    },
-  } = useQuery(adminDashboardStatsQueryOptions());
+  const { data = { signups: 0, customers: 0, courses: 0, lessons: 0 } } = useQuery(
+    adminDashboardStatsQueryOptions(),
+  );
 
   const cards = [
     {
       description: t("totalSignups"),
-      title: data.totalSignups,
+      title: data.signups,
       footer: t("totalSignupsDescription"),
       icon: IconUser,
     },
     {
       description: t("totalCustomers"),
-      title: data.totalCustomers,
+      title: data.customers,
       footer: t("totalCustomersDescription"),
       icon: IconShoppingCart,
     },
     {
       description: t("totalCourses"),
-      title: data.totalCourses,
+      title: data.courses,
       footer: t("totalCoursesDescription"),
       icon: IconBook,
     },
     {
       description: t("totalLessons"),
-      title: data.totalLessons,
+      title: data.lessons,
       footer: t("totalLessonsDescription"),
       icon: IconPlaylistX,
     },

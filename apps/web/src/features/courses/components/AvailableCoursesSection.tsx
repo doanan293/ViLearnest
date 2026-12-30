@@ -1,10 +1,11 @@
 import { QueryClient } from "@tanstack/react-query";
 import { getLocale } from "next-intl/server";
 import { availableCoursesQueryOptions } from "@/features/courses/hooks/use-dashboard-courses-query";
-import { getEnrolledCourses } from "@/features/users";
 import type { Locale } from "@/i18n/pathname";
 import { hydrateQueryClient, prefetch, QueryHydrationBoundary } from "@/lib/query-hydration";
 import { getAllCourses } from "../api/get-all-courses";
+import { getEnrolledCourses } from "../api/get-enrolled-courses";
+import { withoutEnrolled } from "../lib/course-progress";
 import { AvailableCoursesClientSection } from "./AvailableCoursesClientSection";
 
 export async function AvailableCoursesSection() {
@@ -13,12 +14,10 @@ export async function AvailableCoursesSection() {
     prefetch(
       availableCoursesQueryOptions(locale, async () => {
         const [courses, enrolledCourses] = await Promise.all([
-          getAllCourses(),
-          getEnrolledCourses(),
+          getAllCourses(locale),
+          getEnrolledCourses(locale),
         ]);
-        return courses.filter(
-          (course) => !enrolledCourses.some(({ Course: enrolled }) => enrolled.id === course.id),
-        );
+        return withoutEnrolled(courses, enrolledCourses);
       }),
     ),
   ]);
