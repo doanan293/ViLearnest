@@ -17,7 +17,10 @@ describe("standalone fixture helper boundary", () => {
     process.env.BRUNO_DESKTOP_HELPER_TOKEN = "boundary-local-token";
     const app = await build({ logger: false });
     try {
-      const response = await app.inject({ method: "POST", url: "/api/v1/bruno-desktop/runs/setup" });
+      const response = await app.inject({
+        method: "POST",
+        url: "/api/v1/bruno-desktop/runs/setup",
+      });
       expect(response.statusCode).toBe(404);
     } finally {
       await app.close();

@@ -1,7 +1,11 @@
 import type { FastifyError, FastifyReply, FastifyRequest } from "fastify";
 import { HttpError } from "./errors.js";
 
-export function globalErrorHandler(error: FastifyError | Error, request: FastifyRequest, reply: FastifyReply) {
+export function globalErrorHandler(
+  error: FastifyError | Error,
+  request: FastifyRequest,
+  reply: FastifyReply,
+) {
   if (error instanceof HttpError) {
     return reply.status(error.statusCode).send({
       status: "error",

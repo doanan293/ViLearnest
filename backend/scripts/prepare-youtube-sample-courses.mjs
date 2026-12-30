@@ -81,7 +81,8 @@ function buildCourseMarkdown({ title, description }) {
 
 function buildLessonMarkdown({ title, description }) {
   const safeTitle = cleanText(title) || "Untitled Lesson";
-  const body = cleanText(description) || "Nội dung bài học sẽ được bổ sung trong quá trình biên tập khóa học.";
+  const body =
+    cleanText(description) || "Nội dung bài học sẽ được bổ sung trong quá trình biên tập khóa học.";
 
   return `# ${safeTitle}\n\n${body}\n`;
 }
@@ -104,7 +105,12 @@ function resolveCourseTitle(playlistId, playlistMetadata) {
   return DEFAULT_COURSE_TITLE;
 }
 
-function buildManifest({ playlistUrl, playlistMetadata, videos, generatedAt = new Date().toISOString() }) {
+function buildManifest({
+  playlistUrl,
+  playlistMetadata,
+  videos,
+  generatedAt = new Date().toISOString(),
+}) {
   const playlistId = resolveManifestPlaylistId(playlistUrl, playlistMetadata);
   const courseTitle = resolveCourseTitle(playlistId, playlistMetadata);
   const playlistDescription = cleanText(playlistMetadata?.description);
@@ -117,12 +123,17 @@ function buildManifest({ playlistUrl, playlistMetadata, videos, generatedAt = ne
     ...(Number.isFinite(video.duration) ? { durationSeconds: Number(video.duration) } : {}),
     source: {
       youtubeVideoId: cleanText(video.id),
-      youtubeUrl: cleanText(video.webpage_url) || (video.id ? `https://www.youtube.com/watch?v=${video.id}` : ""),
+      youtubeUrl:
+        cleanText(video.webpage_url) ||
+        (video.id ? `https://www.youtube.com/watch?v=${video.id}` : ""),
       rawMetadataFile: video.files.rawMetadataFile,
     },
   }));
 
-  const durationSeconds = lessons.reduce((total, lesson) => total + (lesson.durationSeconds || 0), 0);
+  const durationSeconds = lessons.reduce(
+    (total, lesson) => total + (lesson.durationSeconds || 0),
+    0,
+  );
 
   return {
     schemaVersion: 1,
@@ -160,7 +171,8 @@ function validateManifest(manifest) {
   if (manifest?.schemaVersion !== 1) errors.push("manifest.schemaVersion must be 1");
   if (!cleanText(manifest?.course?.title)) errors.push("manifest.course.title is required");
   if (!cleanText(manifest?.course?.slug)) errors.push("manifest.course.slug is required");
-  if (!cleanText(manifest?.course?.smallDescription)) errors.push("manifest.course.smallDescription is required");
+  if (!cleanText(manifest?.course?.smallDescription))
+    errors.push("manifest.course.smallDescription is required");
   if (manifest?.course?.smallDescription === "Imported from YouTube playlist") {
     errors.push("manifest.course.smallDescription must be course-facing");
   }
@@ -180,7 +192,8 @@ function validateManifest(manifest) {
       errors.push(`lesson ${expectedPosition} position must be ${expectedPosition}`);
     }
     if (!cleanText(lesson.title)) errors.push(`lesson ${expectedPosition} title is required`);
-    if (!cleanText(lesson.videoFile)) errors.push(`lesson ${expectedPosition} videoFile is required`);
+    if (!cleanText(lesson.videoFile))
+      errors.push(`lesson ${expectedPosition} videoFile is required`);
     if (!cleanText(lesson.descriptionMarkdownPath)) {
       errors.push(`lesson ${expectedPosition} descriptionMarkdownPath is required`);
     }
@@ -235,7 +248,10 @@ async function commandExists(tool) {
   }
 }
 
-export async function requireTools({ commandExists: exists = commandExists, fullDownload = true } = {}) {
+export async function requireTools({
+  commandExists: exists = commandExists,
+  fullDownload = true,
+} = {}) {
   const requiredTools = fullDownload ? ["yt-dlp", "ffmpeg"] : ["yt-dlp"];
   const checks = await Promise.all(requiredTools.map(async (tool) => [tool, await exists(tool)]));
   return checks.filter(([, exists]) => !exists).map(([tool]) => tool);
@@ -278,11 +294,12 @@ export function validatePlaylistMetadataEntries(playlistMetadata) {
   const playlistCount = Number(playlistMetadata?.playlist_count ?? 0);
   if (!Array.isArray(entries) || entries.length > 0 || playlistCount <= 0) return;
 
-  const title = cleanText(playlistMetadata?.title) || cleanText(playlistMetadata?.id) || "YouTube playlist";
+  const title =
+    cleanText(playlistMetadata?.title) || cleanText(playlistMetadata?.id) || "YouTube playlist";
   const version = cleanText(playlistMetadata?._version?.version);
   const versionLabel = version ? `yt-dlp ${version}` : "yt-dlp";
   throw new Error(
-    `${versionLabel} could not read any videos from playlist "${title}" even though YouTube reports ${playlistCount} videos. Update yt-dlp and run this command again.`
+    `${versionLabel} could not read any videos from playlist "${title}" even though YouTube reports ${playlistCount} videos. Update yt-dlp and run this command again.`,
   );
 }
 
@@ -292,7 +309,8 @@ async function readPreparedPlaylistManifest({ outputDir, playlistUrl }) {
 
   const manifest = await readJson(manifestPath);
   const expectedPlaylistId = resolvePlaylistId(playlistUrl);
-  const manifestPlaylistId = manifest?.source?.playlistId || resolvePlaylistId(manifest?.source?.playlistUrl || "");
+  const manifestPlaylistId =
+    manifest?.source?.playlistId || resolvePlaylistId(manifest?.source?.playlistUrl || "");
   const playlistMatches = expectedPlaylistId
     ? manifestPlaylistId === expectedPlaylistId
     : manifest?.source?.playlistUrl === playlistUrl;
@@ -381,8 +399,14 @@ export async function collectVideoMetadata(outputDir, { requireVideoFiles = true
   for (const fileName of infoFiles) {
     const metadata = await readJson(path.join(rawVideosDir, fileName));
     const stem = stripInfoJsonSuffix(path.basename(fileName));
-    const videoFile = (await findExistingRelativeFile(outputDir, "videos", stem, ["mp4"])) ?? `videos/${stem}.mp4`;
-    const thumbnailFile = await findExistingRelativeFile(outputDir, "thumbnails", stem, ["jpg", "jpeg", "webp", "png"]);
+    const videoFile =
+      (await findExistingRelativeFile(outputDir, "videos", stem, ["mp4"])) ?? `videos/${stem}.mp4`;
+    const thumbnailFile = await findExistingRelativeFile(outputDir, "thumbnails", stem, [
+      "jpg",
+      "jpeg",
+      "webp",
+      "png",
+    ]);
 
     videos.push({
       ...metadata,
@@ -414,7 +438,7 @@ async function writeMarkdownFiles(outputDir, playlistMetadata, videos) {
       title: playlistMetadata.title,
       description: playlistMetadata.description,
     }),
-    "utf8"
+    "utf8",
   );
 
   for (const video of videos) {
@@ -424,7 +448,7 @@ async function writeMarkdownFiles(outputDir, playlistMetadata, videos) {
         title: video.title,
         description: video.description,
       }),
-      "utf8"
+      "utf8",
     );
   }
 }
@@ -473,15 +497,25 @@ async function downloadPlaylistMedia({ playlistUrl, outputDir }) {
 }
 
 async function getPlaylistMetadata({ playlistUrl }) {
-  const result = await run("yt-dlp", ["--dump-single-json", "--flat-playlist", "--yes-playlist", playlistUrl], {
-    stdio: "pipe",
-  });
+  const result = await run(
+    "yt-dlp",
+    ["--dump-single-json", "--flat-playlist", "--yes-playlist", playlistUrl],
+    {
+      stdio: "pipe",
+    },
+  );
   const playlistMetadata = JSON.parse(result.stdout);
   validatePlaylistMetadataEntries(playlistMetadata);
   return playlistMetadata;
 }
 
-async function writeManifest({ playlistUrl, outputDir, generatedAt, requireVideoFiles = true, playlistMetadata }) {
+async function writeManifest({
+  playlistUrl,
+  outputDir,
+  generatedAt,
+  requireVideoFiles = true,
+  playlistMetadata,
+}) {
   playlistMetadata ??= await getPlaylistMetadata({ playlistUrl });
   const videos = await collectVideoMetadata(outputDir, { requireVideoFiles });
   await writeMarkdownFiles(outputDir, playlistMetadata, videos);
@@ -500,9 +534,13 @@ async function writeManifest({ playlistUrl, outputDir, generatedAt, requireVideo
   await writeFile(
     path.join(outputDir, "raw", "playlist.info.json"),
     `${JSON.stringify(playlistMetadata, null, 2)}\n`,
-    "utf8"
+    "utf8",
   );
-  await writeFile(path.join(outputDir, "manifest.json"), `${JSON.stringify(manifest, null, 2)}\n`, "utf8");
+  await writeFile(
+    path.join(outputDir, "manifest.json"),
+    `${JSON.stringify(manifest, null, 2)}\n`,
+    "utf8",
+  );
   return manifest;
 }
 
@@ -616,7 +654,10 @@ export async function preparePlaylistBatch({
         outputDir,
         dryRun: options.dryRun,
       });
-      const lessons = manifest.chapters.reduce((total, chapter) => total + chapter.lessons.length, 0);
+      const lessons = manifest.chapters.reduce(
+        (total, chapter) => total + chapter.lessons.length,
+        0,
+      );
       const status = manifest.skipped ? "skipped" : "prepared";
 
       results.push({

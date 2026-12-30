@@ -28,7 +28,9 @@ export class AdminController {
     return this.courseService.listAdminCourses(parseLocale(request.query.locale));
   }
 
-  async createCourse(request: FastifyRequest<{ Body: Parameters<CourseService["createCourse"]>[0] }>) {
+  async createCourse(
+    request: FastifyRequest<{ Body: Parameters<CourseService["createCourse"]>[0] }>,
+  ) {
     const session = await requireAdmin(request);
     return this.courseService.createCourse(request.body, session.user.id);
   }
@@ -39,7 +41,10 @@ export class AdminController {
   }
 
   async updateCourse(
-    request: FastifyRequest<{ Params: { id: string }; Body: Parameters<CourseService["createCourse"]>[0] }>
+    request: FastifyRequest<{
+      Params: { id: string };
+      Body: Parameters<CourseService["createCourse"]>[0];
+    }>,
   ) {
     await requireAdmin(request);
     return this.courseService.updateCourse(request.params.id, request.body);
@@ -50,7 +55,9 @@ export class AdminController {
     return this.courseService.deleteCourse(request.params.id);
   }
 
-  async createChapter(request: FastifyRequest<{ Params: { courseId: string }; Body: BilingualName }>) {
+  async createChapter(
+    request: FastifyRequest<{ Params: { courseId: string }; Body: BilingualName }>,
+  ) {
     await requireAdmin(request);
     return this.courseService.createChapter(request.params.courseId, request.body);
   }
@@ -60,12 +67,16 @@ export class AdminController {
     return this.courseService.deleteChapter(request.params.chapterId);
   }
 
-  async reorderChapters(request: FastifyRequest<{ Body: { items: { id: string; position: number }[] } }>) {
+  async reorderChapters(
+    request: FastifyRequest<{ Body: { items: { id: string; position: number }[] } }>,
+  ) {
     await requireAdmin(request);
     return this.courseService.reorderChapters(request.body.items);
   }
 
-  async createLesson(request: FastifyRequest<{ Params: { chapterId: string }; Body: BilingualName }>) {
+  async createLesson(
+    request: FastifyRequest<{ Params: { chapterId: string }; Body: BilingualName }>,
+  ) {
     await requireAdmin(request);
     return this.courseService.createLesson(request.params.chapterId, request.body);
   }
@@ -79,7 +90,7 @@ export class AdminController {
     request: FastifyRequest<{
       Params: { lessonId: string };
       Body: LessonInput;
-    }>
+    }>,
   ) {
     await requireAdmin(request);
     return this.courseService.updateLesson(request.params.lessonId, request.body);
@@ -90,7 +101,9 @@ export class AdminController {
     return this.courseService.deleteLesson(request.params.lessonId);
   }
 
-  async reorderLessons(request: FastifyRequest<{ Body: { items: { id: string; position: number }[] } }>) {
+  async reorderLessons(
+    request: FastifyRequest<{ Body: { items: { id: string; position: number }[] } }>,
+  ) {
     await requireAdmin(request);
     return this.courseService.reorderLessons(request.body.items);
   }

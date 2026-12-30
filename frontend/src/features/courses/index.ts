@@ -19,9 +19,9 @@ export { CourseGridSkeleton } from "./components/CourseCardSkeleton";
 export { CourseProgressCard } from "./components/CourseProgressCard";
 export type { CourseProgressCourse } from "./components/CourseProgressProvider";
 export {
-	CourseProgressProvider,
-	completeLessonInCourse,
-	useCourseProgressState,
+  CourseProgressProvider,
+  completeLessonInCourse,
+  useCourseProgressState,
 } from "./components/CourseProgressProvider";
 export { CourseSidebar } from "./components/CourseSidebar";
 export { AppSidebar as DashboardAppSidebar } from "./components/DashboardAppSidebar";

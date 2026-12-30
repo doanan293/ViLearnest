@@ -49,7 +49,7 @@ function diff(
   current: Partial<Record<CourseColumn, string | null>>,
   wanted: Partial<Record<CourseColumn, string>>,
   columns: readonly CourseColumn[],
-  overwrite: boolean
+  overwrite: boolean,
 ): Change[] {
   const changes: Change[] = [];
   for (const column of columns) {
@@ -65,7 +65,7 @@ function diff(
 export async function planTranslations(
   db: TranslationDb,
   data: TranslationData,
-  { overwrite }: { overwrite: boolean }
+  { overwrite }: { overwrite: boolean },
 ): Promise<Change[]> {
   const changes: Change[] = [];
 
@@ -73,7 +73,9 @@ export async function planTranslations(
     const course = await db.loadCourse(slug);
     if (!course) throw new Error(`Unknown course slug: ${slug}`);
 
-    changes.push(...diff("Course", course.id, course.text, entry.course, COURSE_COLUMNS, overwrite));
+    changes.push(
+      ...diff("Course", course.id, course.text, entry.course, COURSE_COLUMNS, overwrite),
+    );
 
     for (const [position, titles] of Object.entries(entry.chapters)) {
       const chapter = course.chapters.find((row) => String(row.position) === position);

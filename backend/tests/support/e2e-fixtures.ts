@@ -1,7 +1,11 @@
 import { inArray } from "drizzle-orm";
 import * as schema from "../../src/db/schema.js";
 import { openIntegrationDatabase, requireTestDatabaseUrl } from "./integrationDatabase.js";
-import { cleanupProductFixtures, describeProductFixtures, setupProductFixtures } from "./productFixtures.js";
+import {
+  cleanupProductFixtures,
+  describeProductFixtures,
+  setupProductFixtures,
+} from "./productFixtures.js";
 
 async function main() {
   const [action, flag, scope] = process.argv.slice(2);
@@ -27,7 +31,7 @@ async function main() {
             fixtures.ids.activeLesson,
             fixtures.ids.pendingLesson,
             fixtures.ids.unenrolledLesson,
-          ])
+          ]),
         );
     } finally {
       await connection.close();

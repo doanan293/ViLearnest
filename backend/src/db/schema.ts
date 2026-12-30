@@ -1,5 +1,15 @@
 import { relations, sql } from "drizzle-orm";
-import { boolean, check, index, integer, pgEnum, pgTable, text, timestamp, uniqueIndex } from "drizzle-orm/pg-core";
+import {
+  boolean,
+  check,
+  index,
+  integer,
+  pgEnum,
+  pgTable,
+  text,
+  timestamp,
+  uniqueIndex,
+} from "drizzle-orm/pg-core";
 
 // --- ENUMS ---
 export const courseLevelEnum = pgEnum("CourseLevel", ["Beginner", "Intermediate", "Advanced"]);
@@ -27,7 +37,7 @@ export const user = pgTable(
     return {
       emailUnique: uniqueIndex("user_email_key").on(table.email),
     };
-  }
+  },
 );
 
 export const userProfile = pgTable("user_profile", {
@@ -75,7 +85,7 @@ export const session = pgTable(
       tokenUnique: uniqueIndex("session_token_key").on(table.token),
       userIdIdx: index("session_userId_idx").on(table.userId),
     };
-  }
+  },
 );
 
 export const account = pgTable(
@@ -101,7 +111,7 @@ export const account = pgTable(
     return {
       userIdIdx: index("account_userId_idx").on(table.userId),
     };
-  }
+  },
 );
 
 export const verification = pgTable(
@@ -118,7 +128,7 @@ export const verification = pgTable(
     return {
       identifierIdx: index("verification_identifier_idx").on(table.identifier),
     };
-  }
+  },
 );
 
 // --- LMS TABLES ---
@@ -152,10 +162,10 @@ export const course = pgTable(
       stripePriceIdUnique: uniqueIndex("Course_stripePriceId_key").on(table.stripePriceId),
       titleRequired: check(
         "Course_title_required",
-        sql`coalesce(nullif(trim(${table.titleEn}), ''), nullif(trim(${table.titleVi}), '')) is not null`
+        sql`coalesce(nullif(trim(${table.titleEn}), ''), nullif(trim(${table.titleVi}), '')) is not null`,
       ),
     };
-  }
+  },
 );
 
 export const chapter = pgTable(
@@ -174,9 +184,9 @@ export const chapter = pgTable(
   (table) => [
     check(
       "Chapter_title_required",
-      sql`coalesce(nullif(trim(${table.titleEn}), ''), nullif(trim(${table.titleVi}), '')) is not null`
+      sql`coalesce(nullif(trim(${table.titleEn}), ''), nullif(trim(${table.titleVi}), '')) is not null`,
     ),
-  ]
+  ],
 );
 
 export const lesson = pgTable(
@@ -199,9 +209,9 @@ export const lesson = pgTable(
   (table) => [
     check(
       "Lesson_title_required",
-      sql`coalesce(nullif(trim(${table.titleEn}), ''), nullif(trim(${table.titleVi}), '')) is not null`
+      sql`coalesce(nullif(trim(${table.titleEn}), ''), nullif(trim(${table.titleVi}), '')) is not null`,
     ),
-  ]
+  ],
 );
 
 export const enrollment = pgTable(
@@ -221,9 +231,12 @@ export const enrollment = pgTable(
   },
   (table) => {
     return {
-      userCourseUnique: uniqueIndex("Enrollment_userId_courseId_key").on(table.userId, table.courseId),
+      userCourseUnique: uniqueIndex("Enrollment_userId_courseId_key").on(
+        table.userId,
+        table.courseId,
+      ),
     };
-  }
+  },
 );
 
 export const lessonProgress = pgTable(
@@ -242,9 +255,12 @@ export const lessonProgress = pgTable(
   },
   (table) => {
     return {
-      userLessonUnique: uniqueIndex("LessonProgess_userId_lessonId_key").on(table.userId, table.lessonId),
+      userLessonUnique: uniqueIndex("LessonProgess_userId_lessonId_key").on(
+        table.userId,
+        table.lessonId,
+      ),
     };
-  }
+  },
 );
 
 // --- DRIZZLE RELATIONS ---

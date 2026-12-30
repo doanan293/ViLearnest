@@ -8,22 +8,22 @@ import { hydrateQueryClient, QueryHydrationBoundary } from "@/lib/query-hydratio
 import { AdminCoursesClientSection } from "./_components/AdminCoursesClientSection";
 
 export default async function AdminCoursesPage() {
-	const [t, queryClient] = await Promise.all([
-		getTranslations("admin"),
-		hydrateQueryClient(new QueryClient(), [adminCourseListQueryOptions(adminGetCourses)]),
-	]);
+  const [t, queryClient] = await Promise.all([
+    getTranslations("admin"),
+    hydrateQueryClient(new QueryClient(), [adminCourseListQueryOptions(adminGetCourses)]),
+  ]);
 
-	return (
-		<div className="flex flex-col gap-6 p-6">
-			<div className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
-				<h1 className="text-3xl font-bold tracking-tight">{t("courseDashboard")}</h1>
-				<Link className={buttonVariants()} href="/admin/courses/create">
-					{t("createNewCourse")}
-				</Link>
-			</div>
-			<QueryHydrationBoundary queryClient={queryClient}>
-				<AdminCoursesClientSection />
-			</QueryHydrationBoundary>
-		</div>
-	);
+  return (
+    <div className="flex flex-col gap-6 p-6">
+      <div className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
+        <h1 className="text-3xl font-bold tracking-tight">{t("courseDashboard")}</h1>
+        <Link className={buttonVariants()} href="/admin/courses/create">
+          {t("createNewCourse")}
+        </Link>
+      </div>
+      <QueryHydrationBoundary queryClient={queryClient}>
+        <AdminCoursesClientSection />
+      </QueryHydrationBoundary>
+    </div>
+  );
 }

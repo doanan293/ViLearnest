@@ -74,11 +74,18 @@ const drizzleStore: TranslationDb = {
       const skipped: Change[] = [];
       for (const change of changes) {
         const table = TABLES[change.table];
-        const column = (table as unknown as Record<string, Parameters<typeof eq>[0]>)[change.column];
+        const column = (table as unknown as Record<string, Parameters<typeof eq>[0]>)[
+          change.column
+        ];
         const updated = await tx
           .update(table)
           .set({ [change.column]: change.to })
-          .where(and(eq(table.id, change.id), change.from === null ? isNull(column) : eq(column, change.from)))
+          .where(
+            and(
+              eq(table.id, change.id),
+              change.from === null ? isNull(column) : eq(column, change.from),
+            ),
+          )
           .returning({ id: table.id });
         if (updated.length === 0) skipped.push(change);
       }
@@ -103,7 +110,8 @@ async function main() {
 
   if (!dryRun) {
     const skipped = await applyTranslations(drizzleStore, changes);
-    for (const change of skipped) console.log(`Skipped (changed since planning): ${describe(change)}`);
+    for (const change of skipped)
+      console.log(`Skipped (changed since planning): ${describe(change)}`);
     console.log(`Applied ${changes.length - skipped.length} change(s).`);
   }
 }

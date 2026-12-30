@@ -8,22 +8,22 @@ import { Skeleton } from "@/components/ui/skeleton";
 import { adminEnrollmentStatsQueryOptions } from "@/features/courses/hooks/use-admin-course-queries";
 
 export function AdminEnrollmentChartSection() {
-	const t = useTranslations("admin");
-	const { data = [], isLoading } = useQuery(adminEnrollmentStatsQueryOptions());
+  const t = useTranslations("admin");
+  const { data = [], isLoading } = useQuery(adminEnrollmentStatsQueryOptions());
 
-	if (isLoading) {
-		return (
-			<Card>
-				<CardHeader>
-					<CardTitle>{t("totalEnrollments")}</CardTitle>
-					<Skeleton className="h-4 w-48" />
-				</CardHeader>
-				<CardContent>
-					<Skeleton className="h-[250px] w-full" />
-				</CardContent>
-			</Card>
-		);
-	}
+  if (isLoading) {
+    return (
+      <Card>
+        <CardHeader>
+          <CardTitle>{t("totalEnrollments")}</CardTitle>
+          <Skeleton className="h-4 w-48" />
+        </CardHeader>
+        <CardContent>
+          <Skeleton className="h-[250px] w-full" />
+        </CardContent>
+      </Card>
+    );
+  }
 
-	return <ChartAreaInteractive data={data} />;
+  return <ChartAreaInteractive data={data} />;
 }

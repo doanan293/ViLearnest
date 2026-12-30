@@ -9,7 +9,7 @@ describe("bruno payment env", () => {
         STRIPE_WEBHOOK_SECRET: "whsec_123",
         FRONTEND_URL: "http://localhost:3000",
         API_BASE_URL: "http://localhost:5000",
-      })
+      }),
     ).toEqual([]);
   });
 
@@ -29,7 +29,7 @@ describe("bruno payment env", () => {
         STRIPE_WEBHOOK_SECRET: "mock-webhook-secret",
         FRONTEND_URL: "http://localhost:3000",
         API_BASE_URL: "http://localhost:5000",
-      })
+      }),
     ).toEqual([
       "STRIPE_SECRET_KEY must not be mock-secret-key",
       "STRIPE_WEBHOOK_SECRET must not be mock-webhook-secret",
@@ -41,13 +41,13 @@ describe("bruno payment env", () => {
         STRIPE_WEBHOOK_SECRET: "whsec_123",
         FRONTEND_URL: "http://localhost:3000",
         API_BASE_URL: "http://localhost:5000",
-      })
+      }),
     ).toEqual(["STRIPE_SECRET_KEY must be a Stripe test key"]);
   });
 
   it("throws an actionable message", () => {
     expect(() => assertBrunoPaymentEnv({})).toThrow(
-      "Bruno Phase C payment workflow requires: STRIPE_SECRET_KEY, STRIPE_WEBHOOK_SECRET, FRONTEND_URL, API_BASE_URL"
+      "Bruno Phase C payment workflow requires: STRIPE_SECRET_KEY, STRIPE_WEBHOOK_SECRET, FRONTEND_URL, API_BASE_URL",
     );
   });
 });

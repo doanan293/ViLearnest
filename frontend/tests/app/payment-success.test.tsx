@@ -10,95 +10,95 @@ import { queryKeys } from "@/lib/query-keys";
 const refresh = jest.fn();
 
 jest.mock("next/navigation", () => ({
-	useSearchParams: jest.fn(),
+  useSearchParams: jest.fn(),
 }));
 
 jest.mock("next-intl", () => ({
-	useLocale: () => "en",
-	useTranslations: () => (key: string) => key,
+  useLocale: () => "en",
+  useTranslations: () => (key: string) => key,
 }));
 
 jest.mock("@/i18n/navigation", () => ({
-	Link: ({
-		children,
-		href,
-		className,
-	}: {
-		children: React.ReactNode;
-		href: string;
-		className?: string;
-	}) => (
-		<a href={href} className={className}>
-			{children}
-		</a>
-	),
-	useRouter: () => ({ refresh }),
+  Link: ({
+    children,
+    href,
+    className,
+  }: {
+    children: React.ReactNode;
+    href: string;
+    className?: string;
+  }) => (
+    <a href={href} className={className}>
+      {children}
+    </a>
+  ),
+  useRouter: () => ({ refresh }),
 }));
 
 jest.mock("@/hooks/use-confetti", () => ({
-	useConfetti: () => ({ triggerConfetti: jest.fn() }),
+  useConfetti: () => ({ triggerConfetti: jest.fn() }),
 }));
 
 jest.mock("@/lib/api", () => ({
-	api: {
-		courses: {
-			confirmCheckout: jest.fn(),
-		},
-	},
+  api: {
+    courses: {
+      confirmCheckout: jest.fn(),
+    },
+  },
 }));
 
 const mockUseSearchParams = useSearchParams as jest.Mock;
 
 function renderWithClient(ui: React.ReactElement) {
-	const queryClient = new QueryClient({
-		defaultOptions: { queries: { retry: false }, mutations: { retry: false } },
-	});
-	const invalidateSpy = jest.spyOn(queryClient, "invalidateQueries");
-	render(<QueryClientProvider client={queryClient}>{ui}</QueryClientProvider>);
-	return { invalidateSpy };
+  const queryClient = new QueryClient({
+    defaultOptions: { queries: { retry: false }, mutations: { retry: false } },
+  });
+  const invalidateSpy = jest.spyOn(queryClient, "invalidateQueries");
+  render(<QueryClientProvider client={queryClient}>{ui}</QueryClientProvider>);
+  return { invalidateSpy };
 }
 
 describe("PaymentSuccessfull", () => {
-	afterEach(() => {
-		jest.clearAllMocks();
-	});
+  afterEach(() => {
+    jest.clearAllMocks();
+  });
 
-	it("confirms checkout and invalidates dashboard enrollment data without refreshing", async () => {
-		mockUseSearchParams.mockReturnValue(new URLSearchParams("session_id=cs_123"));
-		jest
-			.mocked(api.courses.confirmCheckout)
-			.mockResolvedValue({ status: "success", message: "ok" });
+  it("confirms checkout and invalidates dashboard enrollment data without refreshing", async () => {
+    mockUseSearchParams.mockReturnValue(new URLSearchParams("session_id=cs_123"));
+    jest
+      .mocked(api.courses.confirmCheckout)
+      .mockResolvedValue({ status: "success", message: "ok" });
 
-		const { invalidateSpy } = renderWithClient(<PaymentSuccessfull />);
+    const { invalidateSpy } = renderWithClient(<PaymentSuccessfull />);
 
-		await waitFor(() => expect(api.courses.confirmCheckout).toHaveBeenCalledWith("cs_123"));
-		expect(invalidateSpy).toHaveBeenCalledWith({
-			queryKey: queryKeys.dashboard.enrolledCourses(),
-		});
-		expect(invalidateSpy).toHaveBeenCalledWith({
-			queryKey: queryKeys.dashboard.availableCourses(),
-		});
-		expect(refresh).not.toHaveBeenCalled();
-		expect(await screen.findByRole("link", { name: /backToDashboard/i })).toHaveAttribute(
-			"href",
-			"/dashboard",
-		);
-	});
+    await waitFor(() => expect(api.courses.confirmCheckout).toHaveBeenCalledWith("cs_123"));
+    expect(invalidateSpy).toHaveBeenCalledWith({
+      queryKey: queryKeys.dashboard.enrolledCourses(),
+    });
+    expect(invalidateSpy).toHaveBeenCalledWith({
+      queryKey: queryKeys.dashboard.availableCourses(),
+    });
+    expect(refresh).not.toHaveBeenCalled();
+    expect(await screen.findByRole("link", { name: /backToDashboard/i })).toHaveAttribute(
+      "href",
+      "/dashboard",
+    );
+  });
 
-	it("shows retry when confirmation fails", async () => {
-		mockUseSearchParams.mockReturnValue(new URLSearchParams("session_id=cs_123"));
-		jest.mocked(api.courses.confirmCheckout).mockRejectedValueOnce(new Error("network"));
-		jest
-			.mocked(api.courses.confirmCheckout)
-			.mockResolvedValueOnce({ status: "success", message: "ok" });
-		const user = userEvent.setup();
+  it("shows retry when confirmation fails", async () => {
+    mockUseSearchParams.mockReturnValue(new URLSearchParams("session_id=cs_123"));
+    jest.mocked(api.courses.confirmCheckout).mockRejectedValueOnce(new Error("network"));
+    jest
+      .mocked(api.courses.confirmCheckout)
+      .mockResolvedValueOnce({ status: "success", message: "ok" });
+    const user = userEvent.setup();
 
-		renderWithClient(<PaymentSuccessfull />);
+    renderWithClient(<PaymentSuccessfull />);
 
-		const retry = await screen.findByRole("button", { name: /retry/i });
-		await user.click(retry);
+    const retry = await screen.findByRole("button", { name: /retry/i });
+    await user.click(retry);
 
-		await waitFor(() => expect(api.courses.confirmCheckout).toHaveBeenCalledTimes(2));
-		expect(refresh).not.toHaveBeenCalled();
-	});
+    await waitFor(() => expect(api.courses.confirmCheckout).toHaveBeenCalledTimes(2));
+    expect(refresh).not.toHaveBeenCalled();
+  });
 });

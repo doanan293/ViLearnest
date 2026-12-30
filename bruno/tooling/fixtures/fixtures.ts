@@ -6,7 +6,14 @@ import { buildLmsRows } from "../../../backend/tests/support/lmsRows.js";
 import { getBrunoPassword } from "./content.js";
 import { readRunManifest, updateRunManifest, withRunLock, writeRunManifest } from "./runStore.js";
 import { assertOwnedStorageKey, deleteOwnedObject } from "./storageProbe.js";
-import type { Actor, ActorFixture, OwnedResource, RunFixtures, RunManifest, RunRef } from "./types.js";
+import type {
+  Actor,
+  ActorFixture,
+  OwnedResource,
+  RunFixtures,
+  RunManifest,
+  RunRef,
+} from "./types.js";
 
 const actorOrder: Actor[] = ["admin", "learnerA", "learnerB"];
 type Database = typeof import("../../../backend/src/db/index.js").db;
@@ -67,7 +74,7 @@ function makeManifest(fixtures: RunFixtures): RunManifest {
     actorOrder.map((actor) => {
       const { password: _password, ...publicActor } = fixtures.actors[actor];
       return [actor, publicActor];
-    })
+    }),
   ) as RunManifest["actors"];
   const userResources: OwnedResource[] = actorOrder
     .filter((actor) => fixtures.ref.suite !== "auth" || actor !== "learnerA")
@@ -91,15 +98,17 @@ function hydrateFixtures(manifest: RunManifest): RunFixtures {
   const password = getBrunoPassword();
   return {
     ref: manifest.ref,
-    actors: Object.fromEntries(actorOrder.map((actor) => [actor, { ...manifest.actors[actor], password }])) as Record<
-      Actor,
-      ActorFixture
-    >,
+    actors: Object.fromEntries(
+      actorOrder.map((actor) => [actor, { ...manifest.actors[actor], password }]),
+    ) as Record<Actor, ActorFixture>,
     ids: manifest.ids,
   };
 }
 
-export async function setupRun(ref: RunRef, persistManifest = writeRunManifest): Promise<RunFixtures> {
+export async function setupRun(
+  ref: RunRef,
+  persistManifest = writeRunManifest,
+): Promise<RunFixtures> {
   return withRunLock(ref, async () => {
     const previous = await readRunManifest(ref);
     if (previous?.status === "active") return hydrateFixtures(previous);
@@ -108,7 +117,7 @@ export async function setupRun(ref: RunRef, persistManifest = writeRunManifest):
     const passwordHash = await hashPassword(password);
     const ids = makeIds(ref);
     const actors = Object.fromEntries(
-      actorOrder.map((actor) => [actor, makeActor(ref, actor, ids[actor], password)])
+      actorOrder.map((actor) => [actor, makeActor(ref, actor, ids[actor], password)]),
     ) as Record<Actor, ActorFixture>;
     const fixtures: RunFixtures = { ref, actors, ids };
     const rows = buildLmsRows({
@@ -135,11 +144,14 @@ export async function setupRun(ref: RunRef, persistManifest = writeRunManifest):
         await tx.insert(schema.chapter).values(rows.chapters);
         await tx.insert(schema.lesson).values(rows.lessons);
         if (rows.enrollments.length) await tx.insert(schema.enrollment).values(rows.enrollments);
-        if (rows.lessonProgress.length) await tx.insert(schema.lessonProgress).values(rows.lessonProgress);
+        if (rows.lessonProgress.length)
+          await tx.insert(schema.lessonProgress).values(rows.lessonProgress);
         if (ref.suite === "auth") {
-          await tx.delete(schema.verification).where(like(schema.verification.identifier, `%${actors.learnerA.email}`));
+          await tx
+            .delete(schema.verification)
+            .where(like(schema.verification.identifier, `%${actors.learnerA.email}`));
         }
-      })
+      }),
     );
 
     await persistManifest(ref, makeManifest(fixtures));
@@ -163,7 +175,9 @@ export async function recordRegisteredActor(ref: RunRef, actor: Actor, userId: s
 
     const reserved = manifest.actors[actor];
     const user = await withDatabase((database) =>
-      database.query.user.findFirst({ where: and(eq(schema.user.id, userId), eq(schema.user.email, reserved.email)) })
+      database.query.user.findFirst({
+        where: and(eq(schema.user.id, userId), eq(schema.user.email, reserved.email)),
+      }),
     );
     if (!user || user.email !== reserved.email) {
       throw new Error("registered account does not belong to this run actor");
@@ -175,7 +189,9 @@ export async function recordRegisteredActor(ref: RunRef, actor: Actor, userId: s
     const next = {
       ...manifest,
       actors: { ...manifest.actors, [actor]: { ...reserved, id: userId } },
-      resources: manifest.resources.some((resource) => resource.kind === "database" && resource.id === userId)
+      resources: manifest.resources.some(
+        (resource) => resource.kind === "database" && resource.id === userId,
+      )
         ? manifest.resources
         : [...manifest.resources, { kind: "database" as const, id: userId }],
     };
@@ -192,7 +208,9 @@ export async function recordResource(ref: RunRef, resource: OwnedResource) {
       if (!ownedIds.has(resource.id)) throw new Error("database resource is not owned by this run");
     }
     if (resource.kind === "storage") assertOwnedStorageKey(ref, resource.key);
-    const resources = manifest.resources.filter((entry) => JSON.stringify(entry) !== JSON.stringify(resource));
+    const resources = manifest.resources.filter(
+      (entry) => JSON.stringify(entry) !== JSON.stringify(resource),
+    );
     return { ...manifest, resources: [...resources, resource] };
   });
 }
@@ -202,18 +220,18 @@ export async function cleanupRun(
   removeStorageObject: typeof deleteOwnedObject = deleteOwnedObject,
   removePaymentResource: (
     ref: RunRef,
-    resource: Extract<OwnedResource, { kind: "stripe-customer" | "stripe-session" }>
+    resource: Extract<OwnedResource, { kind: "stripe-customer" | "stripe-session" }>,
   ) => Promise<"deleted" | "retained"> = async (paymentRef, resource) => {
     const runtime = await import("../brunoPaymentRuntime.js");
     return runtime.cleanupRunPaymentResource(paymentRef, resource);
   },
-  discoverPaymentResources: (ref: RunRef, manifest: RunManifest) => Promise<OwnedResource[]> = async (
-    paymentRef,
-    manifest
-  ) => {
+  discoverPaymentResources: (
+    ref: RunRef,
+    manifest: RunManifest,
+  ) => Promise<OwnedResource[]> = async (paymentRef, manifest) => {
     const runtime = await import("../brunoPaymentRuntime.js");
     return runtime.discoverRunPaymentResources(paymentRef, manifest);
-  }
+  },
 ): Promise<{ remaining: string[]; retained: string[] }> {
   return withRunLock(ref, async () => {
     let manifest = await readRunManifest(ref);
@@ -222,19 +240,23 @@ export async function cleanupRun(
       return {
         remaining: [],
         retained: (manifest.retained ?? []).map((resource) =>
-          resource.kind === "storage" ? resource.key : resource.id
+          resource.kind === "storage" ? resource.key : resource.id,
         ),
       };
     }
 
     if (ref.suite === "auth") {
       const expected = makeActor(ref, "learnerA", makeIds(ref).learnerA, "");
-      if (manifest.actors.learnerA.email !== expected.email) throw new Error("reserved auth email is not run-owned");
+      if (manifest.actors.learnerA.email !== expected.email)
+        throw new Error("reserved auth email is not run-owned");
       const user = await withDatabase((database) =>
-        database.query.user.findFirst({ where: eq(schema.user.email, expected.email) })
+        database.query.user.findFirst({ where: eq(schema.user.email, expected.email) }),
       );
       if (user)
-        manifest = { ...manifest, actors: { ...manifest.actors, learnerA: { id: user.id, email: user.email } } };
+        manifest = {
+          ...manifest,
+          actors: { ...manifest.actors, learnerA: { id: user.id, email: user.email } },
+        };
     }
     if (ref.suite === "payment") {
       const discovered = await discoverPaymentResources(ref, manifest);
@@ -242,7 +264,9 @@ export async function cleanupRun(
       for (const resource of discovered) {
         if (
           !resources.some((entry) => JSON.stringify(entry) === JSON.stringify(resource)) &&
-          !(manifest.retained ?? []).some((entry) => JSON.stringify(entry) === JSON.stringify(resource))
+          !(manifest.retained ?? []).some(
+            (entry) => JSON.stringify(entry) === JSON.stringify(resource),
+          )
         )
           resources.push(resource);
       }
@@ -252,7 +276,9 @@ export async function cleanupRun(
       const ownedStorageKeys = [
         ...new Set([
           ...(manifest.ownedStorageKeys ?? []),
-          ...manifest.resources.filter((resource) => resource.kind === "storage").map((resource) => resource.key),
+          ...manifest.resources
+            .filter((resource) => resource.kind === "storage")
+            .map((resource) => resource.key),
         ]),
       ];
       const resources = [...manifest.resources];
@@ -270,7 +296,7 @@ export async function cleanupRun(
     const courseIds = manifest.resources
       .filter(
         (resource): resource is Extract<OwnedResource, { kind: "database" }> =>
-          resource.kind === "database" && Object.values(manifest.ids).includes(resource.id)
+          resource.kind === "database" && Object.values(manifest.ids).includes(resource.id),
       )
       .map((resource) => resource.id);
     const providerResources = manifest.resources.filter((resource) => resource.kind !== "database");
@@ -278,12 +304,15 @@ export async function cleanupRun(
     const cleanupActors = Object.values(manifest.actors);
     await withDatabase((database) =>
       database.transaction(async (tx) => {
-        if (courseIds.length) await tx.delete(schema.course).where(inArray(schema.course.id, courseIds));
+        if (courseIds.length)
+          await tx.delete(schema.course).where(inArray(schema.course.id, courseIds));
         if (actorIds.length) await tx.delete(schema.user).where(inArray(schema.user.id, actorIds));
         for (const actor of cleanupActors) {
-          await tx.delete(schema.verification).where(like(schema.verification.identifier, `%${actor.email}`));
+          await tx
+            .delete(schema.verification)
+            .where(like(schema.verification.identifier, `%${actor.email}`));
         }
-      })
+      }),
     );
 
     const cleanupOrder = [...providerResources].sort((left, right) => {
@@ -311,7 +340,9 @@ export async function cleanupRun(
         remainingResources.push(resource);
       }
     }
-    const remaining = remainingResources.map((resource) => (resource.kind === "storage" ? resource.key : resource.id));
+    const remaining = remainingResources.map((resource) =>
+      resource.kind === "storage" ? resource.key : resource.id,
+    );
     await writeRunManifest(ref, {
       ...manifest,
       status: remaining.length ? "cleaning" : "cleaned",
@@ -320,7 +351,9 @@ export async function cleanupRun(
     });
     return {
       remaining,
-      retained: retainedResources.map((resource) => (resource.kind === "storage" ? resource.key : resource.id)),
+      retained: retainedResources.map((resource) =>
+        resource.kind === "storage" ? resource.key : resource.id,
+      ),
     };
   });
 }
@@ -343,8 +376,11 @@ export async function userHasRunFixture(ref: RunRef, actor: Actor) {
   return withDatabase(async (database) =>
     Boolean(
       await database.query.user.findFirst({
-        where: and(eq(schema.user.id, manifest.actors[actor].id), eq(schema.user.email, manifest.actors[actor].email)),
-      })
-    )
+        where: and(
+          eq(schema.user.id, manifest.actors[actor].id),
+          eq(schema.user.email, manifest.actors[actor].email),
+        ),
+      }),
+    ),
   );
 }

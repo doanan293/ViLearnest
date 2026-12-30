@@ -15,7 +15,9 @@ export class AdminUsersController {
     return this.profileService.getProfile(request.params.userId);
   }
 
-  async updateUserProfile(request: FastifyRequest<{ Params: { userId: string }; Body: ProfileInput }>) {
+  async updateUserProfile(
+    request: FastifyRequest<{ Params: { userId: string }; Body: ProfileInput }>,
+  ) {
     await requireAdmin(request);
     return this.profileService.updateProfile(request.params.userId, request.body);
   }

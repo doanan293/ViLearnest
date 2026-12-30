@@ -9,7 +9,10 @@ import { cleanupProductFixtures, setupProductFixtures } from "../support/product
 
 const script = fileURLToPath(new URL("../support/e2e-fixtures.ts", import.meta.url));
 function run(action: string, scope: string, env = process.env) {
-  return spawnSync(process.execPath, ["--import", "tsx", script, action, "--scope", scope], { env, encoding: "utf8" });
+  return spawnSync(process.execPath, ["--import", "tsx", script, action, "--scope", scope], {
+    env,
+    encoding: "utf8",
+  });
 }
 it("creates browser fixtures and cleans only that UUID twice", async () => {
   const scope = randomUUID();
@@ -21,12 +24,16 @@ it("creates browser fixtures and cleans only that UUID twice", async () => {
     const fixtures = JSON.parse(result.stdout);
     expect(fixtures.scope).toBe(scope);
     expect(
-      await connection.db.query.lesson.findFirst({ where: eq(schema.lesson.id, fixtures.ids.activeLesson) })
+      await connection.db.query.lesson.findFirst({
+        where: eq(schema.lesson.id, fixtures.ids.activeLesson),
+      }),
     ).toMatchObject({ videoKey: null, thumbnailKey: null });
     expect(run("cleanup", scope).status).toBe(0);
     expect(run("cleanup", scope).status).toBe(0);
     expect(
-      await connection.db.query.user.findFirst({ where: eq(schema.user.id, other.actors.admin.id) })
+      await connection.db.query.user.findFirst({
+        where: eq(schema.user.id, other.actors.admin.id),
+      }),
     ).toBeDefined();
   } finally {
     run("cleanup", scope);

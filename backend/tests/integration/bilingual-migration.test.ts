@@ -12,7 +12,9 @@ const migrationFiles = readdirSync(drizzleDir)
   .sort();
 
 async function runMigration(sql: postgres.Sql, fileName: string) {
-  const statements = readFileSync(join(drizzleDir, fileName), "utf8").split("--> statement-breakpoint");
+  const statements = readFileSync(join(drizzleDir, fileName), "utf8").split(
+    "--> statement-breakpoint",
+  );
   for (const statement of statements) {
     if (statement.trim()) {
       await sql.unsafe(statement);
@@ -92,7 +94,9 @@ describe("migration 0006 bilingual content", () => {
       where table_name in ('Course', 'Chapter', 'Lesson')
         and column_name in ('title', 'smallDescription', 'description')
       order by table_name, column_name`;
-    expect(columns.map((column) => `${column.table_name}.${column.column_name}:${column.is_nullable}`)).toEqual([
+    expect(
+      columns.map((column) => `${column.table_name}.${column.column_name}:${column.is_nullable}`),
+    ).toEqual([
       "Chapter.title:YES",
       "Course.description:YES",
       "Course.smallDescription:YES",
@@ -103,13 +107,14 @@ describe("migration 0006 bilingual content", () => {
   });
 
   it("does not bump updatedAt while copying text", async () => {
-    const [course] = await sql`select "updatedAt" = '2026-01-01 00:00:00' as unchanged from "Course" where id = 'c1'`;
+    const [course] =
+      await sql`select "updatedAt" = '2026-01-01 00:00:00' as unchanged from "Course" where id = 'c1'`;
     expect(course.unchanged).toBe(true);
   });
 
   it("lets the new code insert rows without the old columns", async () => {
     await expect(
-      sql`insert into "Chapter" (id, "titleVi", position, "courseId") values ('ch2', 'Chương 2', 2, 'c1')`
+      sql`insert into "Chapter" (id, "titleVi", position, "courseId") values ('ch2', 'Chương 2', 2, 'c1')`,
     ).resolves.toBeDefined();
   });
 });

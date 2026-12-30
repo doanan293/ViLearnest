@@ -6,7 +6,11 @@ import { build } from "../../src/build-app.js";
 import { client } from "../../src/db/index.js";
 import * as schema from "../../src/db/schema.js";
 import { openIntegrationDatabase } from "../support/integrationDatabase.js";
-import { cleanupProductFixtures, type ProductFixtures, setupProductFixtures } from "../support/productFixtures.js";
+import {
+  cleanupProductFixtures,
+  type ProductFixtures,
+  setupProductFixtures,
+} from "../support/productFixtures.js";
 
 const scope = randomUUID();
 let app: FastifyInstance;
@@ -26,7 +30,9 @@ describe("administration deletion cascades", () => {
     });
     const cookies = login.headers["set-cookie"];
     const list = Array.isArray(cookies) ? cookies : [cookies];
-    adminCookie = list.find((item) => item && /(?:__Secure-)?better-auth\.session_token=/.test(item))!.split(";")[0];
+    adminCookie = list
+      .find((item) => item && /(?:__Secure-)?better-auth\.session_token=/.test(item))!
+      .split(";")[0];
   });
 
   afterAll(async () => {
@@ -62,21 +68,29 @@ describe("administration deletion cascades", () => {
       url: `/api/v1/admin/courses/${fixtures.ids.publishedCourse}`,
       headers: { cookie: adminCookie },
     });
-    expect(remaining.json().chapter.map((chapter: { id: string }) => chapter.id)).toContain(fixtures.ids.chapterB);
+    expect(remaining.json().chapter.map((chapter: { id: string }) => chapter.id)).toContain(
+      fixtures.ids.chapterB,
+    );
 
     const check = await openIntegrationDatabase();
     try {
       expect(
-        await check.db.select().from(schema.lesson).where(eq(schema.lesson.id, fixtures.ids.lessonA))
+        await check.db
+          .select()
+          .from(schema.lesson)
+          .where(eq(schema.lesson.id, fixtures.ids.lessonA)),
       ).toHaveLength(0);
       expect(
         await check.db
           .select()
           .from(schema.lessonProgress)
-          .where(eq(schema.lessonProgress.lessonId, fixtures.ids.lessonA))
+          .where(eq(schema.lessonProgress.lessonId, fixtures.ids.lessonA)),
       ).toHaveLength(0);
       expect(
-        await check.db.select().from(schema.chapter).where(eq(schema.chapter.id, fixtures.ids.chapterB))
+        await check.db
+          .select()
+          .from(schema.chapter)
+          .where(eq(schema.chapter.id, fixtures.ids.chapterB)),
       ).toHaveLength(1);
     } finally {
       await check.close();
@@ -93,28 +107,40 @@ describe("administration deletion cascades", () => {
     const check = await openIntegrationDatabase();
     try {
       expect(
-        await check.db.select().from(schema.course).where(eq(schema.course.id, fixtures.ids.pendingCourse))
+        await check.db
+          .select()
+          .from(schema.course)
+          .where(eq(schema.course.id, fixtures.ids.pendingCourse)),
       ).toHaveLength(0);
       expect(
-        await check.db.select().from(schema.chapter).where(eq(schema.chapter.id, fixtures.ids.pendingChapter))
+        await check.db
+          .select()
+          .from(schema.chapter)
+          .where(eq(schema.chapter.id, fixtures.ids.pendingChapter)),
       ).toHaveLength(0);
       expect(
-        await check.db.select().from(schema.lesson).where(eq(schema.lesson.id, fixtures.ids.pendingLesson))
+        await check.db
+          .select()
+          .from(schema.lesson)
+          .where(eq(schema.lesson.id, fixtures.ids.pendingLesson)),
       ).toHaveLength(0);
       expect(
         await check.db
           .select()
           .from(schema.enrollment)
-          .where(eq(schema.enrollment.courseId, fixtures.ids.pendingCourse))
+          .where(eq(schema.enrollment.courseId, fixtures.ids.pendingCourse)),
       ).toHaveLength(0);
       expect(
         await check.db
           .select()
           .from(schema.lessonProgress)
-          .where(eq(schema.lessonProgress.lessonId, fixtures.ids.pendingLesson))
+          .where(eq(schema.lessonProgress.lessonId, fixtures.ids.pendingLesson)),
       ).toHaveLength(0);
       expect(
-        await check.db.select().from(schema.course).where(eq(schema.course.id, fixtures.ids.publishedCourse))
+        await check.db
+          .select()
+          .from(schema.course)
+          .where(eq(schema.course.id, fixtures.ids.publishedCourse)),
       ).toHaveLength(1);
     } finally {
       await check.close();

@@ -24,14 +24,21 @@ export type PublicCourse = Pick<
 > & {
   chapter: Array<
     Pick<typeof schema.chapter.$inferSelect, "id" | "titleEn" | "titleVi" | "position"> & {
-      lessons: Array<Pick<typeof schema.lesson.$inferSelect, "id" | "titleEn" | "titleVi" | "position">>;
+      lessons: Array<
+        Pick<typeof schema.lesson.$inferSelect, "id" | "titleEn" | "titleVi" | "position">
+      >;
     }
   >;
 };
 
 export type LessonAccess = { id: string; courseId: string };
 export type ReorderItem = { id: string; position: number };
-export type ActivationInput = { enrollmentId: string; userId: string; courseId: string; amountMinor: number };
+export type ActivationInput = {
+  enrollmentId: string;
+  userId: string;
+  courseId: string;
+  amountMinor: number;
+};
 
 export class CourseRepository {
   constructor(private readonly db: Database) {}
@@ -160,7 +167,9 @@ export class CourseRepository {
         columns: { id: true },
         with: { Chapter: { columns: { courseId: true } } },
       })
-      .then((lesson) => (lesson ? { id: lesson.id, courseId: lesson.Chapter.courseId } : undefined));
+      .then((lesson) =>
+        lesson ? { id: lesson.id, courseId: lesson.Chapter.courseId } : undefined,
+      );
   }
 
   findEnrollment(userId: string, courseId: string) {
@@ -245,12 +254,13 @@ export class CourseRepository {
         .where(
           inArray(
             schema.chapter.id,
-            items.map(({ id }) => id)
-          )
+            items.map(({ id }) => id),
+          ),
         );
       if (selected.length !== items.length) throw new NotFoundError("Chapter not found");
       const courseIds = [...new Set(selected.map(({ courseId }) => courseId))];
-      if (courseIds.length !== 1) throw new BadRequestError("Chapters must belong to the same course");
+      if (courseIds.length !== 1)
+        throw new BadRequestError("Chapters must belong to the same course");
       const [courseRow] = await tx
         .select({ id: schema.course.id })
         .from(schema.course)
@@ -264,7 +274,10 @@ export class CourseRepository {
         .for("update");
       this.validateFinalPositions(items, siblings);
       for (const item of items) {
-        await tx.update(schema.chapter).set({ position: item.position }).where(eq(schema.chapter.id, item.id));
+        await tx
+          .update(schema.chapter)
+          .set({ position: item.position })
+          .where(eq(schema.chapter.id, item.id));
       }
     });
   }
@@ -298,12 +311,13 @@ export class CourseRepository {
         .where(
           inArray(
             schema.lesson.id,
-            items.map(({ id }) => id)
-          )
+            items.map(({ id }) => id),
+          ),
         );
       if (selected.length !== items.length) throw new NotFoundError("Lesson not found");
       const chapterIds = [...new Set(selected.map(({ chapterId }) => chapterId))];
-      if (chapterIds.length !== 1) throw new BadRequestError("Lessons must belong to the same chapter");
+      if (chapterIds.length !== 1)
+        throw new BadRequestError("Lessons must belong to the same chapter");
       const [chapterRow] = await tx
         .select({ id: schema.chapter.id })
         .from(schema.chapter)
@@ -317,7 +331,10 @@ export class CourseRepository {
         .for("update");
       this.validateFinalPositions(items, siblings);
       for (const item of items) {
-        await tx.update(schema.lesson).set({ position: item.position }).where(eq(schema.lesson.id, item.id));
+        await tx
+          .update(schema.lesson)
+          .set({ position: item.position })
+          .where(eq(schema.lesson.id, item.id));
       }
     });
   }
@@ -334,12 +351,16 @@ export class CourseRepository {
     }
   }
 
-  private validateFinalPositions(items: ReorderItem[], siblings: Array<{ id: string; position: number }>) {
+  private validateFinalPositions(
+    items: ReorderItem[],
+    siblings: Array<{ id: string; position: number }>,
+  ) {
     const requested = new Map(items.map(({ id, position }) => [id, position]));
     const positions = new Set<number>();
     for (const sibling of siblings) {
       const position = requested.get(sibling.id) ?? sibling.position;
-      if (positions.has(position)) throw new BadRequestError("Final sibling positions must be unique");
+      if (positions.has(position))
+        throw new BadRequestError("Final sibling positions must be unique");
       positions.add(position);
     }
   }
@@ -401,7 +422,8 @@ export class CourseRepository {
         .where(eq(schema.enrollment.id, input.enrollmentId))
         .for("update");
       if (!enrollment) throw new NotFoundError("Enrollment not found");
-      if (enrollment.userId !== input.userId) throw new ForbiddenError("Enrollment belongs to another user");
+      if (enrollment.userId !== input.userId)
+        throw new ForbiddenError("Enrollment belongs to another user");
       if (enrollment.courseId !== input.courseId)
         throw new BadRequestError("Enrollment does not match the checkout course");
 
@@ -410,7 +432,8 @@ export class CourseRepository {
           throw new BadRequestError("Checkout amount does not match the active enrollment");
         return "already-active";
       }
-      if (enrollment.status !== "Pending") throw new BadRequestError("Enrollment cannot be activated");
+      if (enrollment.status !== "Pending")
+        throw new BadRequestError("Enrollment cannot be activated");
 
       const expectedMinor = enrollment.amount * 100;
       if (!Number.isSafeInteger(expectedMinor) || input.amountMinor !== expectedMinor) {

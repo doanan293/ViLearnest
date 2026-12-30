@@ -52,18 +52,31 @@ describe("run-owned authentication runtime", () => {
       });
 
       await recordRegisteredActor(runB, "learnerA", foreignUserId);
-      await expect(recordRegisteredActor(runA, "learnerA", registeredUserId)).resolves.toMatchObject({
+      await expect(
+        recordRegisteredActor(runA, "learnerA", registeredUserId),
+      ).resolves.toMatchObject({
         id: registeredUserId,
       });
-      await expect(readRunOtp(runA, "learnerA", "email-verification")).resolves.toEqual({ email, otp: "123456" });
-      await expect(readRunOtp(runA, "learnerB", "email-verification")).rejects.toThrow("No unexpired Better Auth OTP");
-      await expect(readRunOtp(runB, "learnerA", "email-verification")).rejects.toThrow("No unexpired Better Auth OTP");
-      await expect(readRunOtp(runA, "learnerA", "change-email" as never)).rejects.toThrow("OTP type is not supported");
+      await expect(readRunOtp(runA, "learnerA", "email-verification")).resolves.toEqual({
+        email,
+        otp: "123456",
+      });
+      await expect(readRunOtp(runA, "learnerB", "email-verification")).rejects.toThrow(
+        "No unexpired Better Auth OTP",
+      );
+      await expect(readRunOtp(runB, "learnerA", "email-verification")).rejects.toThrow(
+        "No unexpired Better Auth OTP",
+      );
+      await expect(readRunOtp(runA, "learnerA", "change-email" as never)).rejects.toThrow(
+        "OTP type is not supported",
+      );
       await expect(recordRegisteredActor(runA, "learnerA", foreignUserId)).rejects.toThrow(
-        "registered account does not belong to this run actor"
+        "registered account does not belong to this run actor",
       );
 
-      const manifest = await integration.db.query.user.findFirst({ where: eq(schema.user.id, registeredUserId) });
+      const manifest = await integration.db.query.user.findFirst({
+        where: eq(schema.user.id, registeredUserId),
+      });
       expect(manifest?.email).toBe(email);
     } finally {
       await integration.close();

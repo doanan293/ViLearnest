@@ -59,7 +59,7 @@ export const authRoutes: FastifyPluginAsync = async (fastify) => {
         },
       },
     },
-    async (request) => controller.emailExists(request.body)
+    async (request) => controller.emailExists(request.body),
   );
 
   fastify.get(
@@ -72,6 +72,6 @@ export const authRoutes: FastifyPluginAsync = async (fastify) => {
         },
       },
     },
-    async (request) => controller.getSession(request)
+    async (request) => controller.getSession(request),
   );
 };

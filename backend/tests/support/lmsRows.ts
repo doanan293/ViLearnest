@@ -22,7 +22,10 @@ export type FixtureRows = {
 };
 const actorOrder = ["admin", "learnerA", "learnerB"] as const;
 export function tipTapDocument(text: string) {
-  return JSON.stringify({ type: "doc", content: [{ type: "paragraph", content: [{ type: "text", text }] }] });
+  return JSON.stringify({
+    type: "doc",
+    content: [{ type: "paragraph", content: [{ type: "text", text }] }],
+  });
 }
 
 // Fixture Vietnamese text: the English title with a "(vi)" suffix, so tests can tell the languages apart.
@@ -30,7 +33,8 @@ export function vietnamese(text: string) {
   return `${text} (vi)`;
 }
 export function buildLmsRows(input: LmsRowsInput): FixtureRows {
-  const { ids, actors, passwordHash, now, assetPrefix, omitLearnerA, includeArchivedEnrollments } = input;
+  const { ids, actors, passwordHash, now, assetPrefix, omitLearnerA, includeArchivedEnrollments } =
+    input;
   const users: Array<typeof schema.user.$inferInsert> = actorOrder
     .filter((actor) => !omitLearnerA || actor !== "learnerA")
     .map((actor) => ({
@@ -86,7 +90,7 @@ export function buildLmsRows(input: LmsRowsInput): FixtureRows {
       userId: actors.admin.id,
       createdAt: now,
       updatedAt: now,
-    })
+    }),
   );
 
   const chapterSpecs = [
@@ -96,15 +100,17 @@ export function buildLmsRows(input: LmsRowsInput): FixtureRows {
     [ids.pendingChapter, "Pending Chapter", ids.pendingCourse],
     [ids.unenrolledChapter, "Unenrolled Chapter", ids.unenrolledCourse],
   ] as const;
-  const chapters: Array<typeof schema.chapter.$inferInsert> = chapterSpecs.map(([id, title, courseId], index) => ({
-    id,
-    titleEn: title,
-    titleVi: vietnamese(title),
-    courseId,
-    position: index + 1,
-    createdAt: now,
-    updatedAt: now,
-  }));
+  const chapters: Array<typeof schema.chapter.$inferInsert> = chapterSpecs.map(
+    ([id, title, courseId], index) => ({
+      id,
+      titleEn: title,
+      titleVi: vietnamese(title),
+      courseId,
+      position: index + 1,
+      createdAt: now,
+      updatedAt: now,
+    }),
+  );
   const lessonSpecs = [
     [ids.lessonA, "Lesson A", ids.chapterA],
     [ids.lessonB, "Lesson B", ids.chapterB],
@@ -112,19 +118,21 @@ export function buildLmsRows(input: LmsRowsInput): FixtureRows {
     [ids.pendingLesson, "Pending Lesson", ids.pendingChapter],
     [ids.unenrolledLesson, "Unenrolled Lesson", ids.unenrolledChapter],
   ] as const;
-  const lessons: Array<typeof schema.lesson.$inferInsert> = lessonSpecs.map(([id, title, chapterId], index) => ({
-    id,
-    titleEn: title,
-    titleVi: vietnamese(title),
-    chapterId,
-    descriptionEn: tipTapDocument(title),
-    descriptionVi: null,
-    thumbnailKey: `${assetPrefix}/${id}.png`,
-    videoKey: `${assetPrefix}/${id}.mp4`,
-    position: index + 1,
-    createdAt: now,
-    updatedAt: now,
-  }));
+  const lessons: Array<typeof schema.lesson.$inferInsert> = lessonSpecs.map(
+    ([id, title, chapterId], index) => ({
+      id,
+      titleEn: title,
+      titleVi: vietnamese(title),
+      chapterId,
+      descriptionEn: tipTapDocument(title),
+      descriptionVi: null,
+      thumbnailKey: `${assetPrefix}/${id}.png`,
+      videoKey: `${assetPrefix}/${id}.mp4`,
+      position: index + 1,
+      createdAt: now,
+      updatedAt: now,
+    }),
+  );
   const possibleEnrollments: Array<typeof schema.enrollment.$inferInsert> = [
     {
       id: `${ids.activeCourse}-enrollment-a`,
@@ -166,9 +174,11 @@ export function buildLmsRows(input: LmsRowsInput): FixtureRows {
         ]
       : []),
   ];
-  const enrollments = possibleEnrollments.filter((enrollment) => users.some((user) => user.id === enrollment.userId));
+  const enrollments = possibleEnrollments.filter((enrollment) =>
+    users.some((user) => user.id === enrollment.userId),
+  );
   const lessonProgress: Array<typeof schema.lessonProgress.$inferInsert> = users.some(
-    (user) => user.id === actors.learnerA.id
+    (user) => user.id === actors.learnerA.id,
   )
     ? [
         {

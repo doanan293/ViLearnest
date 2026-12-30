@@ -22,7 +22,9 @@ export function assertOwnedStorageKey(value: RunRef, key: string) {
     filename.includes("\\") ||
     filename === "." ||
     filename === ".." ||
-    [...filename].some((character) => character.charCodeAt(0) < 32 || character.charCodeAt(0) === 127)
+    [...filename].some(
+      (character) => character.charCodeAt(0) < 32 || character.charCodeAt(0) === 127,
+    )
   ) {
     throw new Error("storage key must be a run-owned object key");
   }
@@ -35,13 +37,18 @@ export function assertOwnedStorageKey(value: RunRef, key: string) {
 function isNotFound(error: unknown) {
   if (!error || typeof error !== "object") return false;
   const value = error as { name?: string; $metadata?: { httpStatusCode?: number } };
-  return value.$metadata?.httpStatusCode === 404 || value.name === "NoSuchKey" || value.name === "NotFound";
+  return (
+    value.$metadata?.httpStatusCode === 404 ||
+    value.name === "NoSuchKey" ||
+    value.name === "NotFound"
+  );
 }
 
 async function objectBytes(body: unknown): Promise<Uint8Array> {
   if (body instanceof Uint8Array) return body;
   if (body && typeof body === "object" && "transformToByteArray" in body) {
-    const transform = (body as { transformToByteArray?: () => Promise<Uint8Array> }).transformToByteArray;
+    const transform = (body as { transformToByteArray?: () => Promise<Uint8Array> })
+      .transformToByteArray;
     if (transform) return transform.call(body);
   }
   throw new Error("storage provider returned an unreadable object body");
@@ -50,7 +57,7 @@ async function objectBytes(body: unknown): Promise<Uint8Array> {
 export class BrunoStorageProbe {
   constructor(
     private readonly s3: S3Client,
-    private readonly bucket: string
+    private readonly bucket: string,
   ) {}
 
   async trackOwnedStorage(value: RunRef, key: string): Promise<void> {
@@ -58,7 +65,8 @@ export class BrunoStorageProbe {
     await updateRunManifest(ref, (manifest) => {
       if (manifest.status !== "active") throw new Error("active run was not found");
       const resource = { kind: "storage" as const, key };
-      if (manifest.resources.some((entry) => entry.kind === "storage" && entry.key === key)) return manifest;
+      if (manifest.resources.some((entry) => entry.kind === "storage" && entry.key === key))
+        return manifest;
       return { ...manifest, resources: [...manifest.resources, resource] };
     });
   }
@@ -116,9 +124,12 @@ const storageProbe = new BrunoStorageProbe(
           }
         : undefined,
   }),
-  config.s3BucketName
+  config.s3BucketName,
 );
 
-export const trackOwnedStorage = (ref: RunRef, key: string) => storageProbe.trackOwnedStorage(ref, key);
-export const inspectOwnedObject = (ref: RunRef, key: string) => storageProbe.inspectOwnedObject(ref, key);
-export const deleteOwnedObject = (ref: RunRef, key: string) => storageProbe.deleteOwnedObject(ref, key);
+export const trackOwnedStorage = (ref: RunRef, key: string) =>
+  storageProbe.trackOwnedStorage(ref, key);
+export const inspectOwnedObject = (ref: RunRef, key: string) =>
+  storageProbe.inspectOwnedObject(ref, key);
+export const deleteOwnedObject = (ref: RunRef, key: string) =>
+  storageProbe.deleteOwnedObject(ref, key);

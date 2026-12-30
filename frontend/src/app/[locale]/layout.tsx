@@ -6,23 +6,23 @@ import { QueryProvider } from "@/components/providers/query-provider";
 import { routing } from "@/i18n/routing";
 
 export default async function LocaleLayout({
-	children,
-	params,
+  children,
+  params,
 }: Readonly<{
-	children: ReactNode;
-	params: Promise<{ locale: string }>;
+  children: ReactNode;
+  params: Promise<{ locale: string }>;
 }>) {
-	const { locale } = await params;
+  const { locale } = await params;
 
-	if (!hasLocale(routing.locales, locale)) {
-		notFound();
-	}
+  if (!hasLocale(routing.locales, locale)) {
+    notFound();
+  }
 
-	const messages = await getMessages();
+  const messages = await getMessages();
 
-	return (
-		<NextIntlClientProvider messages={messages}>
-			<QueryProvider>{children}</QueryProvider>
-		</NextIntlClientProvider>
-	);
+  return (
+    <NextIntlClientProvider messages={messages}>
+      <QueryProvider>{children}</QueryProvider>
+    </NextIntlClientProvider>
+  );
 }

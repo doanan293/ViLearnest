@@ -7,7 +7,10 @@ export type StripeClient = InstanceType<typeof Stripe>;
 
 type CheckoutSessions = StripeClient["checkout"]["sessions"];
 
-export type CheckoutSession = Omit<Awaited<ReturnType<CheckoutSessions["retrieve"]>>, "lastResponse">;
+export type CheckoutSession = Omit<
+  Awaited<ReturnType<CheckoutSessions["retrieve"]>>,
+  "lastResponse"
+>;
 
 export type CheckoutLineItem = NonNullable<
   NonNullable<Parameters<CheckoutSessions["create"]>[0]>["line_items"]

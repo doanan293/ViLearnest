@@ -1,6 +1,10 @@
 import crypto from "node:crypto";
 import { config } from "../config/index.js";
-import type { ActivationInput, CourseRepository, ReorderItem } from "../db/repository/courseRepository.js";
+import type {
+  ActivationInput,
+  CourseRepository,
+  ReorderItem,
+} from "../db/repository/courseRepository.js";
 import { BadRequestError, ForbiddenError, NotFoundError } from "../lib/errors.js";
 import {
   type Locale,
@@ -53,7 +57,10 @@ interface CheckoutCourse {
   stripePriceId: string;
 }
 
-function withTitle<T extends { titleEn: string | null; titleVi: string | null }>(row: T, locale: Locale) {
+function withTitle<T extends { titleEn: string | null; titleVi: string | null }>(
+  row: T,
+  locale: Locale,
+) {
   return { ...row, title: pickText(row, "title", locale) ?? "" };
 }
 
@@ -66,7 +73,7 @@ function requireTitle(titleEn: string | null | undefined, titleVi: string | null
 export class CourseService {
   constructor(
     private readonly courses: CourseRepository,
-    private readonly stripe: StripeClient
+    private readonly stripe: StripeClient,
   ) {}
 
   async listPublishedCourses(locale: Locale) {
@@ -148,7 +155,11 @@ export class CourseService {
       await this.courses.updateUserStripeCustomerId(user.id, stripeCustomerId);
     }
 
-    const enrollment = await this.courses.createOrUpdatePendingEnrollment(user.id, course.id, course.price);
+    const enrollment = await this.courses.createOrUpdatePendingEnrollment(
+      user.id,
+      course.id,
+      course.price,
+    );
 
     if (enrollment.status === "Active") {
       return {
@@ -159,7 +170,12 @@ export class CourseService {
 
     const checkoutSession = await this.stripe.checkout.sessions.create({
       customer: stripeCustomerId,
-      line_items: [this.buildCheckoutLineItem({ ...course, title: pickText(course, "title", locale) ?? course.slug })],
+      line_items: [
+        this.buildCheckoutLineItem({
+          ...course,
+          title: pickText(course, "title", locale) ?? course.slug,
+        }),
+      ],
       mode: "payment",
       success_url: `${config.frontendUrl}/payment/success?session_id={CHECKOUT_SESSION_ID}`,
       cancel_url: `${config.frontendUrl}/payment/cancel`,
@@ -234,7 +250,9 @@ export class CourseService {
     return { status: "success" as const, message: "Enrollment activated successfully" };
   }
 
-  private checkoutActivation(input: Omit<ActivationInput, "amountMinor"> & { amountMinor: number | null }) {
+  private checkoutActivation(
+    input: Omit<ActivationInput, "amountMinor"> & { amountMinor: number | null },
+  ) {
     if (input.amountMinor === null) throw new BadRequestError("Stripe checkout amount is missing");
     return input as ActivationInput;
   }
@@ -392,11 +410,11 @@ export class CourseService {
     };
     requireTitle(
       changes.titleEn === undefined ? lesson.titleEn : changes.titleEn,
-      changes.titleVi === undefined ? lesson.titleVi : changes.titleVi
+      changes.titleVi === undefined ? lesson.titleVi : changes.titleVi,
     );
     await this.courses.updateLesson(
       lessonId,
-      Object.fromEntries(Object.entries(changes).filter(([, value]) => value !== undefined))
+      Object.fromEntries(Object.entries(changes).filter(([, value]) => value !== undefined)),
     );
     return { status: "success" as const, message: "Lesson updated successfully" };
   }
@@ -471,7 +489,7 @@ export class CourseService {
         userId: user.id,
         courseId,
         amountMinor: session.amount_total,
-      })
+      }),
     );
   }
 }

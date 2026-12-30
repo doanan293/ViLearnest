@@ -10,7 +10,10 @@ import type { OwnedResource, RunRef } from "./fixtures/types.js";
 
 export type BrunoPaymentEventVariant =
   "paid" | "unpaid" | "wrong-owner" | "wrong-course" | "missing-metadata" | "unknown-enrollment";
-type PaymentRuntimeResource = Extract<OwnedResource, { kind: "stripe-customer" | "stripe-session" }>;
+type PaymentRuntimeResource = Extract<
+  OwnedResource,
+  { kind: "stripe-customer" | "stripe-session" }
+>;
 
 const paymentStripe = new Stripe(config.stripeSecretKey);
 
@@ -19,7 +22,9 @@ type PaymentRuntimeEnv = Record<string, string | undefined>;
 export function getBrunoPaymentWebhookSecret(env: PaymentRuntimeEnv = process.env) {
   const webhookSecret = env.STRIPE_WEBHOOK_SECRET?.trim();
   if (!webhookSecret || webhookSecret === "mock-webhook-secret") {
-    throw new Error("STRIPE_WEBHOOK_SECRET must be configured before exporting Bruno payment webhook runtime values");
+    throw new Error(
+      "STRIPE_WEBHOOK_SECRET must be configured before exporting Bruno payment webhook runtime values",
+    );
   }
   return webhookSecret;
 }
@@ -37,9 +42,11 @@ async function readRunPaymentState(ref: RunRef) {
       where: and(eq(schema.enrollment.userId, userId), eq(schema.enrollment.courseId, courseId)),
     }),
   ]);
-  if (!user?.stripeCustomerId) throw new Error("payment actor has no Stripe customer after checkout initiation");
+  if (!user?.stripeCustomerId)
+    throw new Error("payment actor has no Stripe customer after checkout initiation");
   if (enrollment?.status !== "Pending") throw new Error("payment enrollment is not pending");
-  if (!Number.isSafeInteger(enrollment.amount * 100)) throw new Error("payment enrollment amount is invalid");
+  if (!Number.isSafeInteger(enrollment.amount * 100))
+    throw new Error("payment enrollment amount is invalid");
   return {
     userId,
     learnerBId: manifest.actors.learnerB.id,
@@ -54,7 +61,7 @@ async function readRunPaymentState(ref: RunRef) {
 export async function buildRunPaymentEvent(
   ref: RunRef,
   variant: BrunoPaymentEventVariant,
-  env: PaymentRuntimeEnv = process.env
+  env: PaymentRuntimeEnv = process.env,
 ) {
   const state = await readRunPaymentState(ref);
   const runId = ref.runId.replaceAll("-", "");
@@ -73,12 +80,20 @@ export async function buildRunPaymentEvent(
       : variant === "wrong-owner"
         ? {
             ...input,
-            metadata: { userId: state.learnerBId, courseId: state.courseId, enrollmentId: state.enrollmentId },
+            metadata: {
+              userId: state.learnerBId,
+              courseId: state.courseId,
+              enrollmentId: state.enrollmentId,
+            },
           }
         : variant === "wrong-course"
           ? {
               ...input,
-              metadata: { userId: state.userId, courseId: state.wrongCourseId, enrollmentId: state.enrollmentId },
+              metadata: {
+                userId: state.userId,
+                courseId: state.wrongCourseId,
+                enrollmentId: state.enrollmentId,
+              },
             }
           : variant === "missing-metadata"
             ? { ...input, metadata: { userId: state.userId } }
@@ -90,7 +105,8 @@ export async function buildRunPaymentEvent(
 }
 
 export async function trackRunPaymentSession(ref: RunRef, sessionId: string) {
-  if (!/^cs_test_[A-Za-z0-9_]+$/.test(sessionId)) throw new Error("Stripe checkout session ID is invalid");
+  if (!/^cs_test_[A-Za-z0-9_]+$/.test(sessionId))
+    throw new Error("Stripe checkout session ID is invalid");
   const state = await readRunPaymentState(ref);
   const session = await paymentStripe.checkout.sessions.retrieve(sessionId);
   const customerId = session.customer;
@@ -110,7 +126,7 @@ export async function trackRunPaymentSession(ref: RunRef, sessionId: string) {
 
 export async function cleanupRunPaymentResource(
   ref: RunRef,
-  resource: PaymentRuntimeResource
+  resource: PaymentRuntimeResource,
 ): Promise<"deleted" | "retained"> {
   const manifest = await readRunManifest(ref);
   if (
@@ -145,7 +161,7 @@ export async function cleanupRunPaymentResource(
 export async function discoverRunPaymentResources(
   ref: RunRef,
   manifest: import("./fixtures/types.js").RunManifest,
-  stripe: Stripe = paymentStripe
+  stripe: Stripe = paymentStripe,
 ): Promise<OwnedResource[]> {
   if (ref.suite !== "payment") throw new Error("payment discovery requires the payment suite");
   if (stripe === paymentStripe && !config.stripeSecretKey.startsWith("sk_test_"))
@@ -159,7 +175,10 @@ export async function discoverRunPaymentResources(
     if (customer.metadata?.userId !== actor.id || customer.email !== expectedEmail)
       throw new Error("payment customer metadata does not match the owned actor");
     resources.push({ kind: "stripe-customer", id: customer.id });
-    for await (const session of stripe.checkout.sessions.list({ customer: customer.id, limit: 100 })) {
+    for await (const session of stripe.checkout.sessions.list({
+      customer: customer.id,
+      limit: 100,
+    })) {
       if (
         session.metadata?.userId !== actor.id ||
         session.metadata?.courseId !== manifest.ids.pendingCourse ||

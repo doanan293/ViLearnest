@@ -28,6 +28,8 @@ describe("auth cookie config", () => {
   });
 
   it("rejects invalid AUTH_COOKIE_SECURE values", () => {
-    expect(() => parseAuthCookieSecure("yes", false)).toThrow("AUTH_COOKIE_SECURE must be either true or false");
+    expect(() => parseAuthCookieSecure("yes", false)).toThrow(
+      "AUTH_COOKIE_SECURE must be either true or false",
+    );
   });
 });

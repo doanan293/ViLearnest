@@ -8,7 +8,8 @@ export const config = {
   arcjetMode: parseArcjetMode(),
   stripeSecretKey: process.env.STRIPE_SECRET_KEY || "mock-secret-key",
   stripeWebhookSecret: process.env.STRIPE_WEBHOOK_SECRET || "mock-webhook-secret",
-  s3BucketName: process.env.NEXT_PUBLIC_S3_BUCKET_NAME_IMAGES || process.env.AWS_BUCKET_NAME || "mock-bucket",
+  s3BucketName:
+    process.env.NEXT_PUBLIC_S3_BUCKET_NAME_IMAGES || process.env.AWS_BUCKET_NAME || "mock-bucket",
   awsRegion: process.env.AWS_REGION || "us-east-1",
   awsEndpointUrlS3: process.env.AWS_ENDPOINT_URL_S3,
 };

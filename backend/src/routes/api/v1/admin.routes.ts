@@ -120,7 +120,7 @@ export const adminRoutes: FastifyPluginAsync = async (fastify) => {
         response: { 200: anySchema, 401: errorResponseSchema },
       },
     },
-    async (request) => controller.getDashboardStats(request)
+    async (request) => controller.getDashboardStats(request),
   );
 
   fastify.get(
@@ -133,7 +133,7 @@ export const adminRoutes: FastifyPluginAsync = async (fastify) => {
         },
       },
     },
-    async (request) => controller.getEnrollmentStats(request)
+    async (request) => controller.getEnrollmentStats(request),
   );
 
   fastify.get<LocaleQuery>(
@@ -147,7 +147,7 @@ export const adminRoutes: FastifyPluginAsync = async (fastify) => {
         },
       },
     },
-    async (request) => controller.listRecentCourses(request)
+    async (request) => controller.listRecentCourses(request),
   );
 
   fastify.get<LocaleQuery>(
@@ -161,7 +161,7 @@ export const adminRoutes: FastifyPluginAsync = async (fastify) => {
         },
       },
     },
-    async (request) => controller.listAdminCourses(request)
+    async (request) => controller.listAdminCourses(request),
   );
 
   fastify.post<{ Body: Parameters<AdminController["createCourse"]>[0]["body"] }>(
@@ -177,7 +177,7 @@ export const adminRoutes: FastifyPluginAsync = async (fastify) => {
         },
       },
     },
-    async (request) => controller.createCourse(request)
+    async (request) => controller.createCourse(request),
   );
 
   fastify.get<{ Params: { id: string } } & LocaleQuery>(
@@ -193,10 +193,13 @@ export const adminRoutes: FastifyPluginAsync = async (fastify) => {
         },
       },
     },
-    async (request) => controller.getAdminCourse(request)
+    async (request) => controller.getAdminCourse(request),
   );
 
-  fastify.put<{ Params: { id: string }; Body: Parameters<AdminController["updateCourse"]>[0]["body"] }>(
+  fastify.put<{
+    Params: { id: string };
+    Body: Parameters<AdminController["updateCourse"]>[0]["body"];
+  }>(
     "/courses/:id",
     {
       schema: {
@@ -209,7 +212,7 @@ export const adminRoutes: FastifyPluginAsync = async (fastify) => {
         },
       },
     },
-    async (request) => controller.updateCourse(request)
+    async (request) => controller.updateCourse(request),
   );
 
   fastify.delete<{ Params: { id: string } }>(
@@ -224,7 +227,7 @@ export const adminRoutes: FastifyPluginAsync = async (fastify) => {
         },
       },
     },
-    async (request) => controller.deleteCourse(request)
+    async (request) => controller.deleteCourse(request),
   );
 
   fastify.post<{ Params: { courseId: string }; Body: BilingualName }>(
@@ -235,7 +238,7 @@ export const adminRoutes: FastifyPluginAsync = async (fastify) => {
         response: { 200: createdChapterResponseSchema, 401: errorResponseSchema },
       },
     },
-    async (request) => controller.createChapter(request)
+    async (request) => controller.createChapter(request),
   );
 
   fastify.delete<{ Params: { chapterId: string } }>(
@@ -245,7 +248,7 @@ export const adminRoutes: FastifyPluginAsync = async (fastify) => {
         response: { 200: successMessageSchema, 401: errorResponseSchema },
       },
     },
-    async (request) => controller.deleteChapter(request)
+    async (request) => controller.deleteChapter(request),
   );
 
   fastify.post<{ Body: { items: { id: string; position: number }[] } }>(
@@ -262,7 +265,7 @@ export const adminRoutes: FastifyPluginAsync = async (fastify) => {
         },
       },
     },
-    async (request) => controller.reorderChapters(request)
+    async (request) => controller.reorderChapters(request),
   );
 
   fastify.post<{ Params: { chapterId: string }; Body: BilingualName }>(
@@ -273,7 +276,7 @@ export const adminRoutes: FastifyPluginAsync = async (fastify) => {
         response: { 200: createdLessonResponseSchema, 401: errorResponseSchema },
       },
     },
-    async (request) => controller.createLesson(request)
+    async (request) => controller.createLesson(request),
   );
 
   fastify.get<{ Params: { id: string } }>(
@@ -288,7 +291,7 @@ export const adminRoutes: FastifyPluginAsync = async (fastify) => {
         },
       },
     },
-    async (request) => controller.getAdminLesson(request)
+    async (request) => controller.getAdminLesson(request),
   );
 
   fastify.put<{
@@ -308,7 +311,7 @@ export const adminRoutes: FastifyPluginAsync = async (fastify) => {
         },
       },
     },
-    async (request) => controller.updateLesson(request)
+    async (request) => controller.updateLesson(request),
   );
 
   fastify.delete<{ Params: { lessonId: string } }>(
@@ -318,7 +321,7 @@ export const adminRoutes: FastifyPluginAsync = async (fastify) => {
         response: { 200: successMessageSchema, 401: errorResponseSchema },
       },
     },
-    async (request) => controller.deleteLesson(request)
+    async (request) => controller.deleteLesson(request),
   );
 
   fastify.post<{ Body: { items: { id: string; position: number }[] } }>(
@@ -335,6 +338,6 @@ export const adminRoutes: FastifyPluginAsync = async (fastify) => {
         },
       },
     },
-    async (request) => controller.reorderLessons(request)
+    async (request) => controller.reorderLessons(request),
   );
 };

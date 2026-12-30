@@ -2,13 +2,5 @@
   "version": "1",
   "name": "ViLearnest API",
   "type": "collection",
-  "ignore": [
-    "node_modules",
-    ".git",
-    ".bruno-runs",
-    "reports",
-    "tooling",
-    "tests",
-    "coverage"
-  ]
+  "ignore": ["node_modules", ".git", ".bruno-runs", "reports", "tooling", "tests", "coverage"]
 }

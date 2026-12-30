@@ -51,7 +51,7 @@ export const adminUsersRoutes: FastifyPluginAsync = async (fastify) => {
         },
       },
     },
-    async (request) => controller.listUsers(request)
+    async (request) => controller.listUsers(request),
   );
 
   fastify.get<{ Params: { userId: string } }>(
@@ -67,10 +67,13 @@ export const adminUsersRoutes: FastifyPluginAsync = async (fastify) => {
         },
       },
     },
-    async (request) => controller.getUserProfile(request)
+    async (request) => controller.getUserProfile(request),
   );
 
-  fastify.put<{ Params: { userId: string }; Body: Parameters<AdminUsersController["updateUserProfile"]>[0]["body"] }>(
+  fastify.put<{
+    Params: { userId: string };
+    Body: Parameters<AdminUsersController["updateUserProfile"]>[0]["body"];
+  }>(
     "/:userId/profile",
     {
       schema: {
@@ -85,6 +88,6 @@ export const adminUsersRoutes: FastifyPluginAsync = async (fastify) => {
         },
       },
     },
-    async (request) => controller.updateUserProfile(request)
+    async (request) => controller.updateUserProfile(request),
   );
 };

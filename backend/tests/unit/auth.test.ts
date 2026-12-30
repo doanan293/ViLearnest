@@ -26,7 +26,9 @@ describe("auth configuration", () => {
 
       expect(auth).toBeDefined();
       expect(auth.options.baseURL).toBe("http://localhost:5000");
-      expect(auth.options.plugins?.some((plugin: { id?: string }) => plugin.id === "email-otp")).toBe(true);
+      expect(
+        auth.options.plugins?.some((plugin: { id?: string }) => plugin.id === "email-otp"),
+      ).toBe(true);
       expect(auth.options.socialProviders).toMatchObject({
         github: {
           clientId: "mock-github-id",

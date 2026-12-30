@@ -10,7 +10,7 @@ function dependencies() {
         cwd: string;
         env: Record<string, string | undefined>;
         signal?: AbortSignal;
-      }) => ({ exitCode: 0 })
+      }) => ({ exitCode: 0 }),
     ),
     cleanupRun: jest.fn(async (_ref: unknown, _options: { timeoutMs: number }) => ({
       remaining: [] as string[],
@@ -26,7 +26,10 @@ function dependencies() {
 it("core selects only system/auth/profile/catalog/admin/learning and has no provider preflight", async () => {
   expect(selectSuites("core")).toEqual(CORE_SUITES);
   const deps = dependencies();
-  const result = await runSuites({ suites: selectSuites("core"), helperToken: "private-helper-token" }, deps);
+  const result = await runSuites(
+    { suites: selectSuites("core"), helperToken: "private-helper-token" },
+    deps,
+  );
   expect(result.exitCode).toBe(0);
   expect(result.results.map((entry) => entry.suite)).toEqual(CORE_SUITES);
   const commands = deps.runProcess.mock.calls.map(([options]) => options.args.join(" "));
@@ -36,8 +39,14 @@ it("core selects only system/auth/profile/catalog/admin/learning and has no prov
 
 it("creates one fresh UUID per stateful folder and sends secrets only in the process environment", async () => {
   const deps = dependencies();
-  const result = await runSuites({ suites: ["auth", "profile"], helperToken: "private-helper-token" }, deps);
-  expect(new Set(result.results.map((entry) => ("runRef" in entry ? entry.runRef?.runId : undefined))).size).toBe(2);
+  const result = await runSuites(
+    { suites: ["auth", "profile"], helperToken: "private-helper-token" },
+    deps,
+  );
+  expect(
+    new Set(result.results.map((entry) => ("runRef" in entry ? entry.runRef?.runId : undefined)))
+      .size,
+  ).toBe(2);
   for (const [options] of deps.runProcess.mock.calls) {
     expect(options.env.BRUNO_DESKTOP_HELPER_TOKEN).toBe("private-helper-token");
     expect(options.args).not.toContain("private-helper-token");
@@ -54,9 +63,11 @@ it("cleans a failed Bruno process and preserves its original failure when cleanu
   expect(deps.cleanupRun).toHaveBeenCalledTimes(1);
   expect(result.results[0].outcome).toBe("failed");
   expect("recovery" in result.results[0] ? result.results[0].recovery : undefined).toContain(
-    "npm run test:api:cleanup -- --run-id"
+    "npm run test:api:cleanup -- --run-id",
   );
-  expect("recovery" in result.results[0] ? result.results[0].recovery : undefined).toContain("--suite profile");
+  expect("recovery" in result.results[0] ? result.results[0].recovery : undefined).toContain(
+    "--suite profile",
+  );
 });
 
 it("fails when tests pass but cleanup has retryable resources", async () => {
@@ -79,7 +90,9 @@ it("SIGINT stops new folders and starts bounded cleanup for the interrupted run"
   expect(deps.cleanupRun).toHaveBeenCalledTimes(1);
   expect(deps.cleanupRun.mock.calls[0][1].timeoutMs).toBe(5000);
   expect(result.results[1].outcome).toBe("not-run");
-  expect("recovery" in result.results[0] ? result.results[0].recovery : undefined).toContain("test:api:cleanup");
+  expect("recovery" in result.results[0] ? result.results[0].recovery : undefined).toContain(
+    "test:api:cleanup",
+  );
 });
 
 it("retains only request filenames/status/counts instead of cookies, tokens, OTPs or signed URLs", () => {
@@ -127,9 +140,21 @@ it("marks CLI pass status as failed when its assertion or script test fails", ()
   const report = redactReport([
     {
       results: [
-        { test: { filename: "profile/assertion.bru" }, status: "pass", assertionResults: [{ status: "fail" }] },
-        { test: { filename: "profile/script.bru" }, status: "pass", postResponseTestResults: [{ status: "fail" }] },
-        { test: { filename: "profile/test.bru" }, status: "pass", testResults: [{ status: "fail" }] },
+        {
+          test: { filename: "profile/assertion.bru" },
+          status: "pass",
+          assertionResults: [{ status: "fail" }],
+        },
+        {
+          test: { filename: "profile/script.bru" },
+          status: "pass",
+          postResponseTestResults: [{ status: "fail" }],
+        },
+        {
+          test: { filename: "profile/test.bru" },
+          status: "pass",
+          testResults: [{ status: "fail" }],
+        },
       ],
     },
   ]);

@@ -1,36 +1,36 @@
 import { useCallback, useEffect, useRef } from "react";
 
 export function useStableScrollOnToggle() {
-	const animationFrameRef = useRef<number | null>(null);
+  const animationFrameRef = useRef<number | null>(null);
 
-	useEffect(() => {
-		return () => {
-			if (animationFrameRef.current !== null) {
-				window.cancelAnimationFrame(animationFrameRef.current);
-			}
-		};
-	}, []);
+  useEffect(() => {
+    return () => {
+      if (animationFrameRef.current !== null) {
+        window.cancelAnimationFrame(animationFrameRef.current);
+      }
+    };
+  }, []);
 
-	return useCallback((element: HTMLElement | null) => {
-		if (typeof window === "undefined" || !element) return;
+  return useCallback((element: HTMLElement | null) => {
+    if (typeof window === "undefined" || !element) return;
 
-		const previousTop = element.getBoundingClientRect().top;
+    const previousTop = element.getBoundingClientRect().top;
 
-		if (animationFrameRef.current !== null) {
-			window.cancelAnimationFrame(animationFrameRef.current);
-		}
+    if (animationFrameRef.current !== null) {
+      window.cancelAnimationFrame(animationFrameRef.current);
+    }
 
-		animationFrameRef.current = window.requestAnimationFrame(() => {
-			animationFrameRef.current = null;
+    animationFrameRef.current = window.requestAnimationFrame(() => {
+      animationFrameRef.current = null;
 
-			if (!element.isConnected) return;
+      if (!element.isConnected) return;
 
-			const nextTop = element.getBoundingClientRect().top;
-			const topDelta = nextTop - previousTop;
+      const nextTop = element.getBoundingClientRect().top;
+      const topDelta = nextTop - previousTop;
 
-			if (topDelta === 0) return;
+      if (topDelta === 0) return;
 
-			window.scrollBy({ top: topDelta, left: 0, behavior: "auto" });
-		});
-	}, []);
+      window.scrollBy({ top: topDelta, left: 0, behavior: "auto" });
+    });
+  }, []);
 }

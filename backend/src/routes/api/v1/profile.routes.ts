@@ -44,7 +44,7 @@ export const profileRoutes: FastifyPluginAsync = async (fastify) => {
         },
       },
     },
-    async (request) => controller.getMe(request)
+    async (request) => controller.getMe(request),
   );
 
   fastify.put<{ Body: Parameters<ProfileController["updateMe"]>[0]["body"] }>(
@@ -60,6 +60,6 @@ export const profileRoutes: FastifyPluginAsync = async (fastify) => {
         },
       },
     },
-    async (request) => controller.updateMe(request)
+    async (request) => controller.updateMe(request),
   );
 };

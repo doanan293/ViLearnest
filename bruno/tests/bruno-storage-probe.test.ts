@@ -48,14 +48,14 @@ describe("Bruno storage probe", () => {
     await writeRunManifest(ref, manifest());
     const { probe, send } = await createProbe({});
 
-    await expect(probe.trackOwnedStorage(ref, "bruno-fixtures/foreign/foreign.txt")).rejects.toThrow(
-      "storage resource is not owned by this run"
-    );
-    await expect(probe.trackOwnedStorage(ref, "https://bucket.example/object?signature=secret")).rejects.toThrow(
-      "storage key must be a run-owned object key"
-    );
+    await expect(
+      probe.trackOwnedStorage(ref, "bruno-fixtures/foreign/foreign.txt"),
+    ).rejects.toThrow("storage resource is not owned by this run");
+    await expect(
+      probe.trackOwnedStorage(ref, "https://bucket.example/object?signature=secret"),
+    ).rejects.toThrow("storage key must be a run-owned object key");
     await expect(probe.trackOwnedStorage(ref, `uploads/123-foreign.txt`)).rejects.toThrow(
-      "storage filename must contain the run ID"
+      "storage filename must contain the run ID",
     );
     expect(send).not.toHaveBeenCalled();
     expect((await readRunManifest(ref))?.resources).toEqual([]);
@@ -81,17 +81,23 @@ describe("Bruno storage probe", () => {
       bytes: bytes.length,
     });
     expect(send.mock.calls[0]?.[0]).toBeInstanceOf(GetObjectCommand);
-    expect(send.mock.calls[0]?.[0].input).toMatchObject({ Bucket: "bruno-test-bucket", Key: ownedKey });
+    expect(send.mock.calls[0]?.[0].input).toMatchObject({
+      Bucket: "bruno-test-bucket",
+      Key: ownedKey,
+    });
   });
 
   it("maps provider NotFound to absence but propagates permission and transport errors", async () => {
     runsDir = await mkdtemp(join(tmpdir(), "bruno-storage-probe-"));
     process.env.BRUNO_RUNS_DIR = runsDir;
     await writeRunManifest(ref, manifest([{ kind: "storage", key: ownedKey }]));
-    const notFound = Object.assign(new Error("missing"), { name: "NoSuchKey", $metadata: { httpStatusCode: 404 } });
+    const notFound = Object.assign(new Error("missing"), {
+      name: "NoSuchKey",
+      $metadata: { httpStatusCode: 404 },
+    });
     const missing = new BrunoStorageProbe(
       { send: jest.fn(async () => Promise.reject(notFound)) } as unknown as S3Client,
-      "bruno-test-bucket"
+      "bruno-test-bucket",
     );
     const deniedError = Object.assign(new Error("denied"), {
       name: "AccessDenied",
@@ -99,12 +105,12 @@ describe("Bruno storage probe", () => {
     });
     const denied = new BrunoStorageProbe(
       { send: jest.fn(async () => Promise.reject(deniedError)) } as unknown as S3Client,
-      "bruno-test-bucket"
+      "bruno-test-bucket",
     );
     const networkError = new Error("connection reset");
     const unavailable = new BrunoStorageProbe(
       { send: jest.fn(async () => Promise.reject(networkError)) } as unknown as S3Client,
-      "bruno-test-bucket"
+      "bruno-test-bucket",
     );
 
     await expect(missing.inspectOwnedObject(ref, ownedKey)).resolves.toEqual({ exists: false });
@@ -123,6 +129,9 @@ describe("Bruno storage probe", () => {
 
     expect(send).toHaveBeenCalledTimes(2);
     expect(send.mock.calls[0]?.[0]).toBeInstanceOf(DeleteObjectCommand);
-    expect(send.mock.calls[0]?.[0].input).toMatchObject({ Bucket: "bruno-test-bucket", Key: ownedKey });
+    expect(send.mock.calls[0]?.[0].input).toMatchObject({
+      Bucket: "bruno-test-bucket",
+      Key: ownedKey,
+    });
   });
 });

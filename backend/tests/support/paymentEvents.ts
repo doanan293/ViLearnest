@@ -1,5 +1,8 @@
 import Stripe from "stripe";
-export function checkoutCompletedPayload(session: Partial<Stripe.Checkout.Session>, eventId: string): string {
+export function checkoutCompletedPayload(
+  session: Partial<Stripe.Checkout.Session>,
+  eventId: string,
+): string {
   return JSON.stringify({
     id: eventId,
     object: "event",
@@ -7,7 +10,13 @@ export function checkoutCompletedPayload(session: Partial<Stripe.Checkout.Sessio
     created: Math.floor(Date.now() / 1000),
     livemode: false,
     data: {
-      object: { id: "cs_test_payment", object: "checkout.session", mode: "payment", currency: "usd", ...session },
+      object: {
+        id: "cs_test_payment",
+        object: "checkout.session",
+        mode: "payment",
+        currency: "usd",
+        ...session,
+      },
     },
   });
 }

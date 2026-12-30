@@ -8,7 +8,9 @@ import { defaultHelperRoutes } from "./helperRoutes.js";
 export async function buildHelperServer() {
   const config = getBrunoDesktopHelpersConfig();
   if (!config.enabled)
-    throw new Error("Enable the standalone helper explicitly with BRUNO_DESKTOP_HELPERS_ENABLED=true");
+    throw new Error(
+      "Enable the standalone helper explicitly with BRUNO_DESKTOP_HELPERS_ENABLED=true",
+    );
   const app = Fastify({ logger: false });
   await app.register(cors, { origin: false });
   await app.register(defaultHelperRoutes(), { prefix: "/api/v1/bruno-desktop" });

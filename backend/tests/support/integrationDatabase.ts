@@ -16,13 +16,17 @@ export function requireTestDatabaseUrl(env: Record<string, string | undefined> =
   }
 
   if (!/(?:^|[_-])test(?:$|[_-])/i.test(databaseName)) {
-    throw new Error("TEST_DATABASE_URL database name must clearly identify an isolated test database");
+    throw new Error(
+      "TEST_DATABASE_URL database name must clearly identify an isolated test database",
+    );
   }
 
   return value;
 }
 
-export async function openIntegrationDatabase(env: Record<string, string | undefined> = process.env) {
+export async function openIntegrationDatabase(
+  env: Record<string, string | undefined> = process.env,
+) {
   const client = postgres(requireTestDatabaseUrl(env), { max: 2 });
   try {
     const db = drizzle(client, { schema });

@@ -8,7 +8,11 @@ import { config } from "../../src/config/index.js";
 import { client, db } from "../../src/db/index.js";
 import * as schema from "../../src/db/schema.js";
 import { checkoutCompletedPayload, signWebhook } from "../support/paymentEvents.js";
-import { cleanupProductFixtures, type ProductFixtures, setupProductFixtures } from "../support/productFixtures.js";
+import {
+  cleanupProductFixtures,
+  type ProductFixtures,
+  setupProductFixtures,
+} from "../support/productFixtures.js";
 
 const scope = randomUUID();
 let app: FastifyInstance;
@@ -27,7 +31,9 @@ async function login(email: string, password: string) {
   expect(response.statusCode).toBe(200);
   const rawCookies = response.headers["set-cookie"];
   const cookies = Array.isArray(rawCookies) ? rawCookies : [rawCookies];
-  return cookies.find((cookie) => cookie && /(?:__Secure-)?better-auth\.session_token=/.test(cookie))!.split(";")[0];
+  return cookies
+    .find((cookie) => cookie && /(?:__Secure-)?better-auth\.session_token=/.test(cookie))!
+    .split(";")[0];
 }
 
 async function confirm(cookie: string) {
@@ -43,7 +49,7 @@ async function postWebhook(
   paymentStatus: "paid" | "unpaid",
   eventId: string,
   metadata?: { userId?: string; courseId?: string; enrollmentId?: string },
-  amountTotal = 4900
+  amountTotal = 4900,
 ) {
   const payload = checkoutCompletedPayload(
     {
@@ -56,7 +62,7 @@ async function postWebhook(
         enrollmentId: `${fixtures.ids.pendingCourse}-enrollment-a`,
       },
     },
-    eventId
+    eventId,
   );
   return app.inject({
     method: "POST",
@@ -87,7 +93,9 @@ describe("checkout confirmation and signed payment webhooks", () => {
       amount: 49,
       status: "Pending",
     });
-    jest.spyOn(app.services.stripe.customers, "create").mockResolvedValue({ id: "cus_bruno_payment_owned" } as never);
+    jest
+      .spyOn(app.services.stripe.customers, "create")
+      .mockResolvedValue({ id: "cus_bruno_payment_owned" } as never);
     jest.spyOn(app.services.stripe.checkout.sessions, "create").mockResolvedValue({
       id: "cs_test_owned_payment",
       url: "https://checkout.stripe.test/cs_test_owned_payment",
@@ -124,11 +132,13 @@ describe("checkout confirmation and signed payment webhooks", () => {
           enrollmentId: `${fixtures.ids.pendingCourse}-enrollment-a`,
         },
         line_items: [{ price_data: expect.objectContaining({ unit_amount: 4900 }), quantity: 1 }],
-      })
+      }),
     );
 
     const enrollmentId = `${fixtures.ids.pendingCourse}-enrollment-a`;
-    const original = await db.query.enrollment.findFirst({ where: eq(schema.enrollment.id, enrollmentId) });
+    const original = await db.query.enrollment.findFirst({
+      where: eq(schema.enrollment.id, enrollmentId),
+    });
     expect(original).toMatchObject({ amount: 49, status: "Pending" });
 
     checkoutSession = {
@@ -137,12 +147,17 @@ describe("checkout confirmation and signed payment webhooks", () => {
       payment_status: "unpaid",
       amount_total: 4900,
       customer: "cus_bruno_payment_owned",
-      metadata: { userId: fixtures.actors.learnerA.id, courseId: fixtures.ids.pendingCourse, enrollmentId },
+      metadata: {
+        userId: fixtures.actors.learnerA.id,
+        courseId: fixtures.ids.pendingCourse,
+        enrollmentId,
+      },
     };
     expect((await confirm(learnerACookie)).statusCode).toBe(400);
-    expect((await db.query.enrollment.findFirst({ where: eq(schema.enrollment.id, enrollmentId) }))?.status).toBe(
-      "Pending"
-    );
+    expect(
+      (await db.query.enrollment.findFirst({ where: eq(schema.enrollment.id, enrollmentId) }))
+        ?.status,
+    ).toBe("Pending");
 
     const beforeEnrollmentStats = await app.services.courses.getEnrollmentStats();
     const invalidSignedEvents = [
@@ -156,7 +171,9 @@ describe("checkout confirmation and signed payment webhooks", () => {
         courseId: fixtures.ids.activeCourse,
         enrollmentId,
       }),
-      await postWebhook("paid", "evt_bruno_missing_metadata", { userId: fixtures.actors.learnerA.id }),
+      await postWebhook("paid", "evt_bruno_missing_metadata", {
+        userId: fixtures.actors.learnerA.id,
+      }),
       await postWebhook("paid", "evt_bruno_unknown_enrollment", {
         userId: fixtures.actors.learnerA.id,
         courseId: fixtures.ids.pendingCourse,
@@ -164,10 +181,13 @@ describe("checkout confirmation and signed payment webhooks", () => {
       }),
       await postWebhook("paid", "evt_bruno_wrong_amount", undefined, 4800),
     ];
-    expect(invalidSignedEvents.map((response) => response.statusCode)).toEqual([400, 400, 400, 400, 400]);
-    expect((await db.query.enrollment.findFirst({ where: eq(schema.enrollment.id, enrollmentId) }))?.status).toBe(
-      "Pending"
-    );
+    expect(invalidSignedEvents.map((response) => response.statusCode)).toEqual([
+      400, 400, 400, 400, 400,
+    ]);
+    expect(
+      (await db.query.enrollment.findFirst({ where: eq(schema.enrollment.id, enrollmentId) }))
+        ?.status,
+    ).toBe("Pending");
 
     checkoutSession = {
       id: "cs_test_owned_payment",
@@ -175,7 +195,11 @@ describe("checkout confirmation and signed payment webhooks", () => {
       payment_status: "paid",
       amount_total: 4900,
       customer: "cus_bruno_payment_owned",
-      metadata: { userId: fixtures.actors.learnerB.id, courseId: fixtures.ids.pendingCourse, enrollmentId },
+      metadata: {
+        userId: fixtures.actors.learnerB.id,
+        courseId: fixtures.ids.pendingCourse,
+        enrollmentId,
+      },
     };
     expect((await confirm(learnerACookie)).statusCode).toBe(403);
     expect((await confirm(learnerBCookie)).statusCode).toBe(403);
@@ -186,7 +210,11 @@ describe("checkout confirmation and signed payment webhooks", () => {
       payment_status: "paid",
       amount_total: 4900,
       customer: "cus_bruno_payment_learner_b",
-      metadata: { userId: fixtures.actors.learnerA.id, courseId: fixtures.ids.pendingCourse, enrollmentId },
+      metadata: {
+        userId: fixtures.actors.learnerA.id,
+        courseId: fixtures.ids.pendingCourse,
+        enrollmentId,
+      },
     };
     expect((await confirm(learnerACookie)).statusCode).toBe(403);
 
@@ -196,7 +224,11 @@ describe("checkout confirmation and signed payment webhooks", () => {
       payment_status: "paid",
       amount_total: 4900,
       customer: "cus_bruno_payment_owned",
-      metadata: { userId: fixtures.actors.learnerA.id, courseId: fixtures.ids.activeCourse, enrollmentId },
+      metadata: {
+        userId: fixtures.actors.learnerA.id,
+        courseId: fixtures.ids.activeCourse,
+        enrollmentId,
+      },
     };
     expect((await confirm(learnerACookie)).statusCode).toBe(400);
     checkoutSession = {
@@ -237,9 +269,10 @@ describe("checkout confirmation and signed payment webhooks", () => {
 
     const unpaidWebhook = await postWebhook("unpaid", "evt_bruno_unpaid_before_paid");
     expect(unpaidWebhook.statusCode).toBe(200);
-    expect((await db.query.enrollment.findFirst({ where: eq(schema.enrollment.id, enrollmentId) }))?.status).toBe(
-      "Pending"
-    );
+    expect(
+      (await db.query.enrollment.findFirst({ where: eq(schema.enrollment.id, enrollmentId) }))
+        ?.status,
+    ).toBe("Pending");
 
     checkoutSession = {
       id: "cs_test_owned_payment",
@@ -247,7 +280,11 @@ describe("checkout confirmation and signed payment webhooks", () => {
       payment_status: "paid",
       amount_total: 4900,
       customer: "cus_bruno_payment_owned",
-      metadata: { userId: fixtures.actors.learnerA.id, courseId: fixtures.ids.pendingCourse, enrollmentId },
+      metadata: {
+        userId: fixtures.actors.learnerA.id,
+        courseId: fixtures.ids.pendingCourse,
+        enrollmentId,
+      },
     };
     expect((await confirm(learnerACookie)).statusCode).toBe(200);
     const webhookReplays = await Promise.all([
@@ -268,7 +305,7 @@ describe("checkout confirmation and signed payment webhooks", () => {
     });
     const afterEnrollmentStats = await app.services.courses.getEnrollmentStats();
     expect(afterEnrollmentStats.reduce((total, day) => total + day.enrollments, 0)).toBe(
-      beforeEnrollmentStats.reduce((total, day) => total + day.enrollments, 0) + 1
+      beforeEnrollmentStats.reduce((total, day) => total + day.enrollments, 0) + 1,
     );
     const learnerAEnrolled = await app.inject({
       method: "GET",
@@ -281,10 +318,14 @@ describe("checkout confirmation and signed payment webhooks", () => {
       headers: { cookie: learnerBCookie },
     });
     expect(
-      learnerAEnrolled.json().some((row: { courseId: string }) => row.courseId === fixtures.ids.pendingCourse)
+      learnerAEnrolled
+        .json()
+        .some((row: { courseId: string }) => row.courseId === fixtures.ids.pendingCourse),
     ).toBe(true);
     expect(
-      learnerBEnrolled.json().some((row: { courseId: string }) => row.courseId === fixtures.ids.pendingCourse)
+      learnerBEnrolled
+        .json()
+        .some((row: { courseId: string }) => row.courseId === fixtures.ids.pendingCourse),
     ).toBe(false);
     expect(
       (
@@ -293,7 +334,7 @@ describe("checkout confirmation and signed payment webhooks", () => {
           url: `/api/v1/courses/${fixtures.ids.pendingCourse}/is-enrolled`,
           headers: { cookie: learnerACookie },
         })
-      ).json()
+      ).json(),
     ).toEqual({ enrolled: true });
     expect(
       (
@@ -302,7 +343,7 @@ describe("checkout confirmation and signed payment webhooks", () => {
           url: `/api/v1/courses/${fixtures.ids.pendingCourse}/is-enrolled`,
           headers: { cookie: learnerBCookie },
         })
-      ).json()
+      ).json(),
     ).toEqual({ enrolled: false });
     const repeatedEnrollment = await app.inject({
       method: "POST",

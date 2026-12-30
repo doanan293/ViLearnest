@@ -22,7 +22,9 @@ describe("timestamp migrations", () => {
       "user_profile",
       "verification",
     ]) {
-      expect(migrationSql).toContain(`ALTER TABLE "${tableName}" ALTER COLUMN "updatedAt" SET DEFAULT now()`);
+      expect(migrationSql).toContain(
+        `ALTER TABLE "${tableName}" ALTER COLUMN "updatedAt" SET DEFAULT now()`,
+      );
     }
   });
 

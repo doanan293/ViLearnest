@@ -11,7 +11,7 @@ describe("bruno desktop helper config", () => {
       getBrunoDesktopHelpersConfig({
         BRUNO_DESKTOP_HELPERS_ENABLED: "false",
         BRUNO_DESKTOP_HELPER_TOKEN: "local-token",
-      })
+      }),
     ).toEqual({
       enabled: false,
       token: "",
@@ -22,8 +22,10 @@ describe("bruno desktop helper config", () => {
     expect(() =>
       getBrunoDesktopHelpersConfig({
         BRUNO_DESKTOP_HELPERS_ENABLED: "true",
-      })
-    ).toThrow("BRUNO_DESKTOP_HELPER_TOKEN must be configured when Bruno Desktop helpers are enabled");
+      }),
+    ).toThrow(
+      "BRUNO_DESKTOP_HELPER_TOKEN must be configured when Bruno Desktop helpers are enabled",
+    );
   });
 
   it("refuses to enable fixture helpers in production", () => {
@@ -32,7 +34,7 @@ describe("bruno desktop helper config", () => {
         NODE_ENV: "production",
         BRUNO_DESKTOP_HELPERS_ENABLED: "true",
         BRUNO_DESKTOP_HELPER_TOKEN: "local-token",
-      })
+      }),
     ).toThrow("Bruno Desktop helpers cannot be enabled in production");
   });
 
@@ -41,7 +43,7 @@ describe("bruno desktop helper config", () => {
       getBrunoDesktopHelpersConfig({
         BRUNO_DESKTOP_HELPERS_ENABLED: "true",
         BRUNO_DESKTOP_HELPER_TOKEN: "  local-token  ",
-      })
+      }),
     ).toEqual({
       enabled: true,
       token: "local-token",

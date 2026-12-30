@@ -18,7 +18,10 @@ export function parseAuthCookieSecure(value: string | undefined, fallback: boole
   throw new Error("AUTH_COOKIE_SECURE must be either true or false");
 }
 
-export function getAuthCookieOptions(env: AuthCookieEnv = process.env, nodeEnv = process.env.NODE_ENV) {
+export function getAuthCookieOptions(
+  env: AuthCookieEnv = process.env,
+  nodeEnv = process.env.NODE_ENV,
+) {
   const secure = parseAuthCookieSecure(env.AUTH_COOKIE_SECURE, nodeEnv === "production");
 
   return {

@@ -7,14 +7,19 @@ import { afterEach, describe, expect, it } from "@jest/globals";
 
 let tempCollection: string | undefined;
 
-function sendJson(reply: ServerResponse, statusCode: number, body: unknown, headers: Record<string, string> = {}) {
+function sendJson(
+  reply: ServerResponse,
+  statusCode: number,
+  body: unknown,
+  headers: Record<string, string> = {},
+) {
   reply.writeHead(statusCode, { "content-type": "application/json", ...headers });
   reply.end(JSON.stringify(body));
 }
 
 async function runBruno(
   workingDir: string,
-  request?: string
+  request?: string,
 ): Promise<{ status: number | null; stdout: string; stderr: string }> {
   const executable = join(process.cwd(), "node_modules", ".bin", "bru");
   const args = ["run", ...(request ? [request] : ["runtime-tests"]), "--env", "local", "--bail"];
@@ -74,12 +79,17 @@ describe("Bruno collection actor isolation", () => {
           response,
           200,
           { ok: true },
-          { "set-cookie": "better-auth.session_token=learner-a-session; Path=/; HttpOnly; SameSite=Lax" }
+          {
+            "set-cookie":
+              "better-auth.session_token=learner-a-session; Path=/; HttpOnly; SameSite=Lax",
+          },
         );
         return;
       }
       const cookie = request.headers.cookie || "";
-      const hasLmsAuth = Boolean(request.headers.authorization || cookie.includes("better-auth.session_token="));
+      const hasLmsAuth = Boolean(
+        request.headers.authorization || cookie.includes("better-auth.session_token="),
+      );
       if (request.url === "/anonymous") {
         anonymousHadCredentials = hasLmsAuth;
         sendJson(response, hasLmsAuth ? 401 : 200, { ok: !hasLmsAuth });
@@ -101,22 +111,26 @@ describe("Bruno collection actor isolation", () => {
     });
     await new Promise<void>((resolve) => server.listen(0, "127.0.0.1", resolve));
     const address = server.address();
-    if (!address || typeof address === "string") throw new Error("Bruno mock server did not bind to a TCP port");
+    if (!address || typeof address === "string")
+      throw new Error("Bruno mock server did not bind to a TCP port");
 
     try {
       tempCollection = await mkdtemp(join(tmpdir(), "bruno-actor-isolation-"));
       const folder = join(tempCollection, "runtime-tests");
-      const sharedCollection = await readFile(join(process.cwd(), "bruno", "collection.bru"), "utf8");
+      const sharedCollection = await readFile(
+        join(process.cwd(), "bruno", "collection.bru"),
+        "utf8",
+      );
       await mkdir(folder, { recursive: true });
       await writeFile(
         join(tempCollection, "bruno.json"),
-        JSON.stringify({ version: "1", name: "Runtime Probe", type: "collection" })
+        JSON.stringify({ version: "1", name: "Runtime Probe", type: "collection" }),
       );
       await writeFile(join(tempCollection, "collection.bru"), sharedCollection);
       await mkdir(join(tempCollection, "environments"), { recursive: true });
       await writeFile(
         join(tempCollection, "environments", "local.bru"),
-        `vars {\n  baseUrl: http://127.0.0.1:${address.port}\n}\n`
+        `vars {\n  baseUrl: http://127.0.0.1:${address.port}\n}\n`,
       );
       await writeFile(
         join(folder, "01-login.bru"),
@@ -129,12 +143,21 @@ describe("Bruno collection actor isolation", () => {
   const cookie = (Array.isArray(setCookie) ? setCookie : [setCookie]).find((value) => value && value.startsWith("better-auth.session_token="));
   if (!cookie) throw new Error("session cookie is missing");
   bru.setVar("session.learnerA", cookie.split(";")[0]);
-}`
-        )
+}`,
+        ),
       );
-      await writeFile(join(folder, "02-anonymous.bru"), requestFile("Anonymous", "anonymous", "/anonymous"));
-      await writeFile(join(folder, "03-learner.bru"), requestFile("Learner", "learnerA", "/learner"));
-      await writeFile(join(folder, "04-external.bru"), requestFile("External", "external", "/external"));
+      await writeFile(
+        join(folder, "02-anonymous.bru"),
+        requestFile("Anonymous", "anonymous", "/anonymous"),
+      );
+      await writeFile(
+        join(folder, "03-learner.bru"),
+        requestFile("Learner", "learnerA", "/learner"),
+      );
+      await writeFile(
+        join(folder, "04-external.bru"),
+        requestFile("External", "external", "/external"),
+      );
       const result = await runBruno(tempCollection);
 
       expect(result.status).toBe(0);
@@ -142,7 +165,10 @@ describe("Bruno collection actor isolation", () => {
       expect(learnerHadOwnCookie).toBe(true);
       expect(externalHadCredentials).toBe(false);
 
-      await writeFile(join(folder, "05-missing-actor.bru"), requestFile("Missing Actor", "learnerB", "/learner"));
+      await writeFile(
+        join(folder, "05-missing-actor.bru"),
+        requestFile("Missing Actor", "learnerB", "/learner"),
+      );
       const missingActor = await runBruno(tempCollection, "runtime-tests/05-missing-actor.bru");
       expect(missingActor.status).not.toBe(0);
       expect(missingActor.stdout + missingActor.stderr).toContain("session.learnerB is required");

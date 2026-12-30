@@ -100,7 +100,9 @@ const publicCourse = {
 
 describe("CourseService localized reads", () => {
   it("returns the Vietnamese course text for vi", async () => {
-    const service = createService(createRepository({ findPublicCourseBySlug: jest.fn(async () => publicCourse) }));
+    const service = createService(
+      createRepository({ findPublicCourseBySlug: jest.fn(async () => publicCourse) }),
+    );
 
     const course = await service.getCourseBySlug("ai-fast", "vi");
 
@@ -113,7 +115,9 @@ describe("CourseService localized reads", () => {
   });
 
   it("returns the English course text for en", async () => {
-    const service = createService(createRepository({ findPublicCourseBySlug: jest.fn(async () => publicCourse) }));
+    const service = createService(
+      createRepository({ findPublicCourseBySlug: jest.fn(async () => publicCourse) }),
+    );
 
     const course = await service.getCourseBySlug("ai-fast", "en");
 
@@ -122,7 +126,9 @@ describe("CourseService localized reads", () => {
 
   it("falls back to Vietnamese when the course has no English title", async () => {
     const service = createService(
-      createRepository({ findPublicCourseBySlug: jest.fn(async () => ({ ...publicCourse, titleEn: null })) })
+      createRepository({
+        findPublicCourseBySlug: jest.fn(async () => ({ ...publicCourse, titleEn: null })),
+      }),
     );
 
     const course = await service.getCourseBySlug("ai-fast", "en");
@@ -137,7 +143,12 @@ describe("CourseService localized reads", () => {
         {
           ...publicCourse.chapter[0],
           lessons: [
-            { ...publicCourse.chapter[0]!.lessons[0], descriptionEn: null, descriptionVi: null, lessonProgess: [] },
+            {
+              ...publicCourse.chapter[0]!.lessons[0],
+              descriptionEn: null,
+              descriptionVi: null,
+              lessonProgess: [],
+            },
           ],
         },
       ],
@@ -146,13 +157,16 @@ describe("CourseService localized reads", () => {
       createRepository({
         findCourseSidebarBySlug: jest.fn(async () => sidebarCourse),
         findEnrollment: jest.fn(async () => ({ status: "Active" })),
-      })
+      }),
     );
 
     const { course } = await service.getSidebarData("ai-fast", "user-1", "vi");
 
     expect(course.chapter[0]).toMatchObject({ title: "Chương 1: Cơ bản" });
-    expect(course.chapter[0]!.lessons[0]).toMatchObject({ title: "The CLAUDE.md file", lessonProgess: [] });
+    expect(course.chapter[0]!.lessons[0]).toMatchObject({
+      title: "The CLAUDE.md file",
+      lessonProgess: [],
+    });
   });
 });
 
@@ -179,15 +193,17 @@ describe("CourseService bilingual admin writes", () => {
 
     await service.createCourse({ ...courseInput, titleEn: null, titleVi: "Khóa A" }, "admin-1");
 
-    expect(repository.createCourse).toHaveBeenCalledWith(expect.objectContaining({ titleEn: null, titleVi: "Khóa A" }));
+    expect(repository.createCourse).toHaveBeenCalledWith(
+      expect.objectContaining({ titleEn: null, titleVi: "Khóa A" }),
+    );
   });
 
   it("rejects a course without a title in either language", async () => {
     const service = createService(createRepository());
 
-    await expect(service.createCourse({ ...courseInput, titleEn: "", titleVi: null }, "admin-1")).rejects.toThrow(
-      "A title is required in English or Vietnamese"
-    );
+    await expect(
+      service.createCourse({ ...courseInput, titleEn: "", titleVi: null }, "admin-1"),
+    ).rejects.toThrow("A title is required in English or Vietnamese");
   });
 
   it("writes both languages when updating a course", async () => {
@@ -198,7 +214,7 @@ describe("CourseService bilingual admin writes", () => {
 
     expect(repository.updateCourse).toHaveBeenCalledWith(
       "course-1",
-      expect.objectContaining({ titleEn: "Course A", titleVi: "Khóa A" })
+      expect.objectContaining({ titleEn: "Course A", titleVi: "Khóa A" }),
     );
   });
 
@@ -209,7 +225,7 @@ describe("CourseService bilingual admin writes", () => {
     await service.createChapter("course-1", { nameEn: null, nameVi: "Chương 1" });
 
     expect(repository.createChapter).toHaveBeenCalledWith(
-      expect.objectContaining({ titleEn: null, titleVi: "Chương 1" })
+      expect.objectContaining({ titleEn: null, titleVi: "Chương 1" }),
     );
   });
 
@@ -222,7 +238,10 @@ describe("CourseService bilingual admin writes", () => {
 
     await service.updateLesson("lesson-1", { nameEn: "Hooks" });
 
-    const written = (repository.updateLesson as jest.Mock).mock.calls[0]![1] as Record<string, unknown>;
+    const written = (repository.updateLesson as jest.Mock).mock.calls[0]![1] as Record<
+      string,
+      unknown
+    >;
     expect(written.titleEn).toBe("Hooks");
     expect(written).not.toHaveProperty("titleVi");
     expect(written).not.toHaveProperty("descriptionVi");
@@ -241,14 +260,20 @@ describe("CourseService bilingual admin writes", () => {
     const stripe = createStripe();
     const service = createService(repository, stripe);
 
-    await service.enroll("course-1", { id: "user-1", email: "user@example.com", name: "User" }, "vi");
+    await service.enroll(
+      "course-1",
+      { id: "user-1", email: "user@example.com", name: "User" },
+      "vi",
+    );
 
     expect(stripe.checkout.sessions.create).toHaveBeenCalledWith(
       expect.objectContaining({
         line_items: [
-          expect.objectContaining({ price_data: expect.objectContaining({ product_data: { name: "AI Nhanh" } }) }),
+          expect.objectContaining({
+            price_data: expect.objectContaining({ product_data: { name: "AI Nhanh" } }),
+          }),
         ],
-      })
+      }),
     );
   });
 });
@@ -264,7 +289,7 @@ describe("CourseService", () => {
         titleEn: "Bruno API Automation Course",
         slug: "bruno-api-automation-course",
       },
-      "admin-1"
+      "admin-1",
     );
 
     expect(repository.createCourse).toHaveBeenCalledWith(
@@ -272,7 +297,7 @@ describe("CourseService", () => {
         stripePriceId: "mock-price-id-bruno-api-automation-course",
         slug: "bruno-api-automation-course",
         userId: "admin-1",
-      })
+      }),
     );
   });
 
@@ -331,7 +356,11 @@ describe("CourseService", () => {
     const stripe = createStripe();
     const service = createService(repository, stripe);
 
-    await service.enroll("course-1", { id: "user-1", email: "user@example.com", name: "User" }, "en");
+    await service.enroll(
+      "course-1",
+      { id: "user-1", email: "user@example.com", name: "User" },
+      "en",
+    );
 
     expect(stripe.checkout.sessions.create).toHaveBeenCalledWith(
       expect.objectContaining({
@@ -342,7 +371,7 @@ describe("CourseService", () => {
             quantity: 1,
           },
         ],
-      })
+      }),
     );
   });
 
@@ -365,7 +394,11 @@ describe("CourseService", () => {
     const stripe = createStripe();
     const service = createService(repository, stripe);
 
-    await service.enroll("course-1", { id: "user-1", email: "user@example.com", name: "User" }, "en");
+    await service.enroll(
+      "course-1",
+      { id: "user-1", email: "user@example.com", name: "User" },
+      "en",
+    );
 
     expect(stripe.checkout.sessions.create).toHaveBeenCalledWith(
       expect.objectContaining({
@@ -379,7 +412,7 @@ describe("CourseService", () => {
             quantity: 1,
           },
         ],
-      })
+      }),
     );
   });
 
@@ -413,9 +446,11 @@ describe("CourseService", () => {
     const stripe = createStripe();
     const service = createService(repository, stripe);
 
-    await expect(service.confirmCheckoutSession("cs_test_123", "other-user")).rejects.toMatchObject({
-      statusCode: 403,
-    });
+    await expect(service.confirmCheckoutSession("cs_test_123", "other-user")).rejects.toMatchObject(
+      {
+        statusCode: 403,
+      },
+    );
 
     expect(repository.activateEnrollment).not.toHaveBeenCalled();
   });

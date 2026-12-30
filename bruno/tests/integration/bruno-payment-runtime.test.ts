@@ -18,7 +18,7 @@ describe("run payment event generation", () => {
         ref,
         undefined,
         async () => "deleted",
-        async () => []
+        async () => [],
       );
     } finally {
       await client.end();
@@ -31,9 +31,16 @@ describe("run payment event generation", () => {
       .where(eq(schema.user.id, fixtures.actors.learnerA.id));
     const secret = "whsec_bruno_payment_test";
     const variants = await Promise.all(
-      (["paid", "unpaid", "wrong-owner", "wrong-course", "missing-metadata", "unknown-enrollment"] as const).map(
-        (variant) => buildRunPaymentEvent(ref, variant, { STRIPE_WEBHOOK_SECRET: secret })
-      )
+      (
+        [
+          "paid",
+          "unpaid",
+          "wrong-owner",
+          "wrong-course",
+          "missing-metadata",
+          "unknown-enrollment",
+        ] as const
+      ).map((variant) => buildRunPaymentEvent(ref, variant, { STRIPE_WEBHOOK_SECRET: secret })),
     );
     const events = variants.map(({ payload }) => JSON.parse(payload));
 
@@ -51,7 +58,9 @@ describe("run payment event generation", () => {
     expect(events[2].data.object.metadata.userId).toBe(fixtures.actors.learnerB.id);
     expect(events[3].data.object.metadata.courseId).toBe(fixtures.ids.activeCourse);
     expect(events[4].data.object.metadata).toEqual({ userId: fixtures.actors.learnerA.id });
-    expect(events[5].data.object.metadata.enrollmentId).toBe(`missing-${ref.runId.replaceAll("-", "")}`);
+    expect(events[5].data.object.metadata.enrollmentId).toBe(
+      `missing-${ref.runId.replaceAll("-", "")}`,
+    );
     for (const { payload, signature } of variants) {
       expect(signature).toMatch(/^t=\d+,v1=[a-f0-9]+$/);
       expect(payload).toContain(ref.runId.replaceAll("-", ""));

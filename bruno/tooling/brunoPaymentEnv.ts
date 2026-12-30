@@ -1,6 +1,11 @@
 type PaymentEnv = Record<string, string | undefined>;
 
-const requiredPaymentVars = ["STRIPE_SECRET_KEY", "STRIPE_WEBHOOK_SECRET", "FRONTEND_URL", "API_BASE_URL"] as const;
+const requiredPaymentVars = [
+  "STRIPE_SECRET_KEY",
+  "STRIPE_WEBHOOK_SECRET",
+  "FRONTEND_URL",
+  "API_BASE_URL",
+] as const;
 
 export function getInvalidBrunoPaymentEnv(env: PaymentEnv = process.env) {
   const invalid: string[] = [];

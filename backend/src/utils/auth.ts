@@ -5,7 +5,7 @@ import { auth } from "../auth.js";
 export class AuthError extends Error {
   constructor(
     message: string,
-    public statusCode: number = 401
+    public statusCode: number = 401,
   ) {
     super(message);
     this.name = "AuthError";

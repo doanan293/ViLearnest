@@ -49,13 +49,17 @@ export function buildBrunoCheckoutCompletedPayload(input: WebhookInput) {
 export function buildStripeWebhookSignature(
   payload: string,
   secret: string,
-  timestamp = Math.floor(Date.now() / 1000)
+  timestamp = Math.floor(Date.now() / 1000),
 ) {
   const signature = createHmac("sha256", secret).update(`${timestamp}.${payload}`).digest("hex");
   return `t=${timestamp},v1=${signature}`;
 }
 
-export function buildBrunoPaymentWebhookRuntime(input: WebhookInput, webhookSecret: string, timestamp?: number) {
+export function buildBrunoPaymentWebhookRuntime(
+  input: WebhookInput,
+  webhookSecret: string,
+  timestamp?: number,
+) {
   const payload = buildBrunoCheckoutCompletedPayload(input);
   return {
     paymentEnrollmentId: input.enrollmentId,

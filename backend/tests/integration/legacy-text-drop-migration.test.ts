@@ -11,7 +11,9 @@ const migrationFiles = readdirSync(drizzleDir)
   .sort();
 
 async function runMigration(sql: postgres.Sql, fileName: string) {
-  const statements = readFileSync(join(drizzleDir, fileName), "utf8").split("--> statement-breakpoint");
+  const statements = readFileSync(join(drizzleDir, fileName), "utf8").split(
+    "--> statement-breakpoint",
+  );
   for (const statement of statements) {
     if (statement.trim()) {
       await sql.unsafe(statement);
@@ -77,7 +79,7 @@ describe("migration 0007 drops the single-language columns", () => {
 
   it("rejects a chapter whose titles are empty or only spaces", async () => {
     await expect(
-      sql`insert into "Chapter" (id, "titleEn", position, "courseId") values ('ch2', '  ', 2, 'c1')`
+      sql`insert into "Chapter" (id, "titleEn", position, "courseId") values ('ch2', '  ', 2, 'c1')`,
     ).rejects.toMatchObject({ code: "23514" });
   });
 });

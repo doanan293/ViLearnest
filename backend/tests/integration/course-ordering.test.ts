@@ -6,7 +6,11 @@ import { build } from "../../src/build-app.js";
 import { client } from "../../src/db/index.js";
 import * as schema from "../../src/db/schema.js";
 import { openIntegrationDatabase } from "../support/integrationDatabase.js";
-import { cleanupProductFixtures, type ProductFixtures, setupProductFixtures } from "../support/productFixtures.js";
+import {
+  cleanupProductFixtures,
+  type ProductFixtures,
+  setupProductFixtures,
+} from "../support/productFixtures.js";
 
 const scope = randomUUID();
 let app: FastifyInstance;
@@ -59,7 +63,9 @@ describe("atomic course ordering", () => {
     });
     const cookies = login.headers["set-cookie"];
     const list = Array.isArray(cookies) ? cookies : [cookies];
-    adminCookie = list.find((item) => item && /(?:__Secure-)?better-auth\.session_token=/.test(item))!.split(";")[0];
+    adminCookie = list
+      .find((item) => item && /(?:__Secure-)?better-auth\.session_token=/.test(item))!
+      .split(";")[0];
   });
 
   afterAll(async () => {
@@ -173,12 +179,12 @@ describe("atomic course ordering", () => {
           RETURN NEW;
         END;
         $$
-      `)
+      `),
       );
       await integration.db.execute(
         sql.raw(
-          `CREATE TRIGGER bruno_reorder_failure_trigger BEFORE UPDATE ON "Chapter" FOR EACH ROW EXECUTE FUNCTION bruno_reorder_failure()`
-        )
+          `CREATE TRIGGER bruno_reorder_failure_trigger BEFORE UPDATE ON "Chapter" FOR EACH ROW EXECUTE FUNCTION bruno_reorder_failure()`,
+        ),
       );
     } finally {
       await integration.close();
@@ -194,7 +200,9 @@ describe("atomic course ordering", () => {
     } finally {
       const cleanup = await openIntegrationDatabase();
       try {
-        await cleanup.db.execute(sql.raw('DROP TRIGGER IF EXISTS bruno_reorder_failure_trigger ON "Chapter"'));
+        await cleanup.db.execute(
+          sql.raw('DROP TRIGGER IF EXISTS bruno_reorder_failure_trigger ON "Chapter"'),
+        );
         await cleanup.db.execute(sql.raw("DROP FUNCTION IF EXISTS bruno_reorder_failure()"));
       } finally {
         await cleanup.close();

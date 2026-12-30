@@ -29,25 +29,30 @@ export function selectSuites(selection = "all") {
   if (selection === "all") return Object.keys(SUITE_FOLDERS);
   if (selection === "smoke") return ["smoke"];
   const suites = selection.split(",");
-  if (suites.some((suite) => !SUITE_FOLDERS[suite])) throw new Error("Unknown Bruno suite selection");
+  if (suites.some((suite) => !SUITE_FOLDERS[suite]))
+    throw new Error("Unknown Bruno suite selection");
   return suites;
 }
 
 export function redactReport(raw) {
   const results = (Array.isArray(raw) ? raw : [raw]).flatMap((iteration) =>
-    Array.isArray(iteration?.results) ? iteration.results : []
+    Array.isArray(iteration?.results) ? iteration.results : [],
   );
   return {
     requests: results.map((result) => ({
       file:
-        typeof result.test?.filename === "string" && /^[a-zA-Z0-9_./-]+\.bru$/.test(result.test.filename)
+        typeof result.test?.filename === "string" &&
+        /^[a-zA-Z0-9_./-]+\.bru$/.test(result.test.filename)
           ? result.test.filename
           : "[redacted]",
       outcome:
         ["fail", "error"].includes(result.status) ||
-        ["testResults", "assertionResults", "preRequestTestResults", "postResponseTestResults"].some((key) =>
-          (result[key] || []).some((test) => test.status === "fail")
-        )
+        [
+          "testResults",
+          "assertionResults",
+          "preRequestTestResults",
+          "postResponseTestResults",
+        ].some((key) => (result[key] || []).some((test) => test.status === "fail"))
           ? "failed"
           : result.status === "pass"
             ? "passed"
@@ -58,8 +63,10 @@ export function redactReport(raw) {
         failed: (result.testResults || []).filter((test) => test.status === "fail").length,
       },
       assertions: {
-        passed: (result.assertionResults || []).filter((assertion) => assertion.status === "pass").length,
-        failed: (result.assertionResults || []).filter((assertion) => assertion.status === "fail").length,
+        passed: (result.assertionResults || []).filter((assertion) => assertion.status === "pass")
+          .length,
+        failed: (result.assertionResults || []).filter((assertion) => assertion.status === "fail")
+          .length,
       },
     })),
   };
@@ -67,7 +74,7 @@ export function redactReport(raw) {
 
 export async function cleanupRun(
   ref,
-  { helperUrl = "http://127.0.0.1:5001", helperToken = "", timeoutMs = 5000 } = {}
+  { helperUrl = "http://127.0.0.1:5001", helperToken = "", timeoutMs = 5000 } = {},
 ) {
   const response = await fetch(`${helperUrl}/api/v1/bruno-desktop/runs/cleanup`, {
     method: "POST",
@@ -175,13 +182,21 @@ export async function runSuites(options, injected = {}) {
       } catch {
         primaryCode ||= 1;
       }
-      if (!report.requests.length || report.requests.some((request) => request.outcome === "failed")) primaryCode ||= 1;
+      if (
+        !report.requests.length ||
+        report.requests.some((request) => request.outcome === "failed")
+      )
+        primaryCode ||= 1;
     } catch {
       primaryCode = signal?.aborted ? 130 : 1;
     } finally {
       if (runRef) {
         try {
-          const cleanup = await deps.cleanupRun(runRef, { helperUrl, helperToken, timeoutMs: 5000 });
+          const cleanup = await deps.cleanupRun(runRef, {
+            helperUrl,
+            helperToken,
+            timeoutMs: 5000,
+          });
           cleanupRemaining = cleanup.remaining;
           retained = cleanup.retained;
         } catch {

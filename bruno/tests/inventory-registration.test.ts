@@ -10,7 +10,7 @@ import {
 
 it("maps actual Fastify registrations and concrete auth operations to maintained scenario files", async () => {
   const inventory = JSON.parse(
-    await readFile(join(process.cwd(), "bruno/coverage/inventory.json"), "utf8")
+    await readFile(join(process.cwd(), "bruno/coverage/inventory.json"), "utf8"),
   ) as CoverageEntry[];
   const requests = await parseBrunoRequests(join(process.cwd(), "bruno"));
   const routes = await collectRegisteredRoutes();
@@ -30,7 +30,14 @@ it("does not turn inventory presence into passing execution evidence", () => {
     {
       route: { method: "GET", path: "/api/v1/health" },
       access: "public",
-      scenarios: [{ id: "health", layer: "bruno", files: ["01-system/health.bru"], purpose: "Health is available" }],
+      scenarios: [
+        {
+          id: "health",
+          layer: "bruno",
+          files: ["01-system/health.bru"],
+          purpose: "Health is available",
+        },
+      ],
     },
   ];
   expect(renderCoverageReport(inventory)).toContain("health (bruno; not-run)");

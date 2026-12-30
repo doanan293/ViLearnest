@@ -13,11 +13,14 @@ describe("requireOneLanguage", () => {
           body: {
             type: "object",
             ...requireOneLanguage("titleEn", "titleVi"),
-            properties: { titleEn: { type: ["string", "null"] }, titleVi: { type: ["string", "null"] } },
+            properties: {
+              titleEn: { type: ["string", "null"] },
+              titleVi: { type: ["string", "null"] },
+            },
           },
         },
       },
-      async (request) => request.body
+      async (request) => request.body,
     );
     await app.ready();
   });
@@ -27,12 +30,20 @@ describe("requireOneLanguage", () => {
   });
 
   it("rejects a title made only of spaces", async () => {
-    const response = await app.inject({ method: "POST", url: "/echo", payload: { titleEn: "   ", titleVi: null } });
+    const response = await app.inject({
+      method: "POST",
+      url: "/echo",
+      payload: { titleEn: "   ", titleVi: null },
+    });
     expect(response.statusCode).toBe(400);
   });
 
   it("accepts a Vietnamese-only title and keeps the English null", async () => {
-    const response = await app.inject({ method: "POST", url: "/echo", payload: { titleEn: null, titleVi: "Khóa A" } });
+    const response = await app.inject({
+      method: "POST",
+      url: "/echo",
+      payload: { titleEn: null, titleVi: "Khóa A" },
+    });
     expect(response.statusCode).toBe(200);
     expect(response.json()).toEqual({ titleEn: null, titleVi: "Khóa A" });
   });

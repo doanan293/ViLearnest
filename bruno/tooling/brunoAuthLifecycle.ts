@@ -1,4 +1,5 @@
-export type BrunoAuthLifecycleOtpType = "email-verification" | "sign-in" | "forget-password" | "change-email";
+export type BrunoAuthLifecycleOtpType =
+  "email-verification" | "sign-in" | "forget-password" | "change-email";
 
 export function getBrunoAuthLifecycleOtpIdentifier(type: BrunoAuthLifecycleOtpType, email: string) {
   return `${type}-otp-${email.toLowerCase()}`;

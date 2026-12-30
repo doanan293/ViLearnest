@@ -6,7 +6,11 @@ import { build } from "../../src/build-app.js";
 import { client } from "../../src/db/index.js";
 import * as schema from "../../src/db/schema.js";
 import { openIntegrationDatabase } from "../support/integrationDatabase.js";
-import { cleanupProductFixtures, type ProductFixtures, setupProductFixtures } from "../support/productFixtures.js";
+import {
+  cleanupProductFixtures,
+  type ProductFixtures,
+  setupProductFixtures,
+} from "../support/productFixtures.js";
 
 const scope = randomUUID();
 let app: FastifyInstance;
@@ -24,7 +28,9 @@ async function login(email: string, password: string) {
   expect(response.statusCode).toBe(200);
   const raw = response.headers["set-cookie"];
   const cookies = Array.isArray(raw) ? raw : [raw];
-  const session = cookies.find((cookie) => cookie && /(?:__Secure-)?better-auth\.session_token=/.test(cookie));
+  const session = cookies.find(
+    (cookie) => cookie && /(?:__Secure-)?better-auth\.session_token=/.test(cookie),
+  );
   if (!session) throw new Error("Better Auth session cookie was not returned");
   return session.split(";")[0];
 }
@@ -35,7 +41,9 @@ async function progressRows(userId: string, lessonId: string) {
     const [result] = await integration.db
       .select({ count: sql<number>`count(*)::int` })
       .from(schema.lessonProgress)
-      .where(and(eq(schema.lessonProgress.userId, userId), eq(schema.lessonProgress.lessonId, lessonId)));
+      .where(
+        and(eq(schema.lessonProgress.userId, userId), eq(schema.lessonProgress.lessonId, lessonId)),
+      );
     return result?.count ?? 0;
   } finally {
     await integration.close();
@@ -61,8 +69,14 @@ describe("public course visibility and learner access", () => {
   });
 
   it("hides draft and archived courses from public detail", async () => {
-    const draft = await app.inject({ method: "GET", url: `/api/v1/courses/by-slug/${fixtures.ids.draftSlug}` });
-    const archived = await app.inject({ method: "GET", url: `/api/v1/courses/by-slug/${fixtures.ids.archivedSlug}` });
+    const draft = await app.inject({
+      method: "GET",
+      url: `/api/v1/courses/by-slug/${fixtures.ids.draftSlug}`,
+    });
+    const archived = await app.inject({
+      method: "GET",
+      url: `/api/v1/courses/by-slug/${fixtures.ids.archivedSlug}`,
+    });
 
     expect(draft.statusCode).toBe(404);
     expect(archived.statusCode).toBe(404);
@@ -81,7 +95,10 @@ describe("public course visibility and learner access", () => {
   });
 
   it("returns public curriculum titles and positions without protected lesson content", async () => {
-    const response = await app.inject({ method: "GET", url: `/api/v1/courses/by-slug/${fixtures.ids.publishedSlug}` });
+    const response = await app.inject({
+      method: "GET",
+      url: `/api/v1/courses/by-slug/${fixtures.ids.publishedSlug}`,
+    });
     const course = response.json();
     const lesson = course.chapter[0].lessons[0];
 

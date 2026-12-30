@@ -5,7 +5,9 @@ export type BrunoDesktopHelpersConfig = {
   token: string;
 };
 
-export function getBrunoDesktopHelpersConfig(env: BrunoDesktopHelpersEnv = process.env): BrunoDesktopHelpersConfig {
+export function getBrunoDesktopHelpersConfig(
+  env: BrunoDesktopHelpersEnv = process.env,
+): BrunoDesktopHelpersConfig {
   const enabled = env.BRUNO_DESKTOP_HELPERS_ENABLED === "true";
 
   if (enabled && env.NODE_ENV === "production") {
@@ -21,7 +23,9 @@ export function getBrunoDesktopHelpersConfig(env: BrunoDesktopHelpersEnv = proce
 
   const token = env.BRUNO_DESKTOP_HELPER_TOKEN?.trim();
   if (!token) {
-    throw new Error("BRUNO_DESKTOP_HELPER_TOKEN must be configured when Bruno Desktop helpers are enabled");
+    throw new Error(
+      "BRUNO_DESKTOP_HELPER_TOKEN must be configured when Bruno Desktop helpers are enabled",
+    );
   }
 
   return {

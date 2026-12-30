@@ -10,7 +10,7 @@ describe("bruno storage env", () => {
         AWS_ENDPOINT_URL_S3: "http://localhost:9000",
         AWS_REGION: "us-east-1",
         NEXT_PUBLIC_S3_BUCKET_NAME_IMAGES: "andv-lms-test",
-      })
+      }),
     ).toEqual([]);
   });
 

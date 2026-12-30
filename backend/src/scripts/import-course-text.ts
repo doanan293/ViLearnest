@@ -12,7 +12,11 @@ function toPair(value: ManifestText | undefined): TextPair {
 
 const LESSON_PREFIX = { en: "Lesson", vi: "Bài" } as const;
 
-function formatLessonTitle(originalTitle: string, globalPosition: number, locale: "en" | "vi"): string {
+function formatLessonTitle(
+  originalTitle: string,
+  globalPosition: number,
+  locale: "en" | "vi",
+): string {
   let clean = originalTitle.trim();
   // Strip common redundant prefixes
   clean = clean.replace(/^OpenAI\s+Codex\s+Tutorial\s+#\d+\s*-\s*/i, "");
@@ -25,7 +29,7 @@ function formatLessonTitle(originalTitle: string, globalPosition: number, locale
 
 export function courseTextValues(
   course: { title: ManifestText; smallDescription?: ManifestText },
-  description: TextPair
+  description: TextPair,
 ) {
   const title = toPair(course.title);
   const smallDescription = toPair(course.smallDescription);

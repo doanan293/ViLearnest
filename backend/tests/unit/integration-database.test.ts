@@ -11,7 +11,7 @@ describe("Bruno integration database configuration", () => {
     const { openIntegrationDatabase } = await import("../support/integrationDatabase.js");
 
     await expect(openIntegrationDatabase()).rejects.toThrow(
-      "TEST_DATABASE_URL must point to an isolated test database"
+      "TEST_DATABASE_URL must point to an isolated test database",
     );
   });
 
@@ -19,7 +19,9 @@ describe("Bruno integration database configuration", () => {
     const { openIntegrationDatabase } = await import("../support/integrationDatabase.js");
 
     await expect(
-      openIntegrationDatabase({ TEST_DATABASE_URL: "postgres://user:password@localhost/production" })
+      openIntegrationDatabase({
+        TEST_DATABASE_URL: "postgres://user:password@localhost/production",
+      }),
     ).rejects.toThrow("database name must clearly identify an isolated test database");
   });
 });

@@ -1,7 +1,10 @@
 import { and, eq, gt } from "drizzle-orm";
 import * as schema from "../../backend/src/db/schema.js";
 import { openIntegrationDatabase } from "../../backend/tests/support/integrationDatabase.js";
-import { getBrunoAuthLifecycleOtpIdentifier, parseBrunoAuthLifecycleOtpValue } from "./brunoAuthLifecycle.js";
+import {
+  getBrunoAuthLifecycleOtpIdentifier,
+  parseBrunoAuthLifecycleOtpValue,
+} from "./brunoAuthLifecycle.js";
 import { readRun } from "./fixtures/fixtures.js";
 import type { Actor, RunRef } from "./fixtures/types.js";
 
@@ -35,7 +38,10 @@ export async function readRunOtp(ref: RunRef, actor: Actor, type: RunOtpType) {
 
     const identifier = getBrunoAuthLifecycleOtpIdentifier(type, fixture.email);
     const verification = await database.query.verification.findFirst({
-      where: and(eq(schema.verification.identifier, identifier), gt(schema.verification.expiresAt, new Date())),
+      where: and(
+        eq(schema.verification.identifier, identifier),
+        gt(schema.verification.expiresAt, new Date()),
+      ),
     });
     if (!verification) throw new Error(`No unexpired Better Auth OTP found for ${identifier}`);
 

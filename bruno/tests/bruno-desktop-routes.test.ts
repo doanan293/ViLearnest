@@ -15,17 +15,22 @@ function createDependencies() {
       },
       ids: { publishedCourse: "course-id" },
     })),
-    cleanupRun: jest.fn(async (_ref: RunRef) => ({ remaining: [] as string[], retained: [] as string[] })),
+    cleanupRun: jest.fn(async (_ref: RunRef) => ({
+      remaining: [] as string[],
+      retained: [] as string[],
+    })),
     assertBrunoStorageEnv: jest.fn(() => undefined),
     assertBrunoPaymentEnv: jest.fn(() => undefined),
     readRunOtp: jest.fn(async (_ref: RunRef, _actor: string, _type: string) => ({
       email: "learner@example.com",
       otp: "123456",
     })),
-    recordRegisteredActor: jest.fn(async (_ref: RunRef, _actor: "admin" | "learnerA" | "learnerB", userId: string) => ({
-      id: userId,
-      email: "learner@example.com",
-    })),
+    recordRegisteredActor: jest.fn(
+      async (_ref: RunRef, _actor: "admin" | "learnerA" | "learnerB", userId: string) => ({
+        id: userId,
+        email: "learner@example.com",
+      }),
+    ),
     trackOwnedStorage: jest.fn(async (_ref: RunRef, _key: string) => undefined),
     inspectOwnedObject: jest.fn(async (_ref: RunRef, _key: string) => ({ exists: false as const })),
     trackRunPaymentSession: jest.fn(async (_ref: RunRef, sessionId: string) => ({
@@ -162,11 +167,11 @@ describe("bruno desktop helper routes", () => {
     expect(inspected.json()).toEqual({ exists: false });
     expect(dependencies.trackOwnedStorage).toHaveBeenCalledWith(
       { runId: payload.runId, suite: "storage" },
-      payload.key
+      payload.key,
     );
     expect(dependencies.inspectOwnedObject).toHaveBeenCalledWith(
       { runId: payload.runId, suite: "storage" },
-      payload.key
+      payload.key,
     );
 
     await app.close();
@@ -197,11 +202,17 @@ describe("bruno desktop helper routes", () => {
     });
 
     expect(tracked.statusCode).toBe(200);
-    expect(tracked.json()).toEqual({ customerId: "cus_owned", sessionId: "cs_test_owned_session_1" });
+    expect(tracked.json()).toEqual({
+      customerId: "cus_owned",
+      sessionId: "cs_test_owned_session_1",
+    });
     expect(event.statusCode).toBe(200);
     expect(event.json()).toEqual({ payload: "event:wrong-owner", signature: "t=1,v1=test" });
     expect(rejected.statusCode).toBe(400);
-    expect(dependencies.trackRunPaymentSession).toHaveBeenCalledWith(ref, "cs_test_owned_session_1");
+    expect(dependencies.trackRunPaymentSession).toHaveBeenCalledWith(
+      ref,
+      "cs_test_owned_session_1",
+    );
     expect(dependencies.buildRunPaymentEvent).toHaveBeenCalledWith(ref, "wrong-owner");
 
     await app.close();

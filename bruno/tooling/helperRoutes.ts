@@ -30,11 +30,20 @@ const runRefBodySchema = {
   properties: {
     runId: {
       type: "string",
-      pattern: "^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89aAbB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}$",
+      pattern:
+        "^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89aAbB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}$",
     },
     suite: {
       type: "string",
-      enum: ["auth", "profile", "public-courses", "admin-courses", "learning-access", "payment", "storage"],
+      enum: [
+        "auth",
+        "profile",
+        "public-courses",
+        "admin-courses",
+        "learning-access",
+        "payment",
+        "storage",
+      ],
     },
   },
 } as const;
@@ -94,7 +103,14 @@ const paymentEventBodySchema = {
     suite: runRefBodySchema.properties.suite,
     variant: {
       type: "string",
-      enum: ["paid", "unpaid", "wrong-owner", "wrong-course", "missing-metadata", "unknown-enrollment"],
+      enum: [
+        "paid",
+        "unpaid",
+        "wrong-owner",
+        "wrong-course",
+        "missing-metadata",
+        "unknown-enrollment",
+      ],
     },
   },
 } as const;
@@ -106,7 +122,9 @@ function readSingleHeader(value: string | string[] | undefined) {
   return Array.isArray(value) ? value[0] : value;
 }
 
-export function createBrunoDesktopRoutes(dependencies: BrunoDesktopRouteDependencies): FastifyPluginAsync {
+export function createBrunoDesktopRoutes(
+  dependencies: BrunoDesktopRouteDependencies,
+): FastifyPluginAsync {
   return async (fastify) => {
     fastify.addHook("preHandler", async (request, reply) => {
       const token = readSingleHeader(request.headers["x-bruno-helper-token"]);
@@ -118,22 +136,24 @@ export function createBrunoDesktopRoutes(dependencies: BrunoDesktopRouteDependen
       }
     });
 
-    fastify.post<{ Body: RunRef }>("/runs/setup", { schema: { body: runRefBodySchema } }, async (request) =>
-      dependencies.setupRun(validateRunRef(request.body))
+    fastify.post<{ Body: RunRef }>(
+      "/runs/setup",
+      { schema: { body: runRefBodySchema } },
+      async (request) => dependencies.setupRun(validateRunRef(request.body)),
     );
 
-    fastify.post<{ Body: RunRef }>("/runs/cleanup", { schema: { body: runRefBodySchema } }, async (request) =>
-      dependencies.cleanupRun(validateRunRef(request.body))
+    fastify.post<{ Body: RunRef }>(
+      "/runs/cleanup",
+      { schema: { body: runRefBodySchema } },
+      async (request) => dependencies.cleanupRun(validateRunRef(request.body)),
     );
 
-    fastify.post<{ Body: RunRef & { actor: Actor; type: "email-verification" | "forget-password" | "sign-in" } }>(
-      "/runs/otp",
-      { schema: { body: runOtpBodySchema } },
-      async (request) => {
-        const ref = validateRunRef(request.body);
-        return dependencies.readRunOtp(ref, request.body.actor, request.body.type);
-      }
-    );
+    fastify.post<{
+      Body: RunRef & { actor: Actor; type: "email-verification" | "forget-password" | "sign-in" };
+    }>("/runs/otp", { schema: { body: runOtpBodySchema } }, async (request) => {
+      const ref = validateRunRef(request.body);
+      return dependencies.readRunOtp(ref, request.body.actor, request.body.type);
+    });
 
     fastify.post<{ Body: RunRef & { actor: "learnerA"; userId: string } }>(
       "/runs/actors/registered",
@@ -141,7 +161,7 @@ export function createBrunoDesktopRoutes(dependencies: BrunoDesktopRouteDependen
       async (request) => {
         const ref = validateRunRef(request.body);
         return dependencies.recordRegisteredActor(ref, request.body.actor, request.body.userId);
-      }
+      },
     );
 
     fastify.post<{ Body: RunRef & { key: string } }>(
@@ -151,7 +171,7 @@ export function createBrunoDesktopRoutes(dependencies: BrunoDesktopRouteDependen
         const ref = validateRunRef(request.body);
         await dependencies.trackOwnedStorage(ref, request.body.key);
         return { tracked: true, key: request.body.key };
-      }
+      },
     );
 
     fastify.post<{ Body: RunRef & { sessionId: string } }>(
@@ -160,7 +180,7 @@ export function createBrunoDesktopRoutes(dependencies: BrunoDesktopRouteDependen
       async (request) => {
         const ref = validateRunRef(request.body);
         return dependencies.trackRunPaymentSession(ref, request.body.sessionId);
-      }
+      },
     );
 
     fastify.post<{ Body: RunRef & { variant: BrunoPaymentEventVariant } }>(
@@ -169,7 +189,7 @@ export function createBrunoDesktopRoutes(dependencies: BrunoDesktopRouteDependen
       async (request) => {
         const ref = validateRunRef(request.body);
         return dependencies.buildRunPaymentEvent(ref, request.body.variant);
-      }
+      },
     );
 
     fastify.post<{ Body: RunRef & { key: string } }>(
@@ -178,7 +198,7 @@ export function createBrunoDesktopRoutes(dependencies: BrunoDesktopRouteDependen
       async (request) => {
         const ref = validateRunRef(request.body);
         return dependencies.inspectOwnedObject(ref, request.body.key);
-      }
+      },
     );
 
     fastify.get("/storage-env", async () => {

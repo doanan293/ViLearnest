@@ -4,18 +4,18 @@ import { adminProfileQueryOptions } from "@/features/users/hooks/use-profile-que
 import { hydrateQueryClient, QueryHydrationBoundary } from "@/lib/query-hydration";
 
 type Params = Promise<{
-	userId: string;
+  userId: string;
 }>;
 
 export default async function AdminUserProfilePage({ params }: { params: Params }) {
-	const { userId } = await params;
-	const queryClient = await hydrateQueryClient(new QueryClient(), [
-		adminProfileQueryOptions(userId, () => adminGetUserProfile(userId)),
-	]);
+  const { userId } = await params;
+  const queryClient = await hydrateQueryClient(new QueryClient(), [
+    adminProfileQueryOptions(userId, () => adminGetUserProfile(userId)),
+  ]);
 
-	return (
-		<QueryHydrationBoundary queryClient={queryClient}>
-			<AdminProfileSettingsClient userId={userId} />
-		</QueryHydrationBoundary>
-	);
+  return (
+    <QueryHydrationBoundary queryClient={queryClient}>
+      <AdminProfileSettingsClient userId={userId} />
+    </QueryHydrationBoundary>
+  );
 }

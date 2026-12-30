@@ -42,18 +42,30 @@ function isEmptyTipTapDoc(value: string): boolean {
 }
 
 function nonEmpty(value: unknown): string | null {
-  return typeof value === "string" && value.trim() !== "" && !isEmptyTipTapDoc(value) ? value : null;
+  return typeof value === "string" && value.trim() !== "" && !isEmptyTipTapDoc(value)
+    ? value
+    : null;
 }
 
 // Requested language first, then the other one, so a page never shows an empty field.
-export function pickText(row: Record<string, unknown>, field: TextField, locale: Locale): string | null {
-  return nonEmpty(row[`${field}${SUFFIX[locale]}`]) ?? nonEmpty(row[`${field}${SUFFIX[OTHER[locale]]}`]);
+export function pickText(
+  row: Record<string, unknown>,
+  field: TextField,
+  locale: Locale,
+): string | null {
+  return (
+    nonEmpty(row[`${field}${SUFFIX[locale]}`]) ?? nonEmpty(row[`${field}${SUFFIX[OTHER[locale]]}`])
+  );
 }
 
 export function localizeCourse<T extends CourseTextColumns>(
   row: T,
-  locale: Locale
-): Omit<T, keyof CourseTextColumns> & { title: string; smallDescription: string | null; description: string | null } {
+  locale: Locale,
+): Omit<T, keyof CourseTextColumns> & {
+  title: string;
+  smallDescription: string | null;
+  description: string | null;
+} {
   const {
     titleEn: _titleEn,
     titleVi: _titleVi,
@@ -73,16 +85,16 @@ export function localizeCourse<T extends CourseTextColumns>(
 
 export function localizeChapter<T extends ChapterTextColumns>(
   row: T,
-  locale: Locale
+  locale: Locale,
 ): Omit<T, keyof ChapterTextColumns> & { title: string } {
   const { titleEn: _titleEn, titleVi: _titleVi, ...rest } = row;
   return { ...rest, title: pickText(row, "title", locale) ?? "" };
 }
 
-export function localizeChapterTree<L extends LessonTextColumns, C extends ChapterTextColumns & { lessons: L[] }>(
-  chapter: C,
-  locale: Locale
-) {
+export function localizeChapterTree<
+  L extends LessonTextColumns,
+  C extends ChapterTextColumns & { lessons: L[] },
+>(chapter: C, locale: Locale) {
   return {
     ...localizeChapter(chapter, locale),
     lessons: chapter.lessons.map((lesson) => localizeLesson(lesson, locale)),
@@ -106,7 +118,10 @@ type LocalizedLesson<T> = Omit<T, keyof LessonTextColumns> & { title: string } &
     ? { description: string | null }
     : unknown);
 
-export function localizeLesson<T extends LessonTextColumns>(row: T, locale: Locale): LocalizedLesson<T> {
+export function localizeLesson<T extends LessonTextColumns>(
+  row: T,
+  locale: Locale,
+): LocalizedLesson<T> {
   const {
     titleEn: _titleEn,
     titleVi: _titleVi,

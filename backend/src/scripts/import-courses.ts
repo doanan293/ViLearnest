@@ -8,7 +8,12 @@ import { eq } from "drizzle-orm";
 import { config } from "../config/index.js";
 import { db } from "../db/index.js";
 import * as schema from "../db/schema.js";
-import { chapterTitleValues, courseTextValues, lessonTitleValues, type ManifestText } from "./import-course-text.js";
+import {
+  chapterTitleValues,
+  courseTextValues,
+  lessonTitleValues,
+  type ManifestText,
+} from "./import-course-text.js";
 
 const ADMIN_EMAIL = "andoan020903@gmail.com";
 
@@ -51,11 +56,20 @@ const CURRENT_DIR = path.dirname(fileURLToPath(import.meta.url));
 const ROOT_DIR = path.resolve(CURRENT_DIR, "../..");
 const SAMPLE_COURSES_DIR = path.join(ROOT_DIR, "sample-courses");
 
-const CHAPTERS_MAPPING: Record<string, { title: { en: string; vi: string }; startPosition: number }[]> = {
+const CHAPTERS_MAPPING: Record<
+  string,
+  { title: { en: string; vi: string }; startPosition: number }[]
+> = {
   "openai-codex-tutorial": [
-    { title: { en: "Chapter 1: Introduction & Setup", vi: "Chương 1: Giới thiệu & Cài đặt" }, startPosition: 1 },
     {
-      title: { en: "Chapter 2: Codex CLI & Configuration Files", vi: "Chương 2: Codex CLI & Sử dụng file cấu hình" },
+      title: { en: "Chapter 1: Introduction & Setup", vi: "Chương 1: Giới thiệu & Cài đặt" },
+      startPosition: 1,
+    },
+    {
+      title: {
+        en: "Chapter 2: Codex CLI & Configuration Files",
+        vi: "Chương 2: Codex CLI & Sử dụng file cấu hình",
+      },
       startPosition: 3,
     },
     {
@@ -75,16 +89,25 @@ const CHAPTERS_MAPPING: Record<string, { title: { en: string; vi: string }; star
       startPosition: 1,
     },
     {
-      title: { en: "Chapter 2: Hands-on Practice & Real-world Apps", vi: "Chương 2: Thực hành & Ứng dụng thực tế" },
+      title: {
+        en: "Chapter 2: Hands-on Practice & Real-world Apps",
+        vi: "Chương 2: Thực hành & Ứng dụng thực tế",
+      },
       startPosition: 5,
     },
   ],
   "ai-in-100-seconds": [
     {
-      title: { en: "Chapter 1: Neural Network & AI Basics", vi: "Chương 1: Khái niệm cơ bản về Neural Network & AI" },
+      title: {
+        en: "Chapter 1: Neural Network & AI Basics",
+        vi: "Chương 1: Khái niệm cơ bản về Neural Network & AI",
+      },
       startPosition: 1,
     },
-    { title: { en: "Chapter 2: Python Basics", vi: "Chương 2: Lập trình Python cơ bản" }, startPosition: 6 },
+    {
+      title: { en: "Chapter 2: Python Basics", vi: "Chương 2: Lập trình Python cơ bản" },
+      startPosition: 6,
+    },
     {
       title: {
         en: "Chapter 3: Quantum Computing & Advanced Technology",
@@ -95,25 +118,40 @@ const CHAPTERS_MAPPING: Record<string, { title: { en: string; vi: string }; star
   ],
   "github-copilot-cli": [
     {
-      title: { en: "Chapter 1: Getting Started with Copilot CLI", vi: "Chương 1: Làm quen với Copilot CLI" },
+      title: {
+        en: "Chapter 1: Getting Started with Copilot CLI",
+        vi: "Chương 1: Làm quen với Copilot CLI",
+      },
       startPosition: 1,
     },
     {
-      title: { en: "Chapter 2: Advanced Usage & MCP Servers", vi: "Chương 2: Sử dụng nâng cao & MCP Servers" },
+      title: {
+        en: "Chapter 2: Advanced Usage & MCP Servers",
+        vi: "Chương 2: Sử dụng nâng cao & MCP Servers",
+      },
       startPosition: 4,
     },
   ],
   "ai-fast": [
     {
-      title: { en: "Chapter 1: Claude Code Basics & How It Works", vi: "Chương 1: Claude Code cơ bản & Hoạt động" },
+      title: {
+        en: "Chapter 1: Claude Code Basics & How It Works",
+        vi: "Chương 1: Claude Code cơ bản & Hoạt động",
+      },
       startPosition: 1,
     },
     {
-      title: { en: "Chapter 2: Supporting Git & DevOps Knowledge", vi: "Chương 2: Kiến thức Git & DevOps bổ trợ" },
+      title: {
+        en: "Chapter 2: Supporting Git & DevOps Knowledge",
+        vi: "Chương 2: Kiến thức Git & DevOps bổ trợ",
+      },
       startPosition: 6,
     },
     {
-      title: { en: "Chapter 3: Advanced Agents & Applications", vi: "Chương 3: Agent nâng cao & Ứng dụng" },
+      title: {
+        en: "Chapter 3: Advanced Agents & Applications",
+        vi: "Chương 3: Agent nâng cao & Ứng dụng",
+      },
       startPosition: 10,
     },
   ],
@@ -195,7 +233,7 @@ async function uploadToS3(localFilePath: string, s3Key: string) {
       new HeadObjectCommand({
         Bucket: config.s3BucketName,
         Key: s3Key,
-      })
+      }),
     );
     if (head.ContentLength === buffer.length) {
       console.log(`[S3] Skipped (already uploaded): ${s3Key}`);
@@ -212,7 +250,7 @@ async function uploadToS3(localFilePath: string, s3Key: string) {
       Key: s3Key,
       Body: buffer,
       ContentType: contentType,
-    })
+    }),
   );
 }
 
@@ -320,7 +358,9 @@ async function importCourse(courseSlug: string, adminUserId: string) {
   if (await fileExists(videosDir)) {
     const videoFiles = await readdir(videosDir);
     const coverFile = videoFiles.find(
-      (file) => file.startsWith("000-") && (file.endsWith(".jpg") || file.endsWith(".png") || file.endsWith(".jpeg"))
+      (file) =>
+        file.startsWith("000-") &&
+        (file.endsWith(".jpg") || file.endsWith(".png") || file.endsWith(".jpeg")),
     );
     if (coverFile) {
       coverLocalFile = path.join(videosDir, coverFile);
@@ -331,13 +371,18 @@ async function importCourse(courseSlug: string, adminUserId: string) {
   if (coverLocalFile) {
     await uploadToS3WithRetry(coverLocalFile, s3CoverKey);
   } else {
-    console.warn(`[Warning] Cover image starting with '000-' not found for ${courseSlug}. Using fallback.`);
+    console.warn(
+      `[Warning] Cover image starting with '000-' not found for ${courseSlug}. Using fallback.`,
+    );
     s3CoverKey = "fallback-cover.jpg";
   }
 
   // Pre-generate IDs and S3 keys for insertion later
   const courseId = crypto.randomUUID();
-  const courseDescPath = path.join(courseDir, manifestCourse.descriptionMarkdownPath || "course.md");
+  const courseDescPath = path.join(
+    courseDir,
+    manifestCourse.descriptionMarkdownPath || "course.md",
+  );
   const courseDescription = {
     en: await cleanDescription(courseDescPath),
     vi: manifestCourse.descriptionMarkdownPathVi
@@ -354,7 +399,9 @@ async function importCourse(courseSlug: string, adminUserId: string) {
   ];
 
   // Sort configChapters by startPosition ascending
-  const sortedConfigChapters = [...configChapters].sort((a, b) => a.startPosition - b.startPosition);
+  const sortedConfigChapters = [...configChapters].sort(
+    (a, b) => a.startPosition - b.startPosition,
+  );
 
   const preparedChapters: PreparedChapter[] = [];
 
@@ -486,12 +533,14 @@ async function main() {
 
   if (!adminUser) {
     throw new Error(
-      `Admin user with email ${ADMIN_EMAIL} was not found in the database. Please ensure they are registered first.`
+      `Admin user with email ${ADMIN_EMAIL} was not found in the database. Please ensure they are registered first.`,
     );
   }
 
   const directories = await readdir(SAMPLE_COURSES_DIR, { withFileTypes: true });
-  const courseSlugs = directories.filter((dirent) => dirent.isDirectory()).map((dirent) => dirent.name);
+  const courseSlugs = directories
+    .filter((dirent) => dirent.isDirectory())
+    .map((dirent) => dirent.name);
 
   console.log(`Found ${courseSlugs.length} course(s) to import.`);
   for (const slug of courseSlugs) {

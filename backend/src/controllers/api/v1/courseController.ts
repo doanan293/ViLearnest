@@ -13,12 +13,19 @@ export class CourseController {
   }
 
   async getCourseBySlug(request: FastifyRequest<{ Params: { slug: string } } & LocaleQuery>) {
-    return this.courseService.getCourseBySlug(request.params.slug, parseLocale(request.query.locale));
+    return this.courseService.getCourseBySlug(
+      request.params.slug,
+      parseLocale(request.query.locale),
+    );
   }
 
   async getSidebarData(request: FastifyRequest<{ Params: { slug: string } } & LocaleQuery>) {
     const session = await requireSession(request);
-    return this.courseService.getSidebarData(request.params.slug, session.user.id, parseLocale(request.query.locale));
+    return this.courseService.getSidebarData(
+      request.params.slug,
+      session.user.id,
+      parseLocale(request.query.locale),
+    );
   }
 
   async getLessonContent(request: FastifyRequest<{ Params: { lessonId: string } } & LocaleQuery>) {
@@ -26,13 +33,16 @@ export class CourseController {
     return this.courseService.getLessonContent(
       request.params.lessonId,
       session.user.id,
-      parseLocale(request.query.locale)
+      parseLocale(request.query.locale),
     );
   }
 
   async listEnrolledCourses(request: FastifyRequest<LocaleQuery>) {
     const session = await requireSession(request);
-    return this.courseService.listEnrolledCourses(session.user.id, parseLocale(request.query.locale));
+    return this.courseService.listEnrolledCourses(
+      session.user.id,
+      parseLocale(request.query.locale),
+    );
   }
 
   async isEnrolled(request: FastifyRequest<{ Params: { courseId: string } }>) {
@@ -42,7 +52,11 @@ export class CourseController {
 
   async enroll(request: FastifyRequest<{ Body: { courseId: string; locale?: string } }>) {
     const session = await requireSession(request);
-    return this.courseService.enroll(request.body.courseId, session.user, parseLocale(request.body.locale));
+    return this.courseService.enroll(
+      request.body.courseId,
+      session.user,
+      parseLocale(request.body.locale),
+    );
   }
 
   async confirmCheckout(request: FastifyRequest<{ Body: { sessionId: string } }>) {

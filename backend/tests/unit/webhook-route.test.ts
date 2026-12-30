@@ -19,12 +19,14 @@ describe("stripe webhook route", () => {
       amount_total: 4900,
     };
 
-    const constructEvent = jest.spyOn(app.services.stripe.webhooks, "constructEvent").mockReturnValue({
-      type: "checkout.session.completed",
-      data: {
-        object: checkoutSession,
-      },
-    } as never);
+    const constructEvent = jest
+      .spyOn(app.services.stripe.webhooks, "constructEvent")
+      .mockReturnValue({
+        type: "checkout.session.completed",
+        data: {
+          object: checkoutSession,
+        },
+      } as never);
     const handleCheckoutCompleted = jest
       .spyOn(app.services.courses, "handleCheckoutCompleted")
       .mockResolvedValue(undefined);
@@ -41,7 +43,11 @@ describe("stripe webhook route", () => {
 
     expect(response.statusCode).toBe(200);
     expect(response.json()).toEqual({ received: true });
-    expect(constructEvent).toHaveBeenCalledWith(expect.any(Buffer), "t=1,v1=test", expect.any(String));
+    expect(constructEvent).toHaveBeenCalledWith(
+      expect.any(Buffer),
+      "t=1,v1=test",
+      expect.any(String),
+    );
     expect(handleCheckoutCompleted).toHaveBeenCalledWith(expect.objectContaining(checkoutSession));
 
     await app.close();

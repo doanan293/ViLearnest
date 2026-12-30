@@ -39,9 +39,13 @@ describe("bruno payment webhook helpers", () => {
   it("signs the exact payload using Stripe webhook format", () => {
     const payload = '{"type":"checkout.session.completed"}';
     const timestamp = 1783100000;
-    const expected = createHmac("sha256", "whsec_test").update(`${timestamp}.${payload}`).digest("hex");
+    const expected = createHmac("sha256", "whsec_test")
+      .update(`${timestamp}.${payload}`)
+      .digest("hex");
 
-    expect(buildStripeWebhookSignature(payload, "whsec_test", timestamp)).toBe(`t=${timestamp},v1=${expected}`);
+    expect(buildStripeWebhookSignature(payload, "whsec_test", timestamp)).toBe(
+      `t=${timestamp},v1=${expected}`,
+    );
   });
 
   it("returns Bruno runtime variables", () => {
@@ -55,7 +59,7 @@ describe("bruno payment webhook helpers", () => {
         created: 1783100000,
       },
       "whsec_test",
-      1783100000
+      1783100000,
     );
 
     expect(runtime).toEqual({
@@ -68,11 +72,15 @@ describe("bruno payment webhook helpers", () => {
 
   it("requires a real webhook secret for runtime export", () => {
     expect(() => getBrunoPaymentWebhookSecret({})).toThrow(
-      "STRIPE_WEBHOOK_SECRET must be configured before exporting Bruno payment webhook runtime values"
+      "STRIPE_WEBHOOK_SECRET must be configured before exporting Bruno payment webhook runtime values",
     );
-    expect(() => getBrunoPaymentWebhookSecret({ STRIPE_WEBHOOK_SECRET: "mock-webhook-secret" })).toThrow(
-      "STRIPE_WEBHOOK_SECRET must be configured before exporting Bruno payment webhook runtime values"
+    expect(() =>
+      getBrunoPaymentWebhookSecret({ STRIPE_WEBHOOK_SECRET: "mock-webhook-secret" }),
+    ).toThrow(
+      "STRIPE_WEBHOOK_SECRET must be configured before exporting Bruno payment webhook runtime values",
     );
-    expect(getBrunoPaymentWebhookSecret({ STRIPE_WEBHOOK_SECRET: " whsec_test " })).toBe("whsec_test");
+    expect(getBrunoPaymentWebhookSecret({ STRIPE_WEBHOOK_SECRET: " whsec_test " })).toBe(
+      "whsec_test",
+    );
   });
 });

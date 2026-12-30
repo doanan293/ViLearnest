@@ -43,7 +43,7 @@ export const storageRoutes: FastifyPluginAsync = async (fastify) => {
         },
       },
     },
-    async (request) => controller.createPresignedUploadUrl(request)
+    async (request) => controller.createPresignedUploadUrl(request),
   );
 
   fastify.delete<{ Body: { key: string } }>(
@@ -62,6 +62,6 @@ export const storageRoutes: FastifyPluginAsync = async (fastify) => {
         },
       },
     },
-    async (request) => controller.deleteFile(request)
+    async (request) => controller.deleteFile(request),
   );
 };

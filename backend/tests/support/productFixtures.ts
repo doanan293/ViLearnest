@@ -4,7 +4,11 @@ import * as schema from "../../src/db/schema.js";
 import { openIntegrationDatabase } from "./integrationDatabase.js";
 import { buildLmsRows, type LmsRowsInput } from "./lmsRows.js";
 
-export type ProductFixtures = { scope: string; actors: LmsRowsInput["actors"]; ids: Record<string, string> };
+export type ProductFixtures = {
+  scope: string;
+  actors: LmsRowsInput["actors"];
+  ids: Record<string, string>;
+};
 const names = [
   "admin",
   "learnerA",
@@ -42,7 +46,11 @@ export function describeProductFixtures(scope: string): ProductFixtures {
     email: `test-${scope}-${name.toLowerCase()}@example.com`,
     password: "LmsTest123!",
   });
-  return { scope, ids, actors: { admin: actor("admin"), learnerA: actor("learnerA"), learnerB: actor("learnerB") } };
+  return {
+    scope,
+    ids,
+    actors: { admin: actor("admin"), learnerA: actor("learnerA"), learnerB: actor("learnerB") },
+  };
 }
 
 export async function setupProductFixtures(scope: string): Promise<ProductFixtures> {
@@ -83,14 +91,14 @@ export async function cleanupProductFixtures(fixtures: ProductFixtures): Promise
           schema.course.id,
           Object.entries(owned.ids)
             .filter(([name]) => name.endsWith("Course"))
-            .map(([, id]) => id)
-        )
+            .map(([, id]) => id),
+        ),
       );
       await tx.delete(schema.user).where(
         inArray(
           schema.user.id,
-          Object.values(owned.actors).map((actor) => actor.id)
-        )
+          Object.values(owned.actors).map((actor) => actor.id),
+        ),
       );
     });
   } finally {

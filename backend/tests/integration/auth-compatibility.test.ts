@@ -25,7 +25,9 @@ describe("accounts created before the Better Auth upgrade", () => {
     const { build } = await import("../../src/build-app.js");
     app = await build();
     await dbModule.db.delete(schema.session).where(eq(schema.session.token, SESSION_TOKEN));
-    await dbModule.db.insert(schema.user).values({ id: userId, name: "Compat", email, emailVerified: true });
+    await dbModule.db
+      .insert(schema.user)
+      .values({ id: userId, name: "Compat", email, emailVerified: true });
     await dbModule.db.insert(schema.account).values({
       id: `${userId}-credential`,
       accountId: userId,

@@ -13,7 +13,12 @@ export type CoverageEntry = {
   scenarios: Scenario[];
   exclusion?: string;
 };
-export type ParsedBrunoRequest = RouteEntry & { file: string; url: string; expectedStatuses: number[]; actor?: string };
+export type ParsedBrunoRequest = RouteEntry & {
+  file: string;
+  url: string;
+  expectedStatuses: number[];
+  actor?: string;
+};
 export type ScenarioEvidence = Record<string, "passed" | "failed" | "not-run">;
 
 export async function collectRegisteredRoutes(): Promise<RouteEntry[]> {
@@ -36,7 +41,7 @@ export async function parseBrunoRequests(root: string): Promise<ParsedBrunoReque
   const files = await listFiles(root);
   const requests: ParsedBrunoRequest[] = [];
   for (const absolutePath of files.filter(
-    (file) => file.endsWith(".bru") && !/(?:^|\/)(?:folder|collection)\.bru$/.test(file)
+    (file) => file.endsWith(".bru") && !/(?:^|\/)(?:folder|collection)\.bru$/.test(file),
   )) {
     const content = await readFile(absolutePath, "utf8");
     let parsed: {
@@ -51,19 +56,24 @@ export async function parseBrunoRequests(root: string): Promise<ParsedBrunoReque
     try {
       parsed = parseRequest(content, { format: "bru" });
     } catch (error) {
-      throw new Error(`Could not parse Bruno request ${relative(root, absolutePath)}: ${String(error)}`);
+      throw new Error(
+        `Could not parse Bruno request ${relative(root, absolutePath)}: ${String(error)}`,
+      );
     }
     if (parsed.type !== "http-request" || !parsed.request?.method || !parsed.request?.url) continue;
     const tests = parsed.request.tests ?? "";
-    const statusMatches = [...tests.matchAll(/res\.status\s*\)\s*\.to\.(?:equal|equals)\(\s*(\d{3})\s*\)/g)];
+    const statusMatches = [
+      ...tests.matchAll(/res\.status\s*\)\s*\.to\.(?:equal|equals)\(\s*(\d{3})\s*\)/g),
+    ];
     requests.push({
       file: relative(root, absolutePath).split(sep).join("/"),
       method: String(parsed.request.method).toUpperCase(),
       path: requestPath(parsed.request.url),
       url: parsed.request.url,
       expectedStatuses: statusMatches.map((match) => Number(match[1])),
-      actor: parsed.request.vars?.req?.find((variable) => variable.name === "actor" && variable.enabled !== false)
-        ?.value,
+      actor: parsed.request.vars?.req?.find(
+        (variable) => variable.name === "actor" && variable.enabled !== false,
+      )?.value,
     });
   }
   return requests.sort((left, right) => left.file.localeCompare(right.file));
@@ -72,7 +82,7 @@ export async function parseBrunoRequests(root: string): Promise<ParsedBrunoReque
 export function validateCoverage(
   routes: RouteEntry[],
   requests: ParsedBrunoRequest[],
-  inventory: CoverageEntry[]
+  inventory: CoverageEntry[],
 ): string[] {
   const errors: string[] = [];
   const routeMap = new Map(inventory.map((entry) => [routeKey(entry.route), entry]));
@@ -102,7 +112,9 @@ export function validateCoverage(
           continue;
         }
         if (!matches.some((request) => requestMatchesRoute(request, route))) {
-          const wrongMethod = matches.find((request) => requestPathMatches(request.path, route.path));
+          const wrongMethod = matches.find((request) =>
+            requestPathMatches(request.path, route.path),
+          );
           if (wrongMethod) {
             errors.push(`scenario ${scenario.id} uses ${wrongMethod.method} for ${key}`);
           } else {
@@ -118,13 +130,19 @@ export function validateCoverage(
     const declaredRequests = requests.filter((request) => declaredFiles.includes(request.file));
     // Better Auth delegated endpoints intentionally use 200/null or an error envelope for anonymous sessions.
     if (["session", "admin"].includes(entry.access) && route.path.startsWith("/api/v1/")) {
-      if (!declaredRequests.some((request) => request.actor === "anonymous" && request.expectedStatuses.includes(401)))
+      if (
+        !declaredRequests.some(
+          (request) => request.actor === "anonymous" && request.expectedStatuses.includes(401),
+        )
+      )
         errors.push(`protected route ${key} has no anonymous 401 scenario`);
     }
     if (
       entry.access === "admin" &&
       !declaredRequests.some(
-        (request) => ["learnerA", "learnerB"].includes(request.actor || "") && request.expectedStatuses.includes(403)
+        (request) =>
+          ["learnerA", "learnerB"].includes(request.actor || "") &&
+          request.expectedStatuses.includes(403),
       )
     )
       errors.push(`admin route ${key} has no authenticated learner 403 scenario`);
@@ -135,13 +153,17 @@ export function validateCoverage(
         .flatMap((scenario) => scenario.files);
       const publicResponses = requests.filter((request) => brunoFiles.includes(request.file));
       const backendSuccess = entry.scenarios.some(
-        (scenario) => scenario.layer === "backend" && !/401|unauthorized|unauthenticated/i.test(scenario.purpose)
+        (scenario) =>
+          scenario.layer === "backend" &&
+          !/401|unauthorized|unauthenticated/i.test(scenario.purpose),
       );
       const brunoSuccess = publicResponses.some((request) =>
-        request.expectedStatuses.some((status) => status >= 200 && status < 300)
+        request.expectedStatuses.some((status) => status >= 200 && status < 300),
       );
       if (!backendSuccess && !brunoSuccess) {
-        errors.push(`public route ${key} has no successful scenario; 401-only coverage is insufficient`);
+        errors.push(
+          `public route ${key} has no successful scenario; 401-only coverage is insufficient`,
+        );
       }
     }
   }
@@ -157,7 +179,10 @@ export function renderCoverageReport(inventory: CoverageEntry[], evidence: Scena
       const scenarios = entry.exclusion
         ? `Excluded: ${entry.exclusion}`
         : entry.scenarios
-            .map((scenario) => `${scenario.id} (${scenario.layer}; ${evidence[scenario.id] ?? "not-run"})`)
+            .map(
+              (scenario) =>
+                `${scenario.id} (${scenario.layer}; ${evidence[scenario.id] ?? "not-run"})`,
+            )
             .join("<br>");
       return `| \`${entry.route.method.toUpperCase()} ${entry.route.path}\` | ${entry.access} | ${scenarios} |`;
     });
@@ -187,13 +212,15 @@ async function listFiles(root: string, directory = root): Promise<string[]> {
       .map((entry) => {
         const path = join(directory, entry.name);
         return entry.isDirectory() ? listFiles(root, path) : [path];
-      })
+      }),
   );
   return nested.flat();
 }
 
 function requestPath(url: string) {
-  const substituted = url.replace(/^\{\{[^}]+\}\}/, "http://bruno.local").replace(/\{\{([^}]+)\}\}/g, ":$1");
+  const substituted = url
+    .replace(/^\{\{[^}]+\}\}/, "http://bruno.local")
+    .replace(/\{\{([^}]+)\}\}/g, ":$1");
   return new URL(substituted, "http://bruno.local").pathname;
 }
 
@@ -207,7 +234,10 @@ function normalizePath(path: string) {
 }
 
 function requestMatchesRoute(request: RouteEntry, route: RouteEntry) {
-  return request.method.toUpperCase() === route.method.toUpperCase() && requestPathMatches(request.path, route.path);
+  return (
+    request.method.toUpperCase() === route.method.toUpperCase() &&
+    requestPathMatches(request.path, route.path)
+  );
 }
 
 function requestPathMatches(requestPathValue: string, routePathValue: string) {

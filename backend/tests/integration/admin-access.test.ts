@@ -3,7 +3,11 @@ import { afterAll, beforeAll, describe, expect, it } from "@jest/globals";
 import type { FastifyInstance, InjectOptions } from "fastify";
 import { build } from "../../src/build-app.js";
 import { client } from "../../src/db/index.js";
-import { cleanupProductFixtures, type ProductFixtures, setupProductFixtures } from "../support/productFixtures.js";
+import {
+  cleanupProductFixtures,
+  type ProductFixtures,
+  setupProductFixtures,
+} from "../support/productFixtures.js";
 
 const PREFIX = "/api/v1/admin";
 const course = {
@@ -51,7 +55,8 @@ async function statuses(headers: Record<string, string>) {
   return Object.fromEntries(entries);
 }
 
-const everyRouteAnswers = (status: number) => Object.fromEntries(routes.map((route) => [route, status]));
+const everyRouteAnswers = (status: number) =>
+  Object.fromEntries(routes.map((route) => [route, status]));
 
 describe("admin routes", () => {
   beforeAll(async () => {
@@ -67,14 +72,17 @@ describe("admin routes", () => {
             if (verb !== "HEAD" && !routes.includes(route)) routes.push(route);
           }
         },
-      }
+      },
     );
     await app.ready();
     const response = await app.inject({
       method: "POST",
       url: "/api/auth/sign-in/email",
       headers: { "content-type": "application/json", origin: "http://localhost:3000" },
-      payload: { email: fixtures.actors.learnerA.email, password: fixtures.actors.learnerA.password },
+      payload: {
+        email: fixtures.actors.learnerA.email,
+        password: fixtures.actors.learnerA.password,
+      },
     });
     learnerCookie = [response.headers["set-cookie"] ?? []]
       .flat()

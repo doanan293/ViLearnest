@@ -22,7 +22,7 @@ export class StorageService {
       new DeleteObjectCommand({
         Bucket: config.s3BucketName,
         Key: key,
-      })
+      }),
     );
     return { message: "File deleted successfully" };
   }

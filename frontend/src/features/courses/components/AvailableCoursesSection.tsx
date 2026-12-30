@@ -8,19 +8,19 @@ import { getAllCourses } from "../api/get-all-courses";
 import { AvailableCoursesClientSection } from "./AvailableCoursesClientSection";
 
 export async function AvailableCoursesSection() {
-	const locale = (await getLocale()) as Locale;
-	const queryClient = await hydrateQueryClient(new QueryClient(), [
-		availableCoursesQueryOptions(locale, async () => {
-			const [courses, enrolledCourses] = await Promise.all([getAllCourses(), getEnrolledCourses()]);
-			return courses.filter(
-				(course) => !enrolledCourses.some(({ Course: enrolled }) => enrolled.id === course.id),
-			);
-		}),
-	]);
+  const locale = (await getLocale()) as Locale;
+  const queryClient = await hydrateQueryClient(new QueryClient(), [
+    availableCoursesQueryOptions(locale, async () => {
+      const [courses, enrolledCourses] = await Promise.all([getAllCourses(), getEnrolledCourses()]);
+      return courses.filter(
+        (course) => !enrolledCourses.some(({ Course: enrolled }) => enrolled.id === course.id),
+      );
+    }),
+  ]);
 
-	return (
-		<QueryHydrationBoundary queryClient={queryClient}>
-			<AvailableCoursesClientSection />
-		</QueryHydrationBoundary>
-	);
+  return (
+    <QueryHydrationBoundary queryClient={queryClient}>
+      <AvailableCoursesClientSection />
+    </QueryHydrationBoundary>
+  );
 }

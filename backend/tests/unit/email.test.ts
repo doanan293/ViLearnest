@@ -51,7 +51,7 @@ describe("sendEmail", () => {
         headers: expect.objectContaining({
           Authorization: "Bearer test-key",
         }),
-      })
+      }),
     );
   });
 
@@ -66,6 +66,8 @@ describe("sendEmail", () => {
 
     expect(fetchSpy).not.toHaveBeenCalled();
     expect(consoleLogSpy).toHaveBeenCalledWith(expect.stringContaining("[DEVELOPMENT EMAIL]"));
-    expect(consoleLogSpy).toHaveBeenCalledWith(expect.stringContaining("bruno-auth-lifecycle@example.com"));
+    expect(consoleLogSpy).toHaveBeenCalledWith(
+      expect.stringContaining("bruno-auth-lifecycle@example.com"),
+    );
   });
 });

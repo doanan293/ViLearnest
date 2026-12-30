@@ -6,29 +6,29 @@ import type { Locale } from "@/i18n/pathname";
 import { QueryHydrationBoundary } from "@/lib/query-hydration";
 
 interface iAppProps {
-	params: Promise<{ slug: string; locale: string }>;
-	children: ReactNode;
+  params: Promise<{ slug: string; locale: string }>;
+  children: ReactNode;
 }
 
 export default async function CourseLayout({ children, params }: iAppProps) {
-	const { slug, locale } = await params;
+  const { slug, locale } = await params;
 
-	//server-side security check and lightweight data fetching
-	const queryClient = new QueryClient();
-	await queryClient.fetchQuery(
-		courseSidebarQueryOptions(slug, locale as Locale, () => getCourseSidebarData(slug)),
-	);
+  //server-side security check and lightweight data fetching
+  const queryClient = new QueryClient();
+  await queryClient.fetchQuery(
+    courseSidebarQueryOptions(slug, locale as Locale, () => getCourseSidebarData(slug)),
+  );
 
-	return (
-		<QueryHydrationBoundary queryClient={queryClient}>
-			<div className="flex flex-1">
-				{/* sidebar - 30% */}
-				<div className="w-80 border-r border-border shrink-0">
-					<CourseSidebar slug={slug} />
-				</div>
-				{/* main content - 70% */}
-				<div className="flex-1 overflow-hidden">{children}</div>
-			</div>
-		</QueryHydrationBoundary>
-	);
+  return (
+    <QueryHydrationBoundary queryClient={queryClient}>
+      <div className="flex flex-1">
+        {/* sidebar - 30% */}
+        <div className="w-80 border-r border-border shrink-0">
+          <CourseSidebar slug={slug} />
+        </div>
+        {/* main content - 70% */}
+        <div className="flex-1 overflow-hidden">{children}</div>
+      </div>
+    </QueryHydrationBoundary>
+  );
 }

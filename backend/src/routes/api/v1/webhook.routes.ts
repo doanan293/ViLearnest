@@ -10,7 +10,11 @@ export const webhookRoutes: FastifyPluginAsync = async (fastify) => {
 
     const signature = request.headers["stripe-signature"] as string;
     try {
-      const event = fastify.services.stripe.webhooks.constructEvent(body, signature, config.stripeWebhookSecret);
+      const event = fastify.services.stripe.webhooks.constructEvent(
+        body,
+        signature,
+        config.stripeWebhookSecret,
+      );
 
       if (event.type === "checkout.session.completed") {
         await fastify.services.courses.handleCheckoutCompleted(event.data.object);

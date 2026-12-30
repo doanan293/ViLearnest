@@ -1,10 +1,13 @@
 import { describe, expect, it } from "@jest/globals";
-import { getBrunoAuthLifecycleOtpIdentifier, parseBrunoAuthLifecycleOtpValue } from "../tooling/brunoAuthLifecycle.js";
+import {
+  getBrunoAuthLifecycleOtpIdentifier,
+  parseBrunoAuthLifecycleOtpValue,
+} from "../tooling/brunoAuthLifecycle.js";
 
 describe("bruno auth lifecycle helpers", () => {
   it("builds Better Auth email OTP identifiers", () => {
     expect(getBrunoAuthLifecycleOtpIdentifier("forget-password", "owned@example.com")).toBe(
-      "forget-password-otp-owned@example.com"
+      "forget-password-otp-owned@example.com",
     );
   });
 
@@ -17,6 +20,8 @@ describe("bruno auth lifecycle helpers", () => {
   });
 
   it("rejects an empty stored OTP value", () => {
-    expect(() => parseBrunoAuthLifecycleOtpValue(":0")).toThrow("Stored Bruno lifecycle OTP is empty");
+    expect(() => parseBrunoAuthLifecycleOtpValue(":0")).toThrow(
+      "Stored Bruno lifecycle OTP is empty",
+    );
   });
 });

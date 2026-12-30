@@ -2,7 +2,11 @@ import cors from "@fastify/cors";
 import swagger from "@fastify/swagger";
 import swaggerUi from "@fastify/swagger-ui";
 import { fromNodeHeaders } from "better-auth/node";
-import Fastify, { type FastifyInstance, type FastifyServerOptions, type onRouteHookHandler } from "fastify";
+import Fastify, {
+  type FastifyInstance,
+  type FastifyServerOptions,
+  type onRouteHookHandler,
+} from "fastify";
 import fastifyRawBody from "fastify-raw-body";
 import { auth } from "./auth.js";
 import { config } from "./config/index.js";
@@ -13,7 +17,7 @@ import { aj } from "./utils/arcjet.js";
 
 export async function build(
   opts: FastifyServerOptions = {},
-  hooks: { onRoute?: onRouteHookHandler } = {}
+  hooks: { onRoute?: onRouteHookHandler } = {},
 ): Promise<FastifyInstance> {
   const app = Fastify(opts);
 

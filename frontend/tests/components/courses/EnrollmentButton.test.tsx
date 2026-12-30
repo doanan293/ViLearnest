@@ -7,68 +7,68 @@ import { api } from "@/lib/api";
 import { queryKeys } from "@/lib/query-keys";
 
 jest.mock("next-intl", () => ({
-	useLocale: () => "en",
-	useTranslations: () => (key: string) => key,
+  useLocale: () => "en",
+  useTranslations: () => (key: string) => key,
 }));
 
 jest.mock("@/i18n/navigation", () => ({
-	useRouter: () => ({ push: jest.fn() }),
+  useRouter: () => ({ push: jest.fn() }),
 }));
 
 jest.mock("sonner", () => ({
-	toast: {
-		error: jest.fn(),
-		success: jest.fn(),
-	},
+  toast: {
+    error: jest.fn(),
+    success: jest.fn(),
+  },
 }));
 
 jest.mock("@/lib/api", () => ({
-	api: {
-		courses: {
-			enroll: jest.fn(),
-		},
-	},
+  api: {
+    courses: {
+      enroll: jest.fn(),
+    },
+  },
 }));
 
 function renderWithClient() {
-	const queryClient = new QueryClient({
-		defaultOptions: { queries: { retry: false }, mutations: { retry: false } },
-	});
-	const invalidateSpy = jest.spyOn(queryClient, "invalidateQueries");
-	render(
-		<QueryClientProvider client={queryClient}>
-			<EnrollmentButton courseId="course-1" />
-		</QueryClientProvider>,
-	);
-	return { invalidateSpy, queryClient };
+  const queryClient = new QueryClient({
+    defaultOptions: { queries: { retry: false }, mutations: { retry: false } },
+  });
+  const invalidateSpy = jest.spyOn(queryClient, "invalidateQueries");
+  render(
+    <QueryClientProvider client={queryClient}>
+      <EnrollmentButton courseId="course-1" />
+    </QueryClientProvider>,
+  );
+  return { invalidateSpy, queryClient };
 }
 
 describe("EnrollmentButton", () => {
-	afterEach(() => {
-		jest.clearAllMocks();
-	});
+  afterEach(() => {
+    jest.clearAllMocks();
+  });
 
-	it("enrolls and invalidates enrollment/dashboard queries", async () => {
-		jest.mocked(api.courses.enroll).mockResolvedValue({
-			status: "success",
-			message: "Enrolled",
-		});
-		const user = userEvent.setup();
-		const { invalidateSpy, queryClient } = renderWithClient();
+  it("enrolls and invalidates enrollment/dashboard queries", async () => {
+    jest.mocked(api.courses.enroll).mockResolvedValue({
+      status: "success",
+      message: "Enrolled",
+    });
+    const user = userEvent.setup();
+    const { invalidateSpy, queryClient } = renderWithClient();
 
-		await user.click(screen.getByRole("button", { name: "enrollNow" }));
+    await user.click(screen.getByRole("button", { name: "enrollNow" }));
 
-		await waitFor(() => expect(api.courses.enroll).toHaveBeenCalledWith("course-1", "en"));
-		expect(invalidateSpy).toHaveBeenCalledWith({
-			queryKey: queryKeys.courses.enrollmentStatus("course-1"),
-		});
-		expect(invalidateSpy).toHaveBeenCalledWith({
-			queryKey: queryKeys.dashboard.enrolledCourses(),
-		});
-		expect(invalidateSpy).toHaveBeenCalledWith({
-			queryKey: queryKeys.dashboard.availableCourses(),
-		});
-		expect(queryClient.getQueryData(queryKeys.courses.enrollmentStatus("course-1"))).toBe(true);
-		expect(toast.success).toHaveBeenCalledWith("Enrolled");
-	});
+    await waitFor(() => expect(api.courses.enroll).toHaveBeenCalledWith("course-1", "en"));
+    expect(invalidateSpy).toHaveBeenCalledWith({
+      queryKey: queryKeys.courses.enrollmentStatus("course-1"),
+    });
+    expect(invalidateSpy).toHaveBeenCalledWith({
+      queryKey: queryKeys.dashboard.enrolledCourses(),
+    });
+    expect(invalidateSpy).toHaveBeenCalledWith({
+      queryKey: queryKeys.dashboard.availableCourses(),
+    });
+    expect(queryClient.getQueryData(queryKeys.courses.enrollmentStatus("course-1"))).toBe(true);
+    expect(toast.success).toHaveBeenCalledWith("Enrolled");
+  });
 });

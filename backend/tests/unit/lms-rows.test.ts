@@ -30,7 +30,11 @@ function input(scope: string, omitLearnerA = false): LmsRowsInput {
     "unenrolledLesson",
   ];
   const ids = Object.fromEntries(names.map((name) => [name, `${scope}-${name}`]));
-  const actor = (name: string) => ({ id: ids[name], email: `${scope}-${name}@example.com`, password: "Test123!" });
+  const actor = (name: string) => ({
+    id: ids[name],
+    email: `${scope}-${name}@example.com`,
+    password: "Test123!",
+  });
   return {
     actors: { admin: actor("admin"), learnerA: actor("learnerA"), learnerB: actor("learnerB") },
     ids,
@@ -63,10 +67,18 @@ describe("LMS fixture rows", () => {
       amount: 49,
     });
     expect(a.lessonProgress).toEqual([
-      expect.objectContaining({ userId: "a-learnerA", lessonId: "a-activeLesson", completed: false }),
+      expect.objectContaining({
+        userId: "a-learnerA",
+        lessonId: "a-activeLesson",
+        completed: false,
+      }),
     ]);
-    expect(a.chapters.every((row) => a.courses.some((course) => course.id === row.courseId))).toBe(true);
-    expect(a.lessons.every((row) => a.chapters.some((chapter) => chapter.id === row.chapterId))).toBe(true);
+    expect(a.chapters.every((row) => a.courses.some((course) => course.id === row.courseId))).toBe(
+      true,
+    );
+    expect(
+      a.lessons.every((row) => a.chapters.some((chapter) => chapter.id === row.chapterId)),
+    ).toBe(true);
   });
   it("omits an unregistered actor and all of its dependent rows", () => {
     const rows = buildLmsRows(input("auth", true));

@@ -1,5 +1,11 @@
 import { describe, expect, it } from "@jest/globals";
-import { localizeChapter, localizeCourse, localizeLesson, parseLocale, pickText } from "../../src/lib/localize.js";
+import {
+  localizeChapter,
+  localizeCourse,
+  localizeLesson,
+  parseLocale,
+  pickText,
+} from "../../src/lib/localize.js";
 
 const course = {
   id: "course-1",
@@ -47,14 +53,19 @@ describe("pickText", () => {
 
 describe("pickText with TipTap documents", () => {
   const emptyDoc = '{"type":"doc","content":[{"type":"paragraph"}]}';
-  const viDoc = '{"type":"doc","content":[{"type":"paragraph","content":[{"type":"text","text":"Mô tả"}]}]}';
+  const viDoc =
+    '{"type":"doc","content":[{"type":"paragraph","content":[{"type":"text","text":"Mô tả"}]}]}';
 
   it("falls back when the requested description is an empty editor document", () => {
-    expect(pickText({ descriptionEn: emptyDoc, descriptionVi: viDoc }, "description", "en")).toBe(viDoc);
+    expect(pickText({ descriptionEn: emptyDoc, descriptionVi: viDoc }, "description", "en")).toBe(
+      viDoc,
+    );
   });
 
   it("returns null when both descriptions are empty documents", () => {
-    expect(pickText({ descriptionEn: emptyDoc, descriptionVi: emptyDoc }, "description", "en")).toBeNull();
+    expect(
+      pickText({ descriptionEn: emptyDoc, descriptionVi: emptyDoc }, "description", "en"),
+    ).toBeNull();
   });
 });
 
@@ -77,7 +88,9 @@ describe("localizeCourse", () => {
 
 describe("localizeChapter", () => {
   it("maps the chapter title", () => {
-    expect(localizeChapter({ id: "c1", position: 1, titleEn: null, titleVi: "Chương 1" }, "en")).toEqual({
+    expect(
+      localizeChapter({ id: "c1", position: 1, titleEn: null, titleVi: "Chương 1" }, "en"),
+    ).toEqual({
       id: "c1",
       position: 1,
       title: "Chương 1",
@@ -89,13 +102,22 @@ describe("localizeLesson", () => {
   it("maps the lesson title and description", () => {
     expect(
       localizeLesson(
-        { id: "l1", titleEn: "Hooks", titleVi: "Hooks (VI)", descriptionEn: null, descriptionVi: null },
-        "vi"
-      )
+        {
+          id: "l1",
+          titleEn: "Hooks",
+          titleVi: "Hooks (VI)",
+          descriptionEn: null,
+          descriptionVi: null,
+        },
+        "vi",
+      ),
     ).toEqual({ id: "l1", title: "Hooks (VI)", description: null });
   });
 
   it("leaves description out when the row has no description columns", () => {
-    expect(localizeLesson({ id: "l1", titleEn: "Hooks", titleVi: null }, "en")).toEqual({ id: "l1", title: "Hooks" });
+    expect(localizeLesson({ id: "l1", titleEn: "Hooks", titleVi: null }, "en")).toEqual({
+      id: "l1",
+      title: "Hooks",
+    });
   });
 });

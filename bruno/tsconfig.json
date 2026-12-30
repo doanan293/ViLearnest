@@ -6,8 +6,5 @@
     "isolatedModules": true,
     "noEmit": true
   },
-  "include": [
-    "tooling/**/*.ts",
-    "../backend/tests/support/**/*.ts"
-  ]
+  "include": ["tooling/**/*.ts", "../backend/tests/support/**/*.ts"]
 }

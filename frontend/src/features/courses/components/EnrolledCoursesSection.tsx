@@ -7,14 +7,14 @@ import { hydrateQueryClient, QueryHydrationBoundary } from "@/lib/query-hydratio
 import { EnrolledCoursesClientSection } from "./EnrolledCoursesClientSection";
 
 export async function EnrolledCoursesSection() {
-	const locale = (await getLocale()) as Locale;
-	const queryClient = await hydrateQueryClient(new QueryClient(), [
-		enrolledCoursesQueryOptions(locale, getEnrolledCourses),
-	]);
+  const locale = (await getLocale()) as Locale;
+  const queryClient = await hydrateQueryClient(new QueryClient(), [
+    enrolledCoursesQueryOptions(locale, getEnrolledCourses),
+  ]);
 
-	return (
-		<QueryHydrationBoundary queryClient={queryClient}>
-			<EnrolledCoursesClientSection />
-		</QueryHydrationBoundary>
-	);
+  return (
+    <QueryHydrationBoundary queryClient={queryClient}>
+      <EnrolledCoursesClientSection />
+    </QueryHydrationBoundary>
+  );
 }

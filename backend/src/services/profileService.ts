@@ -135,7 +135,8 @@ export class ProfileService {
     }
 
     const phoneNumber = cleanPhone(input.phoneNumber);
-    const previousPhone = typeof current.profile?.phoneNumber === "string" ? current.profile.phoneNumber : null;
+    const previousPhone =
+      typeof current.profile?.phoneNumber === "string" ? current.profile.phoneNumber : null;
 
     return this.profiles.updateProfile(userId, {
       name: cleanRequiredName(input.name),

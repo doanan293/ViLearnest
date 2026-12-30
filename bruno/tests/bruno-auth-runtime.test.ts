@@ -8,7 +8,10 @@ function createDependencies() {
     token: "local-helper-token",
     trackOwnedStorage: jest.fn(async () => undefined),
     inspectOwnedObject: jest.fn(async () => ({ exists: false as const })),
-    trackRunPaymentSession: jest.fn(async (_ref: RunRef, sessionId: string) => ({ sessionId, customerId: "cus_test" })),
+    trackRunPaymentSession: jest.fn(async (_ref: RunRef, sessionId: string) => ({
+      sessionId,
+      customerId: "cus_test",
+    })),
     buildRunPaymentEvent: jest.fn(async () => ({ payload: "{}", signature: "test" })),
     setupRun: jest.fn(async (ref: RunRef) => ({
       ref,
@@ -19,7 +22,10 @@ function createDependencies() {
       },
       ids: {},
     })),
-    cleanupRun: jest.fn(async (_ref: RunRef) => ({ remaining: [] as string[], retained: [] as string[] })),
+    cleanupRun: jest.fn(async (_ref: RunRef) => ({
+      remaining: [] as string[],
+      retained: [] as string[],
+    })),
     assertBrunoStorageEnv: jest.fn(() => undefined),
     assertBrunoPaymentEnv: jest.fn(() => undefined),
     readRunOtp: jest.fn(async (_ref: RunRef, _actor: string, _type: string) => ({
@@ -65,7 +71,7 @@ describe("run-scoped Bruno auth helpers", () => {
     expect(dependencies.readRunOtp).toHaveBeenCalledWith(
       { runId: "123e4567-e89b-42d3-a456-426614174000", suite: "auth" },
       "learnerA",
-      "email-verification"
+      "email-verification",
     );
     await app.close();
   });
@@ -102,7 +108,12 @@ describe("run-scoped Bruno auth helpers", () => {
       method: "POST",
       url: "/runs/otp",
       headers: { "x-bruno-helper-token": "local-helper-token" },
-      payload: { runId: "123e4567-e89b-42d3-a456-426614174000", suite: "auth", actor: "learnerA", type: "sign-in" },
+      payload: {
+        runId: "123e4567-e89b-42d3-a456-426614174000",
+        suite: "auth",
+        actor: "learnerA",
+        type: "sign-in",
+      },
     });
     expect(response.statusCode).toBe(200);
     await app.close();

@@ -21,7 +21,8 @@ async function sourceFiles(directory) {
     if (excluded.has(entry.name)) continue;
     const path = join(directory, entry.name);
     if (entry.isDirectory()) files.push(...(await sourceFiles(path)));
-    else if (/\.(?:[cm]?[jt]s|tsx|jsx)$/.test(entry.name) && !/\.d\.[cm]?ts$/.test(entry.name)) files.push(path);
+    else if (/\.(?:[cm]?[jt]s|tsx|jsx)$/.test(entry.name) && !/\.d\.[cm]?ts$/.test(entry.name))
+      files.push(path);
   }
   return files;
 }
@@ -62,7 +63,8 @@ function imports(file, source) {
   return values;
 }
 function violation(importer, target) {
-  const product = /^(backend|frontend)\/src\//.test(importer) && !importer.startsWith("frontend/src/test-utils/");
+  const product =
+    /^(backend|frontend)\/src\//.test(importer) && !importer.startsWith("frontend/src/test-utils/");
   if (
     product &&
     (/^(backend|frontend)\/tests\//.test(target) ||
@@ -72,8 +74,10 @@ function violation(importer, target) {
     return "Product code cannot import test or Bruno tooling";
   if (importer.startsWith("frontend/") && /^(backend|bruno)\//.test(target))
     return "Frontend cannot import backend or Bruno source";
-  if (importer.startsWith("backend/") && target.startsWith("frontend/")) return "Backend cannot import frontend source";
-  if (importer.startsWith("backend/tests/") && target.startsWith("bruno/")) return "Backend tests cannot import Bruno";
+  if (importer.startsWith("backend/") && target.startsWith("frontend/"))
+    return "Backend cannot import frontend source";
+  if (importer.startsWith("backend/tests/") && target.startsWith("bruno/"))
+    return "Backend tests cannot import Bruno";
   return undefined;
 }
 /** @param {string} root @returns {Promise<Array<{importer: string, target: string, rule: string}>>} */
@@ -87,7 +91,8 @@ export async function checkBoundaries(root) {
       for (const specifier of imports(file, await readFile(file, "utf8"))) {
         const module = ts.resolveModuleName(specifier, file, compiler, ts.sys).resolvedModule;
         const fallback = specifier.startsWith(".") ? resolve(dirname(file), specifier) : undefined;
-        const found = module?.resolvedFileName ?? (fallback && existsSync(fallback) ? fallback : undefined);
+        const found =
+          module?.resolvedFileName ?? (fallback && existsSync(fallback) ? fallback : undefined);
         if (!found) continue;
         const target = relative(root, await realpath(found)).replaceAll("\\", "/");
         const rule = violation(importer, target);

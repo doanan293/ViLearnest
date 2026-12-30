@@ -50,7 +50,7 @@ describe("ProfileService", () => {
         facebookUrl: "https://facebook.com/an",
         websiteUrl: "https://andv.example.com/",
         bio: "Learning TypeScript",
-      })
+      }),
     );
   });
 
@@ -61,7 +61,7 @@ describe("ProfileService", () => {
       service.updateProfile("user-1", {
         name: "An Nguyen",
         dateOfBirth: "2999-01-01",
-      })
+      }),
     ).rejects.toBeInstanceOf(BadRequestError);
   });
 
@@ -72,7 +72,7 @@ describe("ProfileService", () => {
       service.updateProfile("user-1", {
         name: "An Nguyen",
         phoneNumber: "abc",
-      })
+      }),
     ).rejects.toBeInstanceOf(BadRequestError);
   });
 
@@ -87,7 +87,7 @@ describe("ProfileService", () => {
 
     expect(repository.updateProfile).toHaveBeenCalledWith(
       "user-1",
-      expect.objectContaining({ phoneNumber: "+84999888777", phoneVerified: false })
+      expect.objectContaining({ phoneNumber: "+84999888777", phoneVerified: false }),
     );
   });
 
@@ -102,13 +102,15 @@ describe("ProfileService", () => {
         id: "user-1",
         email: "an@example.com",
         profile: null,
-      })
+      }),
     );
   });
 
   it("lists users through the repository for admin screens", async () => {
     const repository = createRepository({
-      listUsers: jest.fn(async () => [{ ...baseUser, profile: { phoneNumber: "+84901234567", phoneVerified: false } }]),
+      listUsers: jest.fn(async () => [
+        { ...baseUser, profile: { phoneNumber: "+84901234567", phoneVerified: false } },
+      ]),
     });
     const service = new ProfileService(repository);
 

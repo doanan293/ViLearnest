@@ -5,7 +5,9 @@ if (!testDatabaseUrl) {
 
 const databaseName = decodeURIComponent(new URL(testDatabaseUrl).pathname.slice(1));
 if (!/(?:^|[_-])test(?:$|[_-])/i.test(databaseName)) {
-  throw new Error("TEST_DATABASE_URL database name must clearly identify an isolated test database");
+  throw new Error(
+    "TEST_DATABASE_URL database name must clearly identify an isolated test database",
+  );
 }
 
 process.env.DATABASE_URL = testDatabaseUrl;

@@ -59,7 +59,7 @@ export const coursesRoutes: FastifyPluginAsync = async (fastify) => {
         response: { 200: { type: "array", items: anySchema } },
       },
     },
-    async (request) => controller.listPublishedCourses(request)
+    async (request) => controller.listPublishedCourses(request),
   );
 
   fastify.get<{ Params: { slug: string } } & LocaleQuery>(
@@ -71,7 +71,7 @@ export const coursesRoutes: FastifyPluginAsync = async (fastify) => {
         response: { 200: anySchema, 404: errorResponseSchema },
       },
     },
-    async (request) => controller.getCourseBySlug(request)
+    async (request) => controller.getCourseBySlug(request),
   );
 
   fastify.get<{ Params: { slug: string } } & LocaleQuery>(
@@ -88,7 +88,7 @@ export const coursesRoutes: FastifyPluginAsync = async (fastify) => {
         },
       },
     },
-    async (request) => controller.getSidebarData(request)
+    async (request) => controller.getSidebarData(request),
   );
 
   fastify.get<{ Params: { lessonId: string } } & LocaleQuery>(
@@ -105,7 +105,7 @@ export const coursesRoutes: FastifyPluginAsync = async (fastify) => {
         },
       },
     },
-    async (request) => controller.getLessonContent(request)
+    async (request) => controller.getLessonContent(request),
   );
 
   fastify.get<LocaleQuery>(
@@ -119,7 +119,7 @@ export const coursesRoutes: FastifyPluginAsync = async (fastify) => {
         },
       },
     },
-    async (request) => controller.listEnrolledCourses(request)
+    async (request) => controller.listEnrolledCourses(request),
   );
 
   fastify.get<{ Params: { courseId: string } }>(
@@ -137,7 +137,7 @@ export const coursesRoutes: FastifyPluginAsync = async (fastify) => {
         },
       },
     },
-    async (request) => controller.isEnrolled(request)
+    async (request) => controller.isEnrolled(request),
   );
 
   fastify.post<{ Body: { courseId: string; locale?: string } }>(
@@ -159,7 +159,7 @@ export const coursesRoutes: FastifyPluginAsync = async (fastify) => {
         },
       },
     },
-    async (request) => controller.enroll(request)
+    async (request) => controller.enroll(request),
   );
 
   fastify.post<{ Body: { sessionId: string } }>(
@@ -176,7 +176,7 @@ export const coursesRoutes: FastifyPluginAsync = async (fastify) => {
         },
       },
     },
-    async (request) => controller.confirmCheckout(request)
+    async (request) => controller.confirmCheckout(request),
   );
 
   fastify.post<{ Body: { lessonId: string } }>(
@@ -192,6 +192,6 @@ export const coursesRoutes: FastifyPluginAsync = async (fastify) => {
         },
       },
     },
-    async (request) => controller.markComplete(request)
+    async (request) => controller.markComplete(request),
   );
 };
