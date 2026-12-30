@@ -33,7 +33,7 @@ __pycache__/
 /.worktrees/
 
 # Large sample course media (restored from a private Kaggle dataset)
-/apps/backend/sample-courses/
+/apps/backend/scripts/sample-courses/
 
 # Final report and slides (published as a GitHub Release, see README)
 /docs/presentation/*.pptx

@@ -34,8 +34,8 @@ jest.mock("@/i18n/navigation", () => ({
   ),
 }));
 
-jest.mock("@/hooks/use-construct-url", () => ({
-  useConstructUrl: (key: string) => `https://assets.test/${key}`,
+jest.mock("@/lib/storage-url", () => ({
+  storageUrl: (key: string) => `https://assets.test/${key}`,
 }));
 
 function createQueryClient() {

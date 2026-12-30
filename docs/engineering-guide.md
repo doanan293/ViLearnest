@@ -147,7 +147,7 @@ impl GetCourse {
 
 - No secret in the repository [gitleaks], and no file over 2 MB [repo-checks]
 - Dockerfiles follow the usual good practice [hadolint]
-- Every variable has a line in the matching `.env.example`, without a value [repo-checks]
+- Every variable has a line in the one `.env.example`, without a value [repo-checks]
 - A setting missing in production stops the start and is named. Secrets are never logged [review]
 - Test traces and reports can hold session data. They stay local [review]
 

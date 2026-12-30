@@ -11,10 +11,10 @@ The collection has eight independently runnable folders: system, auth, profile, 
 
 ## Local prerequisites
 
-Install with `npm ci`. The API and the helper use the same isolated PostgreSQL database, whose name must contain `test`; the helper refuses any other name and reads no `.env` file.
+Install with `npm ci` and start the database with `npm run dev:stack`. The API and the helper use the same isolated PostgreSQL database, whose name must contain `test`; the helper refuses any other name and reads no `.env` file.
 
 ```sh
-export TEST_DATABASE_URL=postgres://postgres:local@localhost:5440/vilearnest_test
+export TEST_DATABASE_URL=postgres://postgres:local@localhost:5432/vilearnest_test
 DATABASE_URL="$TEST_DATABASE_URL" npm run migrate
 (cd apps/backend && APP_ENV=development DATABASE_URL="$TEST_DATABASE_URL" cargo run --bin backend-http)
 ```
@@ -29,7 +29,12 @@ The helper binds only `127.0.0.1:5001`, requires explicit activation and a helpe
 
 The API stores only hashes of emailed codes, so the helper finds a code by trying all of them. Sign-ins are limited per visitor; the collection therefore signs a new visitor address for each, with `proxySharedSecret` from the environment, which must equal the API's `PROXY_SHARED_SECRET`.
 
-Core suites need the backend, database and helper. They do not preflight or contact S3/Stripe. Payment needs a real Stripe **test** secret key and webhook secret. Storage needs an S3-compatible service, for example a local MinIO container: give the API and the helper the same `AWS_*` variables.
+Core suites need the backend, database and helper. They do not preflight or contact S3/Stripe. Payment needs a real Stripe **test** secret key and webhook secret. Storage uses the local one of `npm run dev:stack`. The API knows it; give the helper the same values:
+
+```sh
+export AWS_ACCESS_KEY_ID=mock-access-key AWS_SECRET_ACCESS_KEY=mock-secret-key AWS_REGION=us-east-1
+export AWS_ENDPOINT_URL_S3=http://127.0.0.1:9000 AWS_BUCKET_NAME=mock-bucket
+```
 
 Run one CLI command at a time: the admin suite compares totals of the whole database.
 

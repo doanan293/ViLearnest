@@ -35,7 +35,7 @@ const servers = {
     PUBLIC_API_URL: WEB,
     INTERNAL_API_URL: API,
     PROXY_SHARED_SECRET,
-    NEXT_PUBLIC_S3_BUCKET_NAME_IMAGES: "vilearnest-e2e-unused",
+    NEXT_PUBLIC_STORAGE_URL: "http://localhost:9000/mock-bucket",
   },
 };
 

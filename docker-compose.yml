@@ -1,4 +1,4 @@
-# Local work: `docker compose up database` for the database only, `docker compose up` with the API.
+# What local work needs, with nothing in the cloud. `npm run dev` starts it.
 services:
   database:
     image: postgres:17
@@ -7,26 +7,56 @@ services:
       POSTGRES_DB: vilearnest
     ports: ["127.0.0.1:5432:5432"]
     volumes: ["database:/var/lib/postgresql/data"]
+    configs:
+      - source: test-database
+        target: /docker-entrypoint-initdb.d/test-database.sql
     healthcheck:
-      test: ["CMD", "pg_isready", "-U", "postgres"]
+      # Over TCP: while the image prepares itself it only listens on a socket.
+      test: ["CMD", "pg_isready", "-U", "postgres", "-h", "127.0.0.1"]
       interval: 2s
       retries: 30
 
-  migrate:
-    build: &build apps/backend
-    command: ["migrate"]
-    environment: &environment
-      APP_ENV: development
-      DATABASE_URL: postgres://postgres:local@database:5432/vilearnest
-    depends_on:
-      database: { condition: service_healthy }
+  # Files, the same way as Amazon S3. Look at them on http://localhost:9001.
+  storage:
+    image: rustfs/rustfs:1.1.0
+    environment: &storage
+      RUSTFS_ACCESS_KEY: mock-access-key
+      RUSTFS_SECRET_KEY: mock-secret-key
+      RUSTFS_CORS_ALLOWED_ORIGINS: http://localhost:3000
+    ports: ["127.0.0.1:9000:9000", "127.0.0.1:9001:9001"]
+    volumes: ["storage:/data"]
+    healthcheck:
+      test: ["CMD", "curl", "--fail", "--silent", "http://localhost:9000/health/ready"]
+      interval: 2s
+      retries: 30
 
-  backend:
-    build: *build
-    environment: *environment
-    ports: ["127.0.0.1:5000:5000"]
+  # Makes the bucket, and lets everybody read its files as in production.
+  bucket:
+    image: rustfs/rustfs:1.1.0
+    environment: *storage
     depends_on:
-      migrate: { condition: service_completed_successfully }
+      storage: { condition: service_healthy }
+    entrypoint: ["sh", "-euc"]
+    command:
+      - |
+        login="$$RUSTFS_ACCESS_KEY:$$RUSTFS_SECRET_KEY"
+        put() {
+          curl --fail --silent --show-error --aws-sigv4 aws:amz:us-east-1:s3 \
+            --user "$$login" --request PUT "$$@"
+        }
+        put http://storage:9000/mock-bucket
+        put "http://storage:9000/mock-bucket?policy" --data '{
+          "Version": "2012-10-17",
+          "Statement": [{
+            "Effect": "Allow", "Principal": "*",
+            "Action": "s3:GetObject", "Resource": "arn:aws:s3:::mock-bucket/*"
+          }]
+        }'
+
+configs:
+  test-database:
+    content: CREATE DATABASE vilearnest_test;
 
 volumes:
   database:
+  storage:

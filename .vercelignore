@@ -7,3 +7,5 @@
 **/coverage
 bruno
 docs
+apps/backend/scripts/sample-courses
+apps/backend/target

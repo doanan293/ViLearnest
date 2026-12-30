@@ -5,7 +5,7 @@ import { useTranslations } from "next-intl";
 import { Badge } from "@/components/ui/badge";
 import { Separator } from "@/components/ui/separator";
 import { categoryLabel, levelLabel } from "@/lib/course-labels";
-import { env } from "@/lib/env";
+import { storageUrl } from "@/lib/storage-url";
 import { RenderDescription } from "./RenderDescription";
 
 /** Cover, title and description of a course. */
@@ -16,7 +16,7 @@ export function CourseOverview({ course }: { course: CourseDetail }) {
     <>
       <div className="relative aspect-video w-full overflow-hidden rounded-xl shadow-lg">
         <Image
-          src={`https://${env.NEXT_PUBLIC_S3_BUCKET_NAME_IMAGES}.t3.storage.dev/${course.fileKey}`}
+          src={storageUrl(course.fileKey)}
           alt={course.title}
           fill
           className="object-cover"

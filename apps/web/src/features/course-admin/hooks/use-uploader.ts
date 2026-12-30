@@ -1,8 +1,8 @@
 import { useTranslations } from "next-intl";
 import { useEffect, useState } from "react";
 import { toast } from "sonner";
-import { useConstructUrl } from "@/hooks/use-construct-url";
 import { useDeleteFileMutation, useFileUploadMutation } from "@/hooks/use-file-upload-mutations";
+import { storageUrl } from "@/lib/storage-url";
 
 type UploaderState =
   | { status: "empty" | "failed" }
@@ -17,7 +17,7 @@ interface UploaderOptions {
 /** One file of a form: sends it to the storage at once and removes it again. */
 export function useUploader({ onChange, value }: UploaderOptions) {
   const t = useTranslations("toasts");
-  const savedUrl = useConstructUrl(value ?? "");
+  const savedUrl = storageUrl(value ?? "");
   const { mutateAsync: uploadFile } = useFileUploadMutation();
   const { mutateAsync: deleteFile } = useDeleteFileMutation();
   const [state, setState] = useState<UploaderState>(

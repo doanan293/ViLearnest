@@ -4,7 +4,7 @@ import { fileURLToPath } from "node:url";
 
 const rootDir = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "../..");
 const fixturesDir = path.join(rootDir, "bruno", "fixtures");
-const sampleCoursesDir = path.join(rootDir, "apps", "backend", "sample-courses");
+const sampleCoursesDir = path.join(rootDir, "apps", "backend", "scripts", "sample-courses");
 
 const onePixelPng = Buffer.from(
   "iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mP8/x8AAwMCAO+/p9sAAAAASUVORK5CYII=",

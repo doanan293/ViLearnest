@@ -5,7 +5,7 @@ import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
 import { RenderDescription } from "@/features/courses";
 import { useConfetti } from "@/hooks/use-confetti";
-import { useConstructUrl } from "@/hooks/use-construct-url";
+import { storageUrl } from "@/lib/storage-url";
 import { useCompleteLessonMutation } from "../hooks/use-complete-lesson-mutation";
 import { useLessonContentQuery } from "../hooks/use-course-player-query";
 import { LessonSkeleton } from "./LessonSkeleton";
@@ -27,8 +27,8 @@ function VideoPlayer({
   thumbnailKey: string;
   videoKey: string;
 }) {
-  const videoUrl = useConstructUrl(videoKey);
-  const thumbnailUrl = useConstructUrl(thumbnailKey);
+  const videoUrl = storageUrl(videoKey);
+  const thumbnailUrl = storageUrl(thumbnailKey);
 
   if (!videoKey) {
     return (

@@ -39,14 +39,15 @@ function sourceProblems(sources) {
 }
 
 function settingsProblems(sources) {
-  const isWeb = ({ path }) => /^apps\/web\/(?:src\/|next\.config)/.test(path);
-  const isApi = ({ path }) => path === "apps/backend/crates/http/src/settings.rs";
-  return [
-    ["apps/web/.env.example", isWeb],
-    ["apps/backend/.env.example", isApi],
-  ].flatMap(([examplePath, isReader]) =>
-    checkEnvExample({ examplePath, example: read(examplePath), sources: sources.filter(isReader) }),
-  );
+  const isReader = ({ path }) =>
+    /^apps\/web\/(?:src\/|next\.config)/.test(path) ||
+    path === "apps/backend/crates/http/src/settings.rs";
+  const examplePath = ".env.example";
+  return checkEnvExample({
+    examplePath,
+    example: read(examplePath),
+    sources: sources.filter(isReader),
+  });
 }
 
 function crateProblems() {

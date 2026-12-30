@@ -3,7 +3,7 @@ describe("avatarUrl", () => {
     jest.resetModules();
     jest.doMock("@/lib/env", () => ({
       env: {
-        NEXT_PUBLIC_S3_BUCKET_NAME_IMAGES: "andv-images",
+        NEXT_PUBLIC_STORAGE_URL: "https://andv-images.t3.storage.dev",
       },
     }));
   });

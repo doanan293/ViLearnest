@@ -20,8 +20,8 @@ Learning platform: a Next.js web app, a Rust API, and later a React Native app, 
 - `npm run verify`: every static check and unit test for both languages
 - `npm run check:fix`: format and apply safe fixes
 - `npm run openapi` then `npm run openapi:types`: after a change to the API, renew its document and types
-- `npm run dev`: start the API and the web
-- `npm run test:backend:db`, `test:e2e`, `test:api:core`: need a database, see `docs/testing/`
+- `npm run dev`: start PostgreSQL, the file storage, the API and the web, all on this computer
+- `npm run test:backend:db`, `test:e2e`, `test:api:core`: need the database of `npm run dev:stack`, see `docs/testing/`
 
 ### API, in `apps/backend`
 
@@ -48,8 +48,7 @@ Learning platform: a Next.js web app, a Rust API, and later a React Native app, 
 - Before saying a task is done, run `npm run verify`. It must pass.
 - When a check fails, fix the code. Never bypass a hook (`--no-verify`), silence a rule or loosen one.
 - Commit with a Conventional Commit subject. Push only when asked. There are no pull requests: CI runs on every push.
-- Never read, print or commit `.env` files. An old `backend/.env` on the owner's machine points at the
-  live database: do not run servers, scripts, migrations or tests with it.
+- Never read, print or commit `.env` files. The only one is in the root, and local work needs none
 - Follow the current plan in `docs/superpowers/plans/`.
 - When a skill and the engineering guide disagree, the guide wins.
 - When a requirement is unclear, ask.

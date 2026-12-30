@@ -6,7 +6,7 @@ import { fileURLToPath } from "node:url";
 import { parseArgs } from "node:util";
 
 const ROOT_DIR = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
-const DEFAULT_OUTPUT_ROOT = path.join(ROOT_DIR, "sample-courses");
+const DEFAULT_OUTPUT_ROOT = path.join(ROOT_DIR, "scripts", "sample-courses");
 const OUTPUT_TEMPLATE = "%(playlist_index)03d-%(title).200B.%(ext)s";
 const DEFAULT_CHAPTER_TITLE = "Nội dung khóa học";
 const DEFAULT_SMALL_DESCRIPTION =
@@ -674,7 +674,7 @@ function printHelp() {
 
 Options:
   --dry-run       Fetch metadata and write manifests without downloading videos.
-  --output-root   Root directory for generated batch courses. Defaults to apps/backend/sample-courses.
+  --output-root   Root directory for generated batch courses. Defaults to apps/backend/scripts/sample-courses.
   --only          Prepare only one catalog slug in batch mode. Can be repeated.
 `);
 }

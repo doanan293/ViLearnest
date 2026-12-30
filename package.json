@@ -8,9 +8,10 @@
     "packages/*"
   ],
   "scripts": {
-    "dev": "concurrently --kill-others --names api,web \"npm run dev:api\" \"npm run dev --workspace=@vilearnest/web\"",
-    "dev:api": "cd apps/backend && set -a; [ ! -f .env ] || . ./.env; cargo run --bin backend-http",
-    "build": "npm run build --workspaces --if-present",
+    "dev": "npm run dev:stack && node --env-file-if-exists=.env node_modules/.bin/concurrently --kill-others --names api,web \"npm run dev:api\" \"npm run dev --workspace=@vilearnest/web\"",
+    "dev:stack": "docker compose up --detach --wait database storage && docker compose run --rm bucket",
+    "dev:api": "sh apps/backend/scripts/dev.sh",
+    "build": "node --env-file-if-exists=.env node_modules/.bin/concurrently --raw \"npm run build --workspaces --if-present\"",
     "test": "npm run test:unit",
     "test:watch": "npm run test:watch --workspaces --if-present",
     "test:api": "node bruno/tooling/run.mjs all",

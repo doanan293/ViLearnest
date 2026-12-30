@@ -4,6 +4,8 @@ import createNextIntlPlugin from "next-intl/plugin";
 
 const withNextIntl = createNextIntlPlugin("./src/i18n/request.ts");
 
+const storage = new URL(process.env.NEXT_PUBLIC_STORAGE_URL || "http://localhost:9000/mock-bucket");
+
 const nextConfig: NextConfig = {
   env: {
     PUBLIC_API_URL: process.env.PUBLIC_API_URL || "http://localhost:5000",
@@ -19,7 +21,9 @@ const nextConfig: NextConfig = {
     optimizePackageImports: readdirSync("src/features").map((name) => `@/features/${name}`),
   },
   images: {
-    remotePatterns: [{ hostname: "andv-lms.t3.storage.dev", port: "", protocol: "https" }],
+    remotePatterns: [new URL(`${storage.href.replace(/\/$/, "")}/**`)],
+    // Next.js refuses pictures from this computer, which is where the local storage is.
+    dangerouslyAllowLocalIP: storage.hostname === "localhost",
   },
   webpack: (config) => {
     config.resolve.extensionAlias = {

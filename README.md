@@ -78,11 +78,9 @@ http ──► application ──► domain
 *   For the checks: `cargo-nextest`, `cargo-deny` and [gitleaks](https://github.com/gitleaks/gitleaks)
 *   [Stripe CLI](https://docs.stripe.com/stripe-cli) (for testing payments locally)
 
-Locally the API only needs PostgreSQL. These services make the rest work (keys go into the `.env` files below):
-*   **PostgreSQL**: an app database, plus an isolated `*_test` database for integration, Bruno and browser tests.
-*   **S3-compatible storage** (AWS S3, Cloudflare R2, Tigris, ...): one bucket and an access key pair, with CORS as shown in [S3 Storage Bucket Policy](#-s3-storage-bucket-policy).
+Docker runs PostgreSQL and the file storage, so nothing else is needed. Emails are written to the log of the API. To try a real provider locally, use its test keys:
 *   **Stripe** (test mode): secret key and webhook signing secret.
-*   **Resend**: API key and a verified sender (emails are written to the log when the key is empty).
+*   **Resend**: API key and a verified sender.
 *   **OAuth apps**: GitHub OAuth app and Google OAuth client, with callbacks `<API_BASE_URL>/api/auth/callback/github` and `.../google`.
 
 ### 💻 Step-by-Step Installation
@@ -98,43 +96,37 @@ Locally the API only needs PostgreSQL. These services make the rest work (keys g
     npm ci
     ```
 
-3.  **Populate Local Environment Variables:**
-    Copy each template and fill in the values; every variable is described in its file:
+3.  **Start Everything:**
     ```bash
-    cp apps/backend/.env.example apps/backend/.env
-    cp apps/web/.env.example apps/web/.env
+    npm run dev
     ```
+    This starts PostgreSQL and the storage in Docker, migrates the local database, and starts the API and the web app:
 
-4.  **Start and Migrate the Database:**
-    ```bash
-    docker compose up -d database
-    DATABASE_URL=postgres://postgres:local@localhost:5432/vilearnest npm run migrate
-    ```
-    Put the same address into `apps/backend/.env`.
+    | Address | What it is |
+    |---|---|
+    | [localhost:3000](http://localhost:3000) | Web app |
+    | [localhost:5000/docs](http://localhost:5000/docs) | Description of the API |
+    | [localhost:9001](http://localhost:9001) | Files; sign in with `mock-access-key` and `mock-secret-key` |
+    | `localhost:5432` | PostgreSQL, user `postgres`, password `local`, database `vilearnest` |
 
-5.  **Set Up Local Stripe Webhooks:**
-    To receive payment confirmation events on your local machine, run the Stripe CLI listening daemon:
+    `docker compose down` stops the two containers and keeps their data.
+
+4.  **Real Providers (optional):**
+    Copy `.env.example` to `.env` and fill in only the lines of the provider. It is the only settings file, for the API and the web. Do not put addresses or keys of production in it.
+
+    For payments, the Stripe CLI passes the events on. It prints the value for `STRIPE_WEBHOOK_SECRET`:
     ```bash
     stripe listen --forward-to localhost:5000/api/v1/webhooks/stripe
     ```
-    Copy the outputted webhook signature secret (starts with `whsec_`) and insert it into `apps/backend/.env` as `STRIPE_WEBHOOK_SECRET`.
 
-6.  **Run Every Check:**
+5.  **Run Every Check:**
     ```bash
     npm run verify
     ```
     Tests that need a database are under [Test ownership and browser verification](#test-ownership-and-browser-verification).
 
-7.  **Run Development Servers:**
-    This starts the API and the web app:
-    ```bash
-    npm run dev
-    ```
-
-    Open the web app at [http://localhost:3000](http://localhost:3000). The API describes itself at [http://localhost:5000/docs](http://localhost:5000/docs).
-
-8.  **Sample Courses (optional):**
-    The sample course media (`apps/backend/sample-courses/`) is too large for git and is ignored. It will be restored from a private Kaggle dataset; until then, regenerate it with `npm run sample-courses:prepare` (needs `yt-dlp`; `ffmpeg` for full downloads), then load it from `apps/backend` with `cargo run --bin import_courses -- --help`.
+6.  **Sample Courses (optional):**
+    The sample course media (`apps/backend/scripts/sample-courses/`) is too large for git and is ignored. It will be restored from a private Kaggle dataset; until then, regenerate it with `npm run sample-courses:prepare` (needs `yt-dlp`; `ffmpeg` for full downloads), then load it from `apps/backend` with `cargo run --bin import_courses -- --help`.
 
 ### 📄 Final Report and Slides
 The final report (`report.docx`) and slide decks (`*.pptx`) are not tracked in git. Download them from the [docs-2026 GitHub Release](https://github.com/doanan293/ViLearnest/releases/tag/docs-2026). The slides can be rebuilt with `node docs/presentation/build_presentation.js`.
@@ -192,7 +184,7 @@ Ensure your S3 bucket (or Cloudflare R2 bucket) has appropriate CORS (Cross-Orig
 
 ### 🌐 Deploying to Production
 1.  **Frontend (Next.js)**: Connect your GitHub repository to [Vercel](https://vercel.com). Configure all environment variables and build using `npm run build`.
-2.  **API**: `apps/backend/Dockerfile` builds one image with the server and `migrate`. Run it on any host for containers, with the variables of `apps/backend/.env.example`; migrate first, with the direct address of the database.
+2.  **API**: `apps/backend/Dockerfile` builds one image with the server and `migrate`. Run it on any host for containers, with the variables of `.env.example`; migrate first, with the direct address of the database.
 3.  Set `API_BASE_URL` and the web's `PUBLIC_API_URL` to the address of the web app, `INTERNAL_API_URL` to the address of the API, and the same `PROXY_SHARED_SECRET` in both.
 
 ---

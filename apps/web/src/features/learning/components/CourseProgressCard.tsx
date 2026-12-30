@@ -6,9 +6,9 @@ import { Badge } from "@/components/ui/badge";
 import { buttonVariants } from "@/components/ui/button";
 import { Card, CardContent } from "@/components/ui/card";
 import { Progress } from "@/components/ui/progress";
-import { useConstructUrl } from "@/hooks/use-construct-url";
 import { Link } from "@/i18n/navigation";
 import { levelLabel } from "@/lib/course-labels";
+import { storageUrl } from "@/lib/storage-url";
 import { useCourseSidebarIntentPrefetch } from "../hooks/use-course-player-query";
 import { progressPercentage } from "../lib/course-progress";
 
@@ -17,7 +17,7 @@ interface iAppProps {
 }
 
 export function CourseProgressCard({ data }: iAppProps) {
-  const thumbnailUrl = useConstructUrl(data.fileKey);
+  const thumbnailUrl = storageUrl(data.fileKey);
   const tCourses = useTranslations("courses");
   const tDashboard = useTranslations("dashboard");
   const prefetchCourseSidebar = useCourseSidebarIntentPrefetch(data.slug);

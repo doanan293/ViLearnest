@@ -1,6 +1,6 @@
 // `src/lib/env.ts` refuses to load without these.
 process.env.PUBLIC_API_URL = "http://api.test";
-process.env.NEXT_PUBLIC_S3_BUCKET_NAME_IMAGES = "test-bucket";
+process.env.NEXT_PUBLIC_STORAGE_URL = "https://files.test/bucket";
 
 /** @type {import("jest").Config} */
 const config = {

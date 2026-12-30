@@ -1,7 +1,5 @@
 import { NextResponse } from "next/server";
-import { env } from "@/lib/env";
-
-const allowedAvatarHost = `${env.NEXT_PUBLIC_S3_BUCKET_NAME_IMAGES}.t3.storage.dev`;
+import { isStorageUrl } from "@/lib/storage-url";
 
 export async function GET(request: Request) {
   const sourceUrl = new URL(request.url).searchParams.get("url");
@@ -16,7 +14,7 @@ export async function GET(request: Request) {
     return new NextResponse("Invalid avatar URL", { status: 400 });
   }
 
-  if (source.protocol !== "https:" || source.hostname !== allowedAvatarHost) {
+  if (!isStorageUrl(source)) {
     return new NextResponse("Avatar URL is not allowed", { status: 400 });
   }
 

@@ -14,9 +14,9 @@ import {
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
 import { Skeleton } from "@/components/ui/skeleton";
-import { useConstructUrl } from "@/hooks/use-construct-url";
 import { Link } from "@/i18n/navigation";
 import { levelLabel } from "@/lib/course-labels";
+import { storageUrl } from "@/lib/storage-url";
 import { useAdminCourseIntentPrefetch } from "../hooks/use-admin-course-queries";
 
 interface iAppProps {
@@ -24,7 +24,7 @@ interface iAppProps {
 }
 
 export function AdminCourseCard({ data }: iAppProps) {
-  const thumbnailUrl = useConstructUrl(data.fileKey);
+  const thumbnailUrl = storageUrl(data.fileKey);
   const t = useTranslations("admin");
   const tCourses = useTranslations("courses");
   const prefetchAdminCourse = useAdminCourseIntentPrefetch(data.id);

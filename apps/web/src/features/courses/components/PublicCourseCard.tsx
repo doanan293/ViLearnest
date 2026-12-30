@@ -9,16 +9,16 @@ import { buttonVariants } from "@/components/ui/button";
 import { Card, CardContent } from "@/components/ui/card";
 import { Skeleton } from "@/components/ui/skeleton";
 import { useEnrollmentStatusIntentPrefetch } from "@/features/enrollments";
-import { useConstructUrl } from "@/hooks/use-construct-url";
 import { Link } from "@/i18n/navigation";
 import { categoryLabel, levelLabel } from "@/lib/course-labels";
+import { storageUrl } from "@/lib/storage-url";
 
 interface iAppProps {
   data: CourseSummary;
 }
 
 export function PublicCourseCard({ data }: iAppProps) {
-  const thumbnailUrl = useConstructUrl(data.fileKey);
+  const thumbnailUrl = storageUrl(data.fileKey);
   const t = useTranslations("courses");
   const prefetchEnrollmentStatus = useEnrollmentStatusIntentPrefetch(data.id);
 

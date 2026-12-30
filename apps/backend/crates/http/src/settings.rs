@@ -28,6 +28,9 @@ const DEVELOPMENT: [(&str, &str); 14] = [
     ("stripe_secret_key", "mock-secret-key"),
     ("stripe_webhook_secret", "mock-webhook-secret"),
 ];
+/// The storage in `docker-compose.yml`, used in development unless another one is given.
+/// With a name instead of a number, S3 clients would look for the bucket at `mock-bucket.localhost`.
+const DEVELOPMENT_STORAGE: (&str, &str) = ("aws_endpoint_url_s3", "http://127.0.0.1:9000");
 /// Used everywhere when nothing else is given.
 const DEFAULTS: [(&str, &str); 4] = [
     ("app_env", "production"),
@@ -132,7 +135,9 @@ impl Settings {
             .is_some_and(|value| value == "development");
         let mut figment = Figment::from(Serialized::defaults(BTreeMap::from(DEFAULTS)));
         if is_development {
-            figment = figment.merge(Serialized::defaults(BTreeMap::from(DEVELOPMENT)));
+            figment = figment
+                .merge(Serialized::defaults(BTreeMap::from(DEVELOPMENT)))
+                .merge(DEVELOPMENT_STORAGE);
         } else if let Some((name, _)) = given.iter().find(|(_, value)| value.starts_with("mock-")) {
             return Err(SettingsError::Invalid(name.to_uppercase()));
         }
@@ -280,6 +285,19 @@ mod tests {
         assert!(Settings::read(variables(&[("APP_ENV", "development"), database])).is_ok());
         let error = Settings::read(variables(&[("APP_ENV", "development")])).unwrap_err();
         assert_eq!(error, SettingsError::Missing("DATABASE_URL".to_owned()));
+    }
+
+    #[test]
+    fn only_development_uses_the_local_storage() {
+        let given = [
+            ("APP_ENV", "development"),
+            ("DATABASE_URL", "postgres://localhost/app"),
+        ];
+        let local = Settings::read(variables(&given)).unwrap();
+        let address = Url::parse("http://127.0.0.1:9000").unwrap();
+        assert_eq!(local.aws_endpoint_url_s3, Some(address));
+        let live = Settings::read(production()).unwrap();
+        assert_eq!(live.aws_endpoint_url_s3, None);
     }
 
     #[test]
