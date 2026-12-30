@@ -1,55 +1,54 @@
-# Whole-repository refactor: monorepo layout, clean architecture, enforced rules
+# Whole-repository refactor: Rust API, feature-based web, enforced rules
 
-Date: 2026-12-30
-Status: approved in chat; implementation plan in docs/superpowers/plans
+Date: 2026-12-30, rewritten the same day when the owner moved the API from Fastify to Rust
+Status: draft, waiting for the owner's approval
 
 Items marked **(proposed)** are the author's calls, not the owner's words. Everything else was
 decided in chat.
 
 ## Intent
 
-ViLearnest is mostly written by coding agents. Today, few rules stop an agent from putting code in
-the wrong place or weakening types: there are no git hooks, no CI, and the backend mixes HTTP,
-business rules, Drizzle and Stripe types. The owner likes how their
-`uv-monorepo-template` works (`~/personal/resource/uv-monorepo-template` on this machine: short
-`AGENTS.md`, one engineering guide, a named check for each rule) and wants the same quality here,
-adapted to Node rather than copied. A React Native app will join this repository later.
+The owner wants the whole backend rewritten in Rust with Axum. They like Rust and its speed, and
+want one quality standard for a repository that is mostly written by coding agents: today few rules
+stop an agent from putting code in the wrong place. The model is the owner's
+`uv-monorepo-template` (`~/personal/resource/uv-monorepo-template`): a short `AGENTS.md`, one
+engineering guide, a named check for each rule, and reuse of popular libraries before new code. A
+React Native app will join this repository later.
 
 ## Goals
 
+- The API is 100% Rust, including sign-in, in Clean Architecture. No Node process serves the API.
 - One monorepo that can take a mobile app and more services without another restructure.
-- API in Clean Architecture on Fastify; web stays feature-based.
-- Every import rule and most code rules fail a command, so an agent sees its mistake.
-- One source of truth for API request and response types, shared by API, web and later mobile.
+- Every layer rule and most code rules fail a command, so an agent sees its mistake.
+- One source of truth for API types: the Rust code, from which web and mobile types are generated.
 - A thorough refactor: Bruno, web and the API contract change wherever that gives a better result.
 
 ## Non-goals
 
 - Building the mobile app, or installing Expo packages.
 - HLS, transcoding, a video worker, private video delivery. They get their own spec.
-- Changing language or framework (Go, Rust and NestJS were considered or are out).
-- New product features or a visual redesign. Pages look and behave the same, apart from caching and the fixes
-  listed under "Defects fixed on the way".
+- New product features or a visual redesign. Pages look and behave the same, apart from caching and
+  the fixes listed under "Defects fixed on the way".
+- Rewriting the web or the HTTP test tools in Rust.
 
 ## Must not happen
 
 - Losing or corrupting users, passwords, linked social accounts, enrollments, payments or progress.
-- Changing `/api/v1/webhooks/stripe` or the `/api/auth/*` paths. Stripe and the OAuth providers have
-  them registered.
+- Changing `/api/v1/webhooks/stripe`, `/api/auth/callback/google` or `/api/auth/callback/github`.
+  Stripe and the OAuth providers have them registered.
+- Home-made cryptography, or a security-critical library that few people use.
 - Making a check pass by loosening it, skipping tests, or adding ignore comments.
 
 ## Approaches considered
 
 | Choice | Options | Picked |
 |---|---|---|
-| Location | Keep `backend/`; or `services/api/` | `services/api/` (owner's pick): ready for more services |
-| API structure | Layer first (`domain/`, `application/`, ...); or module first (`modules/courses/domain`, ...) | Layer first: same as the owner's template, and courses, enrollments and lessons share many rules, so modules would import each other. Trade-off: one feature spans several folders |
+| Sign-in | Better Auth moved into Next.js; written in Rust; a community Rust port of Better Auth | Written in Rust (owner's pick) from popular libraries. The ports have about 60 to 1,000 downloads a week, too few for security code |
+| Framework and database | Axum + SQLx; Axum + SeaORM; Loco | Axum + SQLx (owner's pick): SQL is checked against the schema at build time. SeaORM needs less SQL but finds more mistakes only at run time; Loco brings its own structure, which fights Clean Architecture |
+| Layers | Modules in one crate; or one crate per layer | One crate per layer **(proposed)**: a layer cannot use what its `Cargo.toml` does not list, so the compiler enforces the main rule |
+| Switch-over | Replace endpoint by endpoint; or build beside the old API and switch once | Build beside, switch once **(proposed)**: two servers sharing sign-in state would be extra work that is then thrown away |
+| Hosting | Vercel's native Rust runtime (beta, needs its own crate); a container on Vercel; another host | A container on Vercel **(proposed)**: a normal Axum server that also runs unchanged elsewhere |
 | Delivery | Several specs; or one | One spec and one plan (owner's pick) |
-
-Common Fastify practice is plugins grouped by feature, often loaded with `@fastify/autoload`.
-Fastify has no official clean architecture. The two fit together: Fastify plugins stay, but only in
-the `api` layer, and everything inside that layer knows nothing about Fastify. Autoload is not used,
-because explicit registration is easier for an agent and a type checker to follow **(proposed)**.
 
 ## Target layout
 
@@ -58,142 +57,177 @@ apps/
   web/                    # Next.js, was frontend/
   mobile/                 # later, not created now
 services/
-  api/                    # Fastify, was backend/
+  api/                    # Rust, replaces backend/
+    crates/{domain,application,infra,http}/
+    migrations/  .sqlx/  Dockerfile  openapi.json
 packages/
-  contracts/              # Zod schemas and types of the HTTP API
-  api-client/             # typed fetch client built on contracts
+  api-client/             # TypeScript types generated from openapi.json, and a typed fetch client
+  test-support/           # TypeScript fixtures for browser and HTTP tests
+  repo-checks/            # small rule checks no popular tool covers
   tsconfig/               # shared strict compiler settings
 bruno/                    # HTTP collections and tooling
 docs/                     # engineering-guide.md, testing/, report/, presentation/
-.github/                  # workflows, PR template, CONTRIBUTING.md
+Cargo.toml  Cargo.lock  rust-toolchain.toml  rustfmt.toml  clippy.toml  deny.toml
 AGENTS.md  CLAUDE.md  biome.json  lefthook.yml  .dependency-cruiser.cjs
 ```
 
-`apps/web` instead of `frontend` is **(proposed)**: a second client makes "frontend" ambiguous.
-The package manager stays npm (owner's decision; pnpm was considered). npm lets code import a package
-it does not declare, so dependency-cruiser rejects that instead, and a repository check requires one
-version of each shared dependency across workspaces. npm workspaces are
-`apps/*`, `services/*`, `packages/*` and `bruno`. Package names: `@vilearnest/web`,
-`@vilearnest/api`, `@vilearnest/contracts`, `@vilearnest/api-client`, `@vilearnest/tsconfig`.
-Move files with `git mv`, in commits that contain only the move and path fixes.
-
-This replaces the "four root directories" rule in the current `AGENTS.md`. The rule that scripts
-live with their owner stays.
+One Cargo workspace covers `services/*/crates/*`; npm workspaces cover `apps/*`, `packages/*` and
+`bruno`. The package manager stays npm (owner's decision). The Rust toolchain version is pinned.
+Files that move use `git mv`, in commits that contain only the move and path fixes. `backend/` stays
+where it is, unchanged, until the Rust API replaces it; then it is deleted.
 
 ## API: `services/api`
 
 ```
-src/
-  domain/<subdomain>/         # courses, enrollments, learning, users, storage
-  application/<feature>/      # courses, enrollments, learning, profiles, storage, dashboard, accounts
-  infra/<adapter>/            # drizzle, stripe, s3, better-auth, email, arcjet
-  api/                        # app.ts, container.ts, errors.ts, auth.ts, routes/
-  shared/                     # settings.ts, errors.ts, locale.ts
-  index.ts                    # starts the server
-scripts/                      # import-courses, apply-course-translations, ...
-drizzle/                      # migrations, unchanged history
-tests/                        # mirrors src/, plus integration/, support/, fakes/
+http ──► application ──► domain
+  └────► infra ────────► domain
 ```
 
-The entry file stays `src/index.ts` and keeps importing `fastify`: Vercel detects it that way.
-
-| Layer | Contains | May import |
+| Crate | Contains | May use |
 |---|---|---|
-| `domain` | Entities, business rules, ports (interfaces), domain errors | `shared` |
-| `application` | Use cases | `domain`, `shared` |
-| `infra` | Adapters that implement ports | `domain`, `shared`, SDKs, drivers |
-| `api` | Routes, session guard, error mapping | `application`, `shared`, `domain` types, contracts; `infra` only from `container.ts` |
-| `shared` | Settings, base errors, locale | Zod only |
+| `domain` | Entities, business rules, ports (traits), domain errors | `thiserror`, `uuid`, a date library; no I/O, no async runtime |
+| `application` | Use cases | `domain` |
+| `infra` | Adapters for the ports: SQLx, Stripe, S3, email, OAuth, password hashing, clock | `domain`, drivers, SDKs |
+| `http` | Router, extractors, request and response types, error mapping, settings, `main` | `application`, `domain`; `infra` only in `container.rs` |
 
 Rules:
 
-- `domain` and `application` never import Fastify, Drizzle, Stripe, AWS, better-auth or
-  `@vilearnest/contracts`, and never read `process.env`. Routes map use-case results to contract
-  types.
-- One use case per file: a class with constructor-injected ports and one `execute` method.
-  Pure rules are plain functions in `domain`.
-- `application/<A>` does not import `application/<B>`; `infra/<A>` does not import `infra/<B>`.
-  Exception: `infra/better-auth` uses the Drizzle client and schema through `container.ts`, which
-  passes them in as arguments.
-- `container.ts` builds every adapter and use case by hand, without a DI library. It takes settings
-  and optional overrides, so tests can pass fakes. There is no module-level client, connection or
-  settings object: `db`, `auth` and `aj` become factories.
-- Routes are Fastify plugins that receive their use cases as plugin options, replacing the global
-  `fastify.services` decorator.
-- Multi-step writes that must be atomic stay inside one repository method, as they are now
-  (reorder with row locks, enrollment activation).
-- Permission checks live in use cases, which receive an `Actor` (`{ userId, role }`). The session
-  guard in `api` only establishes who the actor is.
-- Settings are parsed once with Zod at startup. In production these are required, and a missing one
-  stops the start with its name: database URL, web and API URLs, Arcjet key and mode, Stripe key and
-  webhook secret, S3 bucket, endpoint, region and credentials, Resend key, email sender, and both
-  OAuth pairs **(proposed)**. Before release 1 the owner checks that the live API project has every
-  name; a value found missing is discussed, not silently made optional. The current `mock-*`
-  fallbacks are allowed only when `NODE_ENV` is `development` or `test`.
+- One use case per file: a struct that receives its ports in `new` and has one `execute` method.
+  Pure rules are functions or methods in `domain`.
+- `application/<A>` does not use `application/<B>`; the same for `infra`. An architecture test checks
+  this, and that only `container.rs` names `infra`.
+- Request and response types live in `http` and are never domain entities. Unknown fields are
+  rejected.
+- No global state: no `static` client, pool or settings. `container.rs` builds everything by hand.
+- Steps that must be atomic stay inside one repository method, as now (reorder with row locks,
+  enrollment activation).
+- Permission checks live in use cases, which receive an `Actor` (user id and role). `http` only
+  establishes who the actor is.
+- Domain errors carry a stable `code`. One place maps them to problem responses. No `unwrap`,
+  `expect` or `panic!` outside tests.
+- SQL uses SQLx's checked macros. The `.sqlx` folder is committed so a build needs no database, and
+  CI fails when it is out of date.
+- Settings are parsed once at start. In production a missing one stops the start with its name. No
+  secret value is ever logged; `secrecy` wraps them.
 
 ### Use cases
 
 | Feature | Use cases |
 |---|---|
+| accounts | `SignUp`, `SendCode`, `VerifyEmail`, `SignInWithPassword`, `SignInWithCode`, `StartSocialSignIn`, `FinishSocialSignIn`, `ResetPassword`, `SignOut`, `GetSession`, `CheckEmailExists` |
 | courses | `ListPublishedCourses`, `GetPublicCourse`, `ListAdminCourses`, `ListRecentCourses`, `GetAdminCourse`, `CreateCourse`, `UpdateCourse`, `DeleteCourse`, `CreateChapter`, `DeleteChapter`, `ReorderChapters`, `GetAdminLesson`, `CreateLesson`, `UpdateLesson`, `DeleteLesson`, `ReorderLessons` |
 | enrollments | `StartEnrollment`, `ConfirmCheckout`, `HandlePaymentEvent`, `CheckEnrollment`, `ListEnrolledCourses` |
 | learning | `GetCourseSidebar`, `GetLessonContent`, `CompleteLesson` |
 | profiles | `GetProfile`, `UpdateProfile`, `ListUsers` |
 | storage | `CreateUploadUrl`, `DeleteFile` |
 | dashboard | `GetDashboardStats`, `GetEnrollmentStats` |
-| accounts | `CheckEmailExists` |
 
-Main ports: `CourseRepository`, `EnrollmentRepository`, `LessonProgressRepository`,
-`UserRepository`, `ProfileRepository`, `DashboardReader`, `PaymentGateway` (create customer, create
-checkout, get checkout, verify webhook event), `FileStorage`, `Clock`, `IdGenerator`. Stripe types
-stop at `infra/stripe`.
+Access to a course depends only on an active enrollment, never on Stripe. The payment port and
+`HandlePaymentEvent` use provider-neutral types, because app stores generally require their own billing
+and mobile will probably add a second provider.
 
-### Better Auth
+### Libraries
 
-It stays the owner of sign-up, sign-in, OTP, OAuth, sessions and admin roles. Its configuration
-moves to `infra/better-auth` as a factory; the `/api/auth/*` handler moves to an `api` route.
-Table and column names, cookie names and the hashing setup do not change, so existing users stay
-signed in. Its responses keep Better Auth's own format.
+A library must have at least 5,000 GitHub stars or 100,000 weekly downloads, a release in the last
+12 months and a compatible licence. Checked on crates.io on 2026-12-30:
 
-## Shared packages and mobile readiness
+| Need | Library |
+|---|---|
+| HTTP | `axum`, `tokio`, `tower-http` (CORS, body limits, timeouts, tracing) |
+| Database | `sqlx` |
+| OpenAPI | `utoipa`, `utoipa-axum` |
+| Validation | `validator` |
+| Password hashing | `scrypt` |
+| Google and GitHub sign-in | `oauth2` |
+| Session cookie | `tower-sessions`, with our own store over SQLx |
+| Files | `aws-sdk-s3` |
+| Email | `lettre`, through Resend's SMTP service |
+| Rate limit | `governor` |
+| Stripe | `reqwest`, plus `hmac` and `sha2` for the webhook signature |
+| Errors, logs, settings | `thiserror`, `tracing`, `figment`, `secrecy` |
+| Tests | `cargo-nextest`, hand-written fakes, and small local Axum servers in place of providers |
 
-- `contracts`: Zod 4 schemas for each request, response and problem body, the inferred types, and
-  shared enums and limits (levels, categories, field lengths). Imports only Zod.
-- The API uses the schemas through `fastify-type-provider-zod` for validation, serialization and
-  OpenAPI. This replaces all hand-written JSON schemas, including today's `anySchema` responses,
-  which currently let any column through.
-- `api-client`: `createApiClient({ baseUrl, fetch, getHeaders, credentials })` with one method per endpoint. It
-  throws `ApiError` (`status`, `code`, `detail`). It uses no React, DOM, Next.js or Node API, so it
-  runs in a browser, a Next.js server and React Native. It replaces `apps/web`'s `api-client.ts`,
-  `api.ts` and `server-api-client.ts`; web keeps only thin browser and server factories.
-- `credentials` is an option because the clients differ: the browser needs `include`, while Better
-  Auth's Expo guide sends the stored cookie in a `Cookie` header with `omit`.
-- Both packages compile to `dist` with type declarations, because Node on Vercel cannot be relied on
-  to run TypeScript from a workspace package. Turborepo orders and caches builds **(proposed)**;
-  it also skips work whose inputs did not change. Root `dev`, `build`, `test` and typecheck
-  commands build them first, and so do the Vercel builds.
-- Mobile sign-in later uses Better Auth's Expo plugin plus the app scheme in `trustedOrigins`. For
-  that to be a small change now, trusted origins come from settings as a list, and use cases depend
-  on `Actor`, never on cookies.
+`async-stripe` misses the bar (about 74,000 downloads a week, 772 stars, 1.0 not final), so a small
+adapter calls the three Stripe endpoints used today (create customer, create and read a checkout
+session) with the API version pinned, and checks the webhook signature.
+
+`secrecy` (last release October 2024) and `governor` (16 December 2025) are finished rather than
+abandoned. The guide allows a library above 1,000,000 weekly downloads with no open security
+advisory to be older than 12 months **(proposed)**. The plan checks every library it adds against
+the bar, including ones not listed here.
+
+## Authentication
+
+Owned by the Rust API. Sign-up, OTP, password, Google and GitHub flows look the same to users.
+
+| Today (`/api/auth`) | New (`/api/v1/auth`) |
+|---|---|
+| `POST /sign-up/email` | `POST /sign-up` |
+| `POST /email-otp/send-verification-otp`, `/email-otp/request-password-reset` | `POST /codes` with `{ email, purpose }`: `verify-email`, `sign-in` or `reset-password` |
+| `POST /email-otp/verify-email` | `POST /verify-email` |
+| `POST /sign-in/email` | `POST /sign-in/password` |
+| `POST /sign-in/email-otp` | `POST /sign-in/code` |
+| `POST /email-otp/reset-password` | `POST /reset-password` |
+| `POST /sign-in/social` | `POST /sign-in/social`, returns the provider URL |
+| `GET /callback/{google,github}` | same path as today, under `/api/auth` |
+| `POST /sign-out` | `POST /sign-out` |
+
+- **Passwords:** the stored format and parameters stay exactly as Better Auth writes them (scrypt,
+  N 16384, r 16, p 1, NFKC, hex salt and key), so old passwords work here and new ones work in the
+  old API if we must go back. The proof is the existing test data written by Better Auth itself.
+  Length stays 8 to 128. An unknown email costs the same hashing time as a wrong password.
+- **Sessions:** a random id in an `HttpOnly` cookie; the database keeps only its SHA-256 hash, with
+  the user id. Seven days, extended when more than a day old, as now. A new id is issued at sign-in.
+  Resetting a password ends all of that user's sessions. New table `UserSession`; everyone signs in
+  once more after release 1.
+- **Codes:** six digits from a secure generator, five minutes, single use, three attempts, stored
+  hashed in a new table `EmailCode`. Attempts are counted in the database, so more servers do not
+  mean more guesses. Asking for a code never reveals whether an account exists.
+- **Social sign-in:** state and PKCE, tied to the browser by a short-lived cookie. Redirect targets
+  must belong to a trusted origin. A social account is linked to an existing user only when the
+  provider says the email is verified. If that user's own email was never verified, their old
+  password and links are removed first, so nobody can prepare an account for someone else.
+- **Same origin:** in production the browser talks only to the web's domain, and Next.js forwards
+  `/api/*` to the API (`INTERNAL_API_URL`). This stays, because the server-rendered pages need the
+  cookie. So the cookie belongs to the web's domain, with `Secure` and `SameSite=Lax`, and the
+  registered callback and webhook hosts do not change. Every request that changes data and carries
+  a cookie must also have an `Origin` from the trusted list.
+- **Roles and bans:** `role`, `banned` and `banExpires` keep their meaning, and a ban takes effect at
+  once. Better Auth's admin endpoints are not used by the web and are not rebuilt.
+- **Rate limit:** `governor` limits auth endpoints and `email-exists` per client address: 10
+  requests, refilled 5 every 2 minutes, as Arcjet does now. `GET /session` is not limited. The web
+  forwards the visitor's address in a header signed with a secret both servers share, because the
+  API otherwise sees the web server's address; without a valid signature the API uses the
+  connection's own address. Memory is per server, so the owner also turns on Vercel's firewall rate-limit rule and bot
+  protection, which replace Arcjet **(proposed)**.
+
+- **Unknown emails:** signing in with a code never creates an account; Better Auth did, but no screen
+  uses it.
+
+Environment variables: the `ARCJET_*` ones and `BETTER_AUTH_SECRET` go away, and
+`PROXY_SHARED_SECRET` is new in both projects. The rest keep their names.
+
+## API types for web and mobile
+
+- `utoipa` builds the OpenAPI document from the Rust types. `openapi.json` is committed, and a check
+  fails when it differs from the code.
+- `packages/api-client` generates types from it with `openapi-typescript` and calls the API with
+  `openapi-fetch`. `createApiClient({ baseUrl, fetch, getHeaders, credentials })` throws `ApiError`
+  (`status`, `code`, `detail`). It uses no React, DOM, Next.js or Node API, so it runs in a browser, a
+  Next.js server and React Native. It replaces the web's `api-client.ts`, `api.ts` and
+  `server-api-client.ts`.
+- `credentials` is an option because a browser needs `include`, while a mobile app sends the stored
+  cookie itself. Trusted origins are a list in settings, so the mobile app scheme is one more entry.
+- This refactor is the cheap moment to break the API. Once a mobile app is published, `/api/v1`
+  changes must be backward compatible.
 - UI components are not shared between web and mobile.
-- Access to a course depends only on an active enrollment, never on Stripe. `PaymentGateway` and
-  `HandlePaymentEvent` use provider-neutral types. This matters because the app stores generally
-  require their own billing for digital courses, so mobile will probably add a second payment
-  provider. No store billing is built now.
-- This refactor is the cheap moment to break the API. Once a mobile app is published, old versions
-  stay on phones, so `/api/v1` changes must then be backward compatible.
-
-Topics for the later mobile spec, not built here: Expo with Expo Router and thin route files over
-the same feature structure; store billing; Sign in with Apple or an equivalent if Google and GitHub
-sign-in are offered; account deletion inside the app; one React version across web and mobile
-(this refactor already moves web to React 19.3, which current React Native needs).
 
 ## HTTP contract
 
 Rules for `/api/v1`, except the webhook:
 
 - Errors are `application/problem+json`: `{ type, title, status, detail, code }`. Codes are stable
-  `UPPER_SNAKE_CASE` strings defined in `contracts`, for example `COURSE_NOT_FOUND`.
+  `UPPER_SNAKE_CASE` strings, listed as an enum in the OpenAPI document, for example `COURSE_NOT_FOUND`.
 - `400` malformed or unprocessable input, `401` no session, `403` not allowed, `404` not found,
   `409` conflict, `429` rate limited, `503` a provider is down, `500` anything else without detail.
 - Success returns the resource itself, not `{ status, message }`. Create returns `201` with the
@@ -217,7 +251,8 @@ Endpoints. Rows not listed keep their method and path:
 | `POST /admin/lessons/reorder` | `PUT /admin/chapters/:chapterId/lessons/order` with `{ items }`, `204` |
 | `POST /storage/presigned` | `POST /storage/uploads` with `{ purpose, filename, contentType, size }`, returns `{ uploadUrl, key }` |
 | `DELETE /storage/files` (body) | unchanged path, `204` |
-| `GET /api/auth/session` (custom route) | removed; callers use `GET /api/v1/auth/session` |
+| `GET /api/auth/session`, `GET /api/auth/get-session` | removed; callers use `GET /api/v1/auth/session` |
+| other `/api/auth/*` (Better Auth) | `/api/v1/auth/*`, see "Authentication"; only the two OAuth callbacks stay under `/api/auth` |
 
 The webhook keeps its path and raw-body signature check. It answers `200 { received: true }`,
 `400` for a bad signature or payload, and `500` for a failure on our side. Stripe retries both of
@@ -225,8 +260,16 @@ the last two, as it does now.
 
 ## Database
 
-Table and column names stay, including the misspelled `LessonProgess`. The Drizzle schema exposes
-correct TypeScript names over them. Existing migrations are not edited.
+Table and column names stay, including the misspelled `LessonProgess`. Rust structs use
+correct names over them. Release 1 only adds to the database, so the old Fastify API still runs
+against it and is the way back if release 1 fails.
+
+**Migrations move from Drizzle to SQLx.** The first SQLx migration is the full current schema. On a
+database that Drizzle already migrated, a `migrate --adopt` command first checks that all eight
+Drizzle migrations are recorded, compares the live schema with the expected one, and only then marks the first
+SQLx migration as applied without running it. If either check fails it changes nothing and prints the
+difference. The owner runs its read-only `--check` mode against production early, in step 3. A test builds one
+database each way and compares the two schemas. The Drizzle files are deleted with `backend/`.
 
 **Money in one unit.** `Enrollment.amount` holds dollars while pending and cents once active.
 
@@ -239,17 +282,47 @@ source of truth, because the old API may still update pending rows while release
 2. Release 2 migration, after release 1 is verified live: recompute `amountMinor` for every row from
    `amount` (not only nulls), set it `NOT NULL`, and make `amount` nullable. The code then uses only
    `amountMinor`.
-3. Final migration, once release 2 is live: drop `amount`.
+3. Final migration, once release 2 is live: drop `amount`, and the `session` and `verification` tables
+   that only Better Auth used.
 
 `Course.price` stays in whole dollars. Converting to cents happens in one domain function.
 
 **Indexes** **(proposed)**: add `Chapter(courseId)`, `Lesson(chapterId)` and
 `Enrollment(courseId)`. PostgreSQL does not index foreign keys by itself.
 
+## Defects fixed on the way
+
+1. **Any signed-in user can delete any stored file.** `DELETE /storage/files` checks only for a
+   session. New rules:
+   - Uploads have a purpose. `avatar` is open to signed-in users: images, at most 5 MB, stored under
+     `avatars/<userId>/`. An admin may pass `userId` to upload for another user. `course-media` is
+     for admins, stored under `courses/`: images up to 5 MB, videos up to 5000 MB, which are today's
+     UI limits.
+   - Uploads stay presigned `PUT`s. The client sends `size`; the API checks the limit and signs the
+     exact content length.
+   - `PUT` profile accepts as `image` only null, the unchanged current value, or a key under the
+     target user's `avatars/` folder. Otherwise a user could claim a course file as their picture and
+     then delete it.
+   - A user may delete keys under their own `avatars/` folder, or a legacy `uploads/` key that is
+     their current profile image and that no course or lesson uses. Admins may delete any key.
+     Existing keys keep working.
+2. **The web's admin guard in `proxy.ts` does not stop signed-out visitors.** It calls
+   `/api/auth/session`, which answers `200` with an error body. Admin pages and the API still check
+   the role themselves, so this is a missing layer, not an open door. It will call
+   `/api/v1/auth/session` and act on `401`.
+3. **`POST /auth/email-exists` is outside the rate limit.** It gets the same rate limit as the
+   other auth endpoints.
+4. **Mixed money units**, described above.
+5. **A failed API call shows a made-up course.** The web's `getIndividualCourse` returns "Fallback
+   Course Title" at $99 when the API is unreachable, and the course list turns errors into an empty
+   list. Both must show the existing error page instead. The admin fallbacks are removed too.
+
 ## Web: `apps/web`
 
 - Features: `auth`, `courses`, `course-admin`, `learning`, `enrollments`, `users`, `dashboard`. Each
   may have `api/`, `components/`, `hooks/`, `lib/` and an `index.ts`.
+- `features/auth` drops the `better-auth` package: its hooks call the API client, and the session is
+  one TanStack Query entry that sign-in, sign-out and profile updates refresh.
 - `src/app` holds routing, layouts, metadata and data loading. Forms and large components now in
   `app/**/_components`, and code in `app/data`, move into their feature.
 - Import direction: `app → features → components | hooks | lib | i18n`. `components/ui` imports no
@@ -257,7 +330,8 @@ source of truth, because the old API may still update pending rows while release
 - A feature is imported from outside only through its `index.ts`. Features may import each other
   that way, without cycles. Server-only exports use a separate `server.ts` entry with
   `import "server-only"`, so they do not leak into client bundles.
-- Form schemas reuse limits and enums from `contracts`; form-only rules stay in the feature.
+- Form schemas stay in the feature, in Zod. Enums come from the generated API types, and a test
+  compares the form limits with those in `openapi.json`.
 - Error messages come from `code` through the `en` and `vi` message files, with a general fallback.
 - Component files are split when they break the size rules below; behavior stays the same.
 - `components/ui` (generated by shadcn) is exempt from the function-size and JSDoc rules.
@@ -295,190 +369,148 @@ browser.
 
 ## Rules and checks
 
-`AGENTS.md` stays short: what the repository is, commands to run before finishing, and a link to
-`docs/engineering-guide.md`. `CLAUDE.md` contains only `@AGENTS.md`. Every rule in the guide ends
-with the check that enforces it, or `[review]`, and a test verifies that each named check exists.
-The root `AGENTS.md` and the guide together stay under 250 lines.
+Written first, before any feature code (owner's request).
 
-| Concern | Tool | Setting |
+`AGENTS.md` is a short overview, about 40 lines (owner's request): what the repository is, a map of the folders,
+the commands to run before finishing, git rules, and a link to `docs/engineering-guide.md`.
+`CLAUDE.md` contains only `@AGENTS.md`. The guide holds the rules; each ends with the check that
+enforces it, or `[review]`, and a test verifies that every named check exists. `services/api`,
+`apps/web` and `packages` each have a few local rules in their own `AGENTS.md`. `AGENTS.md` and the
+guide together stay under 250 lines.
+
+| Concern | Rust | TypeScript |
 |---|---|---|
-| Types | `tsc` | `strict`, `noUncheckedIndexedAccess`, `exactOptionalPropertyTypes`, `noImplicitOverride`, `noImplicitReturns`, `noFallthroughCasesInSwitch`, `noUnusedLocals`, `noUnusedParameters`, `verbatimModuleSyntax`. The web's `noImplicitAny: false` is removed. TypeScript 7.1 or later (7.0 lacks the API that dependency-cruiser needs) |
-| Lint and format | Biome, one root config | Every enabled rule is an error, never a warning. 2 spaces, 100 columns, double quotes, semicolons everywhere **(proposed)** |
-| Suspicious code | Biome | No `any`, no non-null `!`, no unused code, no floating or misused promises (Biome nursery rules, so the Biome version is pinned exactly), no `process.env` outside settings files, no `console` in `src`, no magic numbers in `domain` and `application` |
-| Function size | Biome | Cognitive complexity at most 10; at most 40 lines in the API and packages, 80 in web for JSX |
-| Imports | dependency-cruiser | Layer, feature, package and app boundaries; no cycles; no undeclared packages; type-only imports count too (`tsPreCompilationDeps`); production code cannot import tests or dev dependencies. Replaces `check-boundaries.mjs` |
-| Dead code | Knip | Unused files, exports and dependencies |
-| JSDoc | Small script using `oxc-parser`, so it does not depend on the changed TypeScript 7 API | Required on use cases, ports and exported functions of the API and packages. Says purpose, errors thrown and non-obvious behavior; does not repeat types |
-| Escape hatches | Same script | Rejects `biome-ignore`, `@ts-ignore`, `@ts-nocheck`, `@ts-expect-error` and `as any` in source. Tests may use `@ts-expect-error` |
-| Secrets | gitleaks | Staged changes on commit, PR commits in CI |
+| Format | `rustfmt` | Biome, one root config: 2 spaces, 100 columns, double quotes |
+| Lint | Clippy `pedantic` plus chosen strict rules, all denied; `unsafe` forbidden | Biome, every enabled rule an error: no `any`, no `!`, no floating promises, no `console` in `src`, no `process.env` outside settings |
+| Types | compiler | `tsc` with `strict`, `noUncheckedIndexedAccess`, `exactOptionalPropertyTypes` and the other strict flags; TypeScript 7.1 or later |
+| Size | functions at most 40 lines, cognitive complexity 10 | 40 lines, 80 for JSX, complexity 10 |
+| Layers | crate boundaries, architecture test | dependency-cruiser: features, packages, no cycles, no test code in products |
+| Unused code | compiler, and Cargo's `unused_dependencies` lint | Knip |
+| Dependencies | `cargo-deny`: licences, known vulnerabilities, sources | exact versions, one version per package |
+| Documentation | `missing_docs` denied | JSDoc on exported functions of `packages/*` |
+| Escape hatches | `#[allow]` and `#[expect]` rejected | `biome-ignore`, `@ts-ignore`, `@ts-nocheck`, `as any` rejected |
+| Secrets | gitleaks for both | |
 
-Boundary rules must have tests with small bad examples that prove each one fails.
+Clippy pedantic lints that only add noise may be switched off once, in the root `Cargo.toml`, each
+with its reason. That is the only place.
 
-Naming: files are kebab-case, except React component files, which are PascalCase; classes are
-nouns, functions are verbs, booleans start with `is`, `has` or `can`. "Reuse before writing" and the
-library-choice criteria are copied from the template's `docs/engineering-guide.md`: use what the
-repository has, then the language or framework, then a popular maintained library (at least 5,000
-GitHub stars or 100,000 weekly downloads, a release in the last 12 months, a compatible licence),
-and only then new code.
+Old web code that breaks a new rule goes on a list of exact files per rule. New files are always
+checked, a test fails when a listed file no longer breaks its rule, and the list is empty at the end.
+`backend/` is excluded, because it will be deleted. Each boundary rule has a test with a bad example.
 
-**Hooks (Lefthook).** Pre-commit: Biome on staged files, gitleaks, dependency-cruiser.
-Commit message: Conventional Commits. Pre-push: typecheck and unit tests. Lefthook replaces the
-Python `pre-commit` tool so that `npm install` is enough to set it up.
+Naming in TypeScript: kebab-case files, PascalCase for component files. Rust follows its own standard.
 
-**One command:** `npm run verify` runs all static checks, typechecks and unit tests. Agents run it
-before saying a task is done.
+**Hooks (Lefthook).** Pre-commit: formatters and Biome on staged files, gitleaks, dependency-cruiser.
+Commit message: Conventional Commits. Pre-push: Clippy, type checks and unit tests.
 
-**CI (GitHub Actions)** on PRs and pushes to `main`: `verify`, API integration tests with a
-PostgreSQL service, browser E2E, and gitleaks. CI needs no real provider secrets. Bruno suites that
-need a running API or real Stripe and S3 test keys stay local, and the PR template asks for their
-result.
+**One command:** `npm run verify` runs every static check and unit test for both languages.
 
-## Agent rules and skills
+**CI (GitHub Actions)** on pull requests and `main`: `verify`, API integration tests with a
+PostgreSQL service, browser E2E, the API container build, and gitleaks. No real provider secrets.
+Bruno suites that need Stripe and S3 test keys stay local, and the PR template asks for their result.
 
-Rules load only where they apply, so an agent's context stays small:
-
-| File | Holds |
-|---|---|
-| `AGENTS.md` (root) | Repository map, `npm run verify`, git rules, link to the guide |
-| `docs/engineering-guide.md` | Rules for all code, each with its check |
-| `services/api/AGENTS.md`, `apps/web/AGENTS.md`, `packages/AGENTS.md` | Short local rules and one good example to copy |
-| `CLAUDE.md` beside each `AGENTS.md` | Only `@AGENTS.md`, so Claude Code and other agents read the same text |
-
-Skills live in `.agents/skills`, with links in `.claude/skills`, and are committed with
-`skills-lock.json`. They are third-party text, so Biome, Knip and JSDoc checks skip that folder and
-updates are reviewed like dependencies.
-
-- Always relevant to web work: `vercel-react-best-practices`, `vercel-composition-patterns`,
-  `next-dev-loop`, `ui-ux-pro-max`.
-- For the caching step: the four Cache Components and Partial Prefetching skills.
-- On demand: `next-performance`, `next-bundle-optimizer`, `vercel-react-view-transitions`.
-- For the later mobile app: `vercel-react-native-skills`.
-
-**When a skill and the engineering guide disagree, the guide wins.** Known cases:
-
-- The React skill says to avoid barrel files. A feature's `index.ts` stays, because it is the
-  boundary the import check enforces, but it has only named exports, never `export *`, and
-  server-only code goes through `server.ts`. Inside a feature, files import each other directly.
-- The React skill suggests SWR and module-level caches. This project uses TanStack Query, and the
-  API allows no module-level state.
-
-Two project skills are written once the new structure is real **(proposed)**: `new-api-use-case` and
-`new-web-feature`. Each lists the files to create, points to an existing example, and ends with
-`npm run verify`. They are the repository's "template" for adding features.
+**Skills** stay in `.agents/skills` with links in `.claude/skills`. When a skill and the guide
+disagree, the guide wins. Two project skills are written once the structure is real **(proposed)**:
+`new-api-use-case` and `new-web-feature`.
 
 ## Dependency upgrades
 
-Every direct dependency moves to its latest stable version, and unused ones are removed instead of
-upgraded. On 2026-12-30, 61 entries were minor or patch updates and 20 were major ones.
-
-- Minor and patch updates go together. Each major update, or tightly linked group, is its own
-  commit after reading its migration guide, with all suites green before the next one.
-- Major updates that need the most care: `stripe` 22 to 23 (payments; its pinned API version is
-  reviewed too), `postgres` 3 to 4 (database driver), `@tanstack/react-table` 8 to 9, `recharts` 2 to
-  3, `react-dropzone` 14 to 20, `@hookform/resolvers` 5 to 7. Better Auth 1.6 to 1.7 is minor by
-  number but gets the same care: existing sessions and passwords must still work.
-- `@types/node` follows the runtime major, Node 24, not the newest release. Node 24 is set in
-  `engines` and `.nvmrc`, matching the Vercel project.
-- React moves to 19.3, which is also what current React Native requires.
-- If the latest version of a package does not work with another one, use the newest version that
-  does and record the reason in the engineering guide. No forced installs.
-- Versions are exact in `package.json`, and Renovate or Dependabot proposes later updates
+- Web, Bruno and packages move to the latest stable versions; major updates are separate commits
+  after reading their notes. Work done so far on this branch stays. The old API's packages are not
+  upgraded further.
+- `@types/node` follows Node 24. React moves to 19.3. If the newest version of a package does not work with another,
+  use the newest that does and record why in the guide.
+- Versions are exact, and Dependabot proposes later updates for npm, Cargo and GitHub Actions
   **(proposed)**.
 
 ## Tests
 
-- Jest stays the only unit and integration runner, for one stack across API, web, Bruno tooling,
-  packages and later mobile (Expo's test preset is built on Jest). `@swc/jest` replaces `ts-jest`,
-  which does not support TypeScript 7. Vitest was considered: it handles ES modules without Node's
-  `--experimental-vm-modules` flag, but it would mean rewriting about 40 test files and probably
-  running two test tools once mobile exists.
-- SWC does not check types, so tests are typechecked by `tsc` as part of `verify`. The runner change
-  is its own step: the same tests must pass before and after, with the same test count.
-- Unit tests cover every use case and domain rule with fakes from `tests/fakes`, not mocks of
-  modules. Coverage of `domain` and `application` is at least 80%, enforced.
-- Existing PostgreSQL integration tests are kept and adapted. API route tests use `app.inject`.
-- Contract tests check that every route has request and response schemas and an error list.
-- Bruno collections, helper, coverage inventory and docs move to the new endpoints and paths.
-- Before refactoring, tests are added for flows not covered today that this work changes: storage
-  permissions and the admin route guard. The webhook already has unit and integration tests; they are
-  extended for the `400`/`500` split.
+- **Rust unit tests** cover every use case and domain rule with hand-written fakes. Coverage of `domain`
+  and `application` is at least 80%, enforced with `cargo-llvm-cov`.
+- **Rust integration tests** run repositories and routes against real PostgreSQL, one database per
+  test. Every behaviour covered by today's API unit and integration tests has a Rust test, and a
+  table in `docs/testing/` maps old to new. Adapters for Stripe, OAuth, S3 and email are tested
+  against a local fake server.
+- **Browser E2E and Bruno** test the running API from outside. They are what shows the Rust API does
+  what the old one did, so their expected results change only where this document changes the contract.
+- Fixtures for them move to `packages/test-support` in TypeScript and write rows with plain SQL. They
+  share no code with the API, so they cannot hide its mistakes. Bruno tooling that imports API code
+  today uses HTTP or these fixtures instead.
+- Jest stays the only TypeScript test runner, with `@swc/jest`.
 
-## Defects fixed on the way
+## Operations
 
-1. **Any signed-in user can delete any stored file.** `DELETE /storage/files` checks only for a
-   session. New rules:
-   - Uploads have a purpose. `avatar` is open to signed-in users: images, at most 5 MB, stored under
-     `avatars/<userId>/`. An admin may pass `userId` to upload for another user. `course-media` is
-     for admins, stored under `courses/`: images up to 5 MB, videos up to 5000 MB, which are today's
-     UI limits.
-   - Uploads stay presigned `PUT`s. The client sends `size`; the API checks the limit and signs the
-     exact content length.
-   - `PUT` profile accepts as `image` only null, the unchanged current value, or a key under the
-     target user's `avatars/` folder. Otherwise a user could claim a course file as their picture and
-     then delete it.
-   - A user may delete keys under their own `avatars/` folder, or a legacy `uploads/` key that is
-     their current profile image and that no course or lesson uses. Admins may delete any key.
-     Existing keys keep working.
-2. **The web's admin guard in `proxy.ts` does not stop signed-out visitors.** It calls
-   `/api/auth/session`, which answers `200` with an error body. Admin pages and the API still check
-   the role themselves, so this is a missing layer, not an open door. It will call
-   `/api/v1/auth/session` and act on `401`.
-3. **`POST /auth/email-exists` is outside the rate limit.** It gets the same Arcjet protection as
-   `/api/auth/*`.
-4. **Mixed money units**, described above.
-5. **A failed API call shows a made-up course.** The web's `getIndividualCourse` returns "Fallback
-   Course Title" at $99 when the API is unreachable, and the course list turns errors into an empty
-   list. Both must show the existing error page instead. The admin fallbacks are removed too.
+- Import scripts (`import-courses`, `apply-course-translations`) become Rust binaries of the API
+  workspace that reuse its use cases and adapters. `prepare-youtube-sample-courses.mjs` only downloads sample
+  data and stays a Node script beside them.
+- `import-courses` replaces a course by deleting it, which would also delete its enrollments and
+  progress. The Rust version refuses to replace a course that has any enrollment.
+- The server reads `PORT`, listens on `0.0.0.0`, stops cleanly on `SIGTERM`, and has `/health`.
+- The database connection must work with Neon's pooler.
+- `docker-compose.yml` starts PostgreSQL and the API for local work. `npm run dev` starts the web and
+  the API with reload.
+- The current `mock-*` settings are allowed only in development and tests. In production every
+  provider setting is required. Before release 1 the owner checks that the live project has each one.
+
+## Payments
+
+These cases are unclear or wrong today:
+
+- **The price changes between two checkouts.** Today the first checkout can be paid and then refused.
+  New rule: the price shown at checkout is honoured. Activation trusts the amount in the event Stripe
+  signed for a checkout we created, for the same user, course and enrollment, and records it.
+- **A free course** (price 0) can never be activated today. It is activated directly, without Stripe.
+- **A paid event that still cannot be applied** (its enrollment or course was deleted) answers `200`, so
+  Stripe stops retrying, and is logged as an error with the Stripe ids for the owner to refund by
+  hand. Only a failure that may pass, such as the database being down, answers `500`.
 
 ## Delivery
 
-One plan, in this order. After every step the repository builds, and `verify` passes for the
-checks that exist at that point.
+One plan, in this order. After every step the repository builds and `verify` passes.
 
-1. Clean install and a recorded baseline of all suites. `npm run check` currently fails on this
-   machine because Biome is not installed.
-2. Missing safety tests.
-3. Replace `ts-jest` with `@swc/jest`, upgrade all dependencies, then upgrade to TypeScript 7. Vercel's Node builder has an open issue
-   with TypeScript 7 (vercel/vercel#17846), with `typeRoots` reported as a workaround. A local
-   `vercel build` of the API, or a preview deployment the owner approves, must work before this
-   step counts as done. If it cannot be made to work, the API is bundled with esbuild before deploy.
-   Then move folders, fix paths, scripts and docs.
-4. Tooling, rules, hooks and CI. A rule the old code breaks is limited to finished folders and is
-   extended as each later step lands. No baseline or ignore list remains at the end.
-5. `contracts`, `api-client`, the API refactor, the new HTTP contract, and matching Bruno and web
-   calls.
-6. Web refactor, then Cache Components, then Partial Prefetching.
-7. Final docs, all suites, release 1, then release 2.
+1. **Rules first:** `AGENTS.md`, the guide, linters, layer checks, hooks and CI, with the Rust
+   toolchain and an empty, layered API workspace.
+2. Finish the web upgrades and TypeScript 7; move `frontend/` to `apps/web`.
+3. API foundation: settings, errors, migrations, container, `/health`. It ends with a preview
+   deployment on Vercel that the owner approves, so a hosting problem shows up early.
+   If a container does not work there, work on hosting stops and the owner chooses the next host.
+4. Authentication.
+5. Courses, learning, profiles, storage and dashboard.
+6. Enrollments and payments.
+7. `api-client`; web, Bruno and E2E switch to the new API; then delete `backend/`.
+8. Web refactor, then Cache Components, then Partial Prefetching.
+9. Final documentation, all suites, a security review of sign-in and payments, release 1, then
+   release 2.
 
-Work happens on one branch. The agent may commit there once the owner approves the plan; pushing and
-opening the pull request wait for the owner's word **(proposed)**. The agent never touches
-production: the owner runs or explicitly approves each backup, migration and deploy. Release 2 is a
-separate stage of the same plan that starts only after the owner confirms release 1 is healthy.
+Work happens on `refactor/monorepo`. The agent commits there; pushing and opening the pull request
+wait for the owner's word. The agent never touches production: the owner runs or explicitly
+approves each backup, migration and deploy. Release 2 starts only after the owner confirms release 1
+is healthy.
 
 ### Release
 
-API and web are separate Vercel projects, so old web may briefly call the new API. The owner
-accepts breaking the API contract, so there is no compatibility layer; a short interruption is
-expected **(proposed)**. Order: back up the database, run the migration, deploy the API, deploy web,
-then smoke-test sign-in, course view, checkout confirmation and lesson access.
+API and web are separate Vercel projects, so the old web may briefly call the new API. The owner
+accepts breaking the contract, so there is no compatibility layer and a short interruption is
+expected **(proposed)**. Order: back up the database, adopt and run the migrations, deploy the API,
+deploy the web, then smoke-test sign-in, course view, checkout confirmation and lesson access. If
+the API fails, redeploy the old API and the old web; the database still works with both.
 
-Manual steps for the owner: set the Vercel root directories to `services/api` and `apps/web`,
-update the install and build commands to run from the repository root, and copy local `.env` files.
-`.env.example` files are added for each app; environment variable names do not change.
+Manual steps for the owner: set the Vercel root directories and the API project's container setting,
+turn on the firewall rules, and copy local `.env` files.
 
 ## Done when
 
-- `npm run verify` and CI pass with no ignore comments and no relaxed rules.
-- Integration, E2E and Bruno core pass. Payment and storage suites pass with test keys, or the
+- `npm run verify` and CI pass with no ignore comments, no relaxed rules and an empty exception list.
+- Rust integration, E2E and Bruno core pass. Payment and storage suites pass with test keys, or the
   report says they were not run.
-- Existing accounts can sign in and existing enrollments still open their lessons, checked against
-  a copy of the production database that the owner provides, or by the owner after release if they
-  prefer not to make a copy.
+- Existing accounts can sign in with their password and with Google or GitHub, and existing
+  enrollments still open their lessons, checked on a copy of the production database or by the owner
+  after release.
+- `backend/`, `frontend/`, Fastify, Drizzle and Better Auth are gone from the repository.
+- An empty Expo app could import `@vilearnest/api-client` without changes to it.
 - The refactor counts as done after release 1. Dropping `amount` finishes in release 2.
-- `backend/`, `frontend/`, the old API clients and `check-boundaries.mjs` are gone.
-- An empty Expo app could import `@vilearnest/api-client` without changes to the package.
 
 ## Left to the builder
 
-File splits inside a feature, problem `code` names, the internal shape of
-ports and Jest configuration.
+File splits inside a feature, problem `code` names, exact trait shapes, the date library, crate
+names, the OpenAPI viewer, and test configuration.
