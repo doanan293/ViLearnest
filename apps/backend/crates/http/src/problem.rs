@@ -7,8 +7,63 @@ use axum::{
 };
 use backend_domain::error::{AppError, ErrorKind};
 use serde::Serialize;
+use utoipa::{
+    ToSchema,
+    openapi::{Object, ObjectBuilder, Type},
+};
 
 const PROBLEM_JSON: HeaderValue = HeaderValue::from_static("application/problem+json");
+
+/// Every code that an error can have. The document lists them, so a client can tell them apart.
+pub const CODES: &[&str] = &[
+    "ADMIN_REQUIRED",
+    "AVATAR_NOT_ALLOWED",
+    "CHAPTER_NOT_FOUND",
+    "CHECKOUT_INVALID",
+    "CHECKOUT_NOT_FOUND",
+    "CHECKOUT_NOT_PAID",
+    "CHECKOUT_NOT_YOURS",
+    "COURSE_NOT_FOUND",
+    "COURSE_SLUG_TAKEN",
+    "DATABASE_UNAVAILABLE",
+    "EMAIL_NOT_SENT",
+    "EMAIL_NOT_VERIFIED",
+    "ENROLLMENT_NOT_FOUND",
+    "FILE_EMPTY",
+    "FILE_NOT_YOURS",
+    "FILE_TOO_LARGE",
+    "FILE_TYPE_NOT_ALLOWED",
+    "INTERNAL_ERROR",
+    "INVALID_CODE",
+    "INVALID_COURSE",
+    "INVALID_CREDENTIALS",
+    "INVALID_EMAIL",
+    "INVALID_EVENT",
+    "INVALID_NAME",
+    "INVALID_ORDER",
+    "INVALID_PASSWORD",
+    "INVALID_PRICE",
+    "INVALID_PROFILE",
+    "INVALID_RETURN_ADDRESS",
+    "INVALID_SIGNATURE",
+    "LESSON_NOT_FOUND",
+    "METHOD_NOT_ALLOWED",
+    "NOT_ENROLLED",
+    "ORIGIN_NOT_ALLOWED",
+    "PAYMENT_UNAVAILABLE",
+    "ROUTE_NOT_FOUND",
+    "SESSION_REQUIRED",
+    "SOCIAL_EMAIL_NOT_VERIFIED",
+    "SOCIAL_SIGN_IN_DENIED",
+    "SOCIAL_SIGN_IN_EXPIRED",
+    "SOCIAL_SIGN_IN_FAILED",
+    "STORAGE_UNAVAILABLE",
+    "TITLE_REQUIRED",
+    "TOO_MANY_REQUESTS",
+    "USER_BANNED",
+    "USER_NOT_FOUND",
+    "VALIDATION_ERROR",
+];
 
 /// An error response, as RFC 9457 describes it.
 #[derive(Debug)]
@@ -21,13 +76,23 @@ pub struct Problem {
 /// What handlers return.
 pub type HttpResult<T> = Result<T, Problem>;
 
-#[derive(Serialize)]
-struct ProblemBody<'a> {
+/// What an error answer contains.
+#[derive(Serialize, ToSchema)]
+#[schema(as = Problem)]
+pub struct ProblemBody<'a> {
     r#type: &'static str,
     title: &'static str,
     status: u16,
     detail: &'a str,
+    #[schema(schema_with = code_schema)]
     code: &'static str,
+}
+
+fn code_schema() -> Object {
+    ObjectBuilder::new()
+        .schema_type(Type::String)
+        .enum_values(Some(CODES.iter().copied()))
+        .build()
 }
 
 impl From<AppError> for Problem {

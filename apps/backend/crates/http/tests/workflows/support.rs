@@ -38,6 +38,8 @@ use sqlx::PgPool;
 use tower::ServiceExt;
 use url::Url;
 
+use crate::contract;
+
 pub(crate) const WEB: &str = "https://web.example";
 pub(crate) const SECRET: &str = "real-proxy-secret";
 pub(crate) const WEBHOOK_SECRET: &str = "whsec_test";
@@ -262,11 +264,13 @@ impl Browser {
             let header = pairs.collect::<Vec<_>>().join("; ").parse().unwrap();
             request.headers_mut().insert(COOKIE, header);
         }
+        let (method, path) = (request.method().clone(), request.uri().path().to_owned());
         let response = self.router.clone().oneshot(request).await.unwrap();
         let (parts, body) = response.into_parts();
         self.remember(&parts.headers);
         let bytes = body.collect().await.unwrap().to_bytes();
         let body = serde_json::from_slice(&bytes).unwrap_or(Value::Null);
+        contract::check(&method, &path, parts.status, &body);
         Answer {
             status: parts.status,
             headers: parts.headers,

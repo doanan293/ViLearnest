@@ -4,6 +4,7 @@
 
 mod accounts;
 mod admin_access;
+mod contract;
 mod courses;
 mod enrollments;
 mod origin;

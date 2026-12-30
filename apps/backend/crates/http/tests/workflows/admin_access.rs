@@ -4,7 +4,7 @@ use axum::http::{Method, StatusCode};
 use serde_json::{Value, json};
 use sqlx::PgPool;
 
-use crate::support::Api;
+use crate::{contract::API, support::Api};
 
 /// Every admin endpoint with a body that it would accept.
 fn endpoints() -> Vec<(Method, &'static str, Value)> {
@@ -51,4 +51,12 @@ async fn visitors_and_learners_are_kept_out(pool: PgPool) {
         let answer = learner.request(method, &path, body).await;
         answer.expect_problem(403, "ADMIN_REQUIRED");
     }
+}
+
+#[test]
+fn the_list_has_every_admin_endpoint() {
+    let paths = API["paths"].as_object().unwrap().iter();
+    let admin = paths.filter(|(path, _)| path.starts_with("/api/v1/admin/"));
+    let count: usize = admin.map(|(_, item)| item.as_object().unwrap().len()).sum();
+    assert_eq!(endpoints().len(), count);
 }

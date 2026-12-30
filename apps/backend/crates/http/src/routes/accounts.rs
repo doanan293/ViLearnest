@@ -2,24 +2,20 @@
 
 use std::sync::Arc;
 
-use axum::{
-    Json, Router,
-    extract::State,
-    http::StatusCode,
-    middleware::from_fn_with_state,
-    routing::{get, post},
-};
+use axum::{Json, extract::State, http::StatusCode};
 use axum_extra::extract::cookie::CookieJar;
 use backend_domain::{accounts::code::CodePurpose, accounts::user::User};
 use secrecy::SecretString;
 use serde::{Deserialize, Serialize};
 
+use utoipa::ToSchema;
+use utoipa_axum::{router::OpenApiRouter, routes};
+
 use crate::{
     container::Container,
     extract::json::ValidJson,
     problem::HttpResult,
-    rate_limit::limit_requests,
-    routes::{profile::role_name, social::start_social},
+    routes::{profile::RoleName, social::__path_start_social, social::start_social},
     session::{CurrentSession, sign_in},
 };
 
@@ -27,30 +23,44 @@ type App = State<Arc<Container>>;
 /// Nothing to say, except in the cookies.
 type Signed = HttpResult<(CookieJar, StatusCode)>;
 
-/// The endpoints below `/api/v1/auth`.
-pub fn routes(app: &Arc<Container>) -> Router<Arc<Container>> {
-    Router::new()
-        .route("/sign-up", post(sign_up))
-        .route("/codes", post(send_code))
-        .route("/verify-email", post(verify_email))
-        .route("/sign-in/password", post(sign_in_with_password))
-        .route("/sign-in/code", post(sign_in_with_code))
-        .route("/sign-in/social", post(start_social))
-        .route("/reset-password", post(reset_password))
-        .route("/email-exists", post(email_exists))
-        .route_layer(from_fn_with_state(app.clone(), limit_requests))
-        .route("/sign-out", post(sign_out))
-        .route("/session", get(session))
+/// The endpoints below `/api/v1/auth` that somebody could use to guess passwords or codes.
+#[must_use]
+pub fn limited_routes() -> OpenApiRouter<Arc<Container>> {
+    OpenApiRouter::new()
+        .routes(routes!(sign_up))
+        .routes(routes!(send_code))
+        .routes(routes!(verify_email))
+        .routes(routes!(sign_in_with_password))
+        .routes(routes!(sign_in_with_code))
+        .routes(routes!(start_social))
+        .routes(routes!(reset_password))
+        .routes(routes!(email_exists))
 }
 
-#[derive(Deserialize)]
+/// The other endpoints below `/api/v1/auth`.
+#[must_use]
+pub fn routes() -> OpenApiRouter<Arc<Container>> {
+    OpenApiRouter::new()
+        .routes(routes!(sign_out))
+        .routes(routes!(get_session))
+}
+
+#[derive(Deserialize, ToSchema)]
 #[serde(deny_unknown_fields)]
 struct SignUpBody {
     name: String,
     email: String,
+    #[schema(value_type = String)]
     password: SecretString,
 }
 
+#[utoipa::path(
+    post,
+    path = "/sign-up",
+    request_body = SignUpBody,
+    responses((status = NO_CONTENT)),
+    security(())
+)]
 async fn sign_up(
     State(app): App,
     ValidJson(body): ValidJson<SignUpBody>,
@@ -62,8 +72,9 @@ async fn sign_up(
     Ok(StatusCode::NO_CONTENT)
 }
 
-#[derive(Deserialize)]
+#[derive(Deserialize, ToSchema)]
 #[serde(rename_all = "kebab-case")]
+#[schema(as = CodePurpose)]
 enum Purpose {
     VerifyEmail,
     SignIn,
@@ -80,13 +91,20 @@ impl From<Purpose> for CodePurpose {
     }
 }
 
-#[derive(Deserialize)]
+#[derive(Deserialize, ToSchema)]
 #[serde(deny_unknown_fields)]
 struct SendCodeBody {
     email: String,
     purpose: Purpose,
 }
 
+#[utoipa::path(
+    post,
+    path = "/codes",
+    request_body = SendCodeBody,
+    responses((status = NO_CONTENT)),
+    security(())
+)]
 async fn send_code(
     State(app): App,
     ValidJson(body): ValidJson<SendCodeBody>,
@@ -98,13 +116,21 @@ async fn send_code(
     Ok(StatusCode::NO_CONTENT)
 }
 
-#[derive(Deserialize)]
+#[derive(Deserialize, ToSchema)]
 #[serde(deny_unknown_fields)]
 struct CodeBody {
     email: String,
+    #[schema(value_type = String)]
     code: SecretString,
 }
 
+#[utoipa::path(
+    post,
+    path = "/verify-email",
+    request_body = CodeBody,
+    responses((status = NO_CONTENT)),
+    security(())
+)]
 async fn verify_email(
     State(app): App,
     ValidJson(body): ValidJson<CodeBody>,
@@ -116,6 +142,13 @@ async fn verify_email(
     Ok(StatusCode::NO_CONTENT)
 }
 
+#[utoipa::path(
+    post,
+    path = "/sign-in/code",
+    request_body = CodeBody,
+    responses((status = NO_CONTENT)),
+    security(())
+)]
 async fn sign_in_with_code(
     State(app): App,
     jar: CookieJar,
@@ -129,13 +162,22 @@ async fn sign_in_with_code(
     Ok((sign_in(&app, jar, &session), StatusCode::NO_CONTENT))
 }
 
-#[derive(Deserialize)]
+#[derive(Deserialize, ToSchema)]
 #[serde(deny_unknown_fields)]
+#[schema(as = PasswordSignInBody)]
 struct PasswordBody {
     email: String,
+    #[schema(value_type = String)]
     password: SecretString,
 }
 
+#[utoipa::path(
+    post,
+    path = "/sign-in/password",
+    request_body = PasswordBody,
+    responses((status = NO_CONTENT), (status = 401, description = "The email or the password is wrong")),
+    security(())
+)]
 async fn sign_in_with_password(
     State(app): App,
     jar: CookieJar,
@@ -149,14 +191,23 @@ async fn sign_in_with_password(
     Ok((sign_in(&app, jar, &session), StatusCode::NO_CONTENT))
 }
 
-#[derive(Deserialize)]
+#[derive(Deserialize, ToSchema)]
 #[serde(deny_unknown_fields)]
 struct ResetPasswordBody {
     email: String,
+    #[schema(value_type = String)]
     code: SecretString,
+    #[schema(value_type = String)]
     password: SecretString,
 }
 
+#[utoipa::path(
+    post,
+    path = "/reset-password",
+    request_body = ResetPasswordBody,
+    responses((status = NO_CONTENT)),
+    security(())
+)]
 async fn reset_password(
     State(app): App,
     ValidJson(body): ValidJson<ResetPasswordBody>,
@@ -168,17 +219,24 @@ async fn reset_password(
     Ok(StatusCode::NO_CONTENT)
 }
 
-#[derive(Deserialize)]
+#[derive(Deserialize, ToSchema)]
 #[serde(deny_unknown_fields)]
 struct EmailBody {
     email: String,
 }
 
-#[derive(Serialize)]
+#[derive(Serialize, ToSchema)]
 struct EmailExists {
     exists: bool,
 }
 
+#[utoipa::path(
+    post,
+    path = "/email-exists",
+    request_body = EmailBody,
+    responses((status = OK, body = EmailExists)),
+    security(())
+)]
 async fn email_exists(
     State(app): App,
     ValidJson(body): ValidJson<EmailBody>,
@@ -187,6 +245,12 @@ async fn email_exists(
     Ok(Json(EmailExists { exists }))
 }
 
+#[utoipa::path(
+    post,
+    path = "/sign-out",
+    responses((status = NO_CONTENT)),
+    security(())
+)]
 async fn sign_out(State(app): App, jar: CookieJar) -> Signed {
     if let Some(token) = app.cookies.read(&jar, "session") {
         app.accounts.sign_out.execute(&token).await?;
@@ -197,18 +261,19 @@ async fn sign_out(State(app): App, jar: CookieJar) -> Signed {
     ))
 }
 
-#[derive(Serialize)]
+#[derive(Serialize, ToSchema)]
+#[schema(as = Session)]
 struct SessionBody {
     user: SessionUser,
 }
 
-#[derive(Serialize)]
+#[derive(Serialize, ToSchema)]
 struct SessionUser {
     id: String,
     name: String,
     email: String,
     image: Option<String>,
-    role: &'static str,
+    role: RoleName,
 }
 
 impl From<User> for SessionUser {
@@ -218,13 +283,18 @@ impl From<User> for SessionUser {
             name: user.name,
             email: user.email.to_string(),
             image: user.image,
-            role: role_name(user.role),
+            role: user.role.into(),
         }
     }
 }
 
 /// Also sends the cookie again, because using a session moves its end.
-async fn session(
+#[utoipa::path(
+    get,
+    path = "/session",
+    responses((status = OK, body = SessionBody))
+)]
+async fn get_session(
     State(app): App,
     jar: CookieJar,
     session: CurrentSession,

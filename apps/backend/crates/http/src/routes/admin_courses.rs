@@ -4,10 +4,9 @@
 use std::sync::Arc;
 
 use axum::{
-    Json, Router,
+    Json,
     extract::{Path, State},
     http::StatusCode,
-    routing::{delete, get, post, put},
 };
 use backend_domain::{
     courses::{
@@ -22,6 +21,9 @@ use backend_domain::{
 };
 use serde::{Deserialize, Serialize};
 
+use utoipa::ToSchema;
+use utoipa_axum::{router::OpenApiRouter, routes};
+
 use crate::{
     container::Container,
     extract::{json::ValidJson, locale::RequestLocale},
@@ -34,26 +36,36 @@ type App = State<Arc<Container>>;
 type Created<T> = (StatusCode, Json<T>);
 
 /// The endpoints below `/api/v1/admin` that change courses.
-pub fn routes() -> Router<Arc<Container>> {
-    Router::new()
-        .route("/courses", get(list_courses).post(create_course))
-        .route("/courses/recent", get(list_recent_courses))
-        .route(
-            "/courses/{course_id}",
-            get(get_course).put(update_course).delete(delete_course),
-        )
-        .route("/courses/{course_id}/chapters", post(create_chapter))
-        .route("/courses/{course_id}/chapters/order", put(reorder_chapters))
-        .route("/chapters/{chapter_id}", delete(delete_chapter))
-        .route("/chapters/{chapter_id}/lessons", post(create_lesson))
-        .route("/chapters/{chapter_id}/lessons/order", put(reorder_lessons))
-        .route(
-            "/lessons/{lesson_id}",
-            get(get_lesson).put(update_lesson).delete(delete_lesson),
-        )
+#[must_use]
+pub fn routes() -> OpenApiRouter<Arc<Container>> {
+    course_routes()
+        .merge(chapter_routes())
+        .merge(lesson_routes())
 }
 
-#[derive(Clone, Copy, Deserialize, Serialize)]
+fn course_routes() -> OpenApiRouter<Arc<Container>> {
+    OpenApiRouter::new()
+        .routes(routes!(list_admin_courses, create_course))
+        .routes(routes!(list_recent_courses))
+        .routes(routes!(get_admin_course, update_course, delete_course))
+}
+
+fn chapter_routes() -> OpenApiRouter<Arc<Container>> {
+    OpenApiRouter::new()
+        .routes(routes!(create_chapter))
+        .routes(routes!(reorder_chapters))
+        .routes(routes!(delete_chapter))
+}
+
+fn lesson_routes() -> OpenApiRouter<Arc<Container>> {
+    OpenApiRouter::new()
+        .routes(routes!(create_lesson))
+        .routes(routes!(reorder_lessons))
+        .routes(routes!(get_admin_lesson, update_lesson, delete_lesson))
+}
+
+#[derive(Clone, Copy, Deserialize, Serialize, ToSchema)]
+#[schema(as = CourseStatus)]
 enum Status {
     Draft,
     Published,
@@ -80,7 +92,7 @@ impl From<Status> for CourseStatus {
     }
 }
 
-#[derive(Deserialize)]
+#[derive(Deserialize, ToSchema)]
 #[serde(rename_all = "camelCase", deny_unknown_fields)]
 struct CourseBody {
     title_en: Option<String>,
@@ -126,7 +138,7 @@ impl From<CourseBody> for CourseDraft {
     }
 }
 
-#[derive(Deserialize)]
+#[derive(Deserialize, ToSchema)]
 #[serde(rename_all = "camelCase", deny_unknown_fields)]
 struct NameBody {
     name_en: Option<String>,
@@ -143,7 +155,7 @@ impl From<NameBody> for LocalizedText {
 }
 
 /// A missing field keeps its value, an empty one is removed.
-#[derive(Deserialize)]
+#[derive(Deserialize, ToSchema)]
 #[serde(rename_all = "camelCase", deny_unknown_fields)]
 struct LessonBody {
     name_en: Option<String>,
@@ -171,13 +183,13 @@ impl From<LessonBody> for LessonChanges {
     }
 }
 
-#[derive(Deserialize)]
+#[derive(Deserialize, ToSchema)]
 #[serde(deny_unknown_fields)]
 struct OrderBody {
     items: Vec<PlaceBody>,
 }
 
-#[derive(Deserialize)]
+#[derive(Deserialize, ToSchema)]
 #[serde(deny_unknown_fields)]
 struct PlaceBody {
     id: String,
@@ -193,7 +205,8 @@ impl From<OrderBody> for Vec<OrderItem> {
     }
 }
 
-#[derive(Serialize)]
+#[derive(Serialize, ToSchema)]
+#[schema(as = AdminCourseSummary)]
 struct AdminCourseCard {
     #[serde(flatten)]
     card: CourseCard,
@@ -216,7 +229,7 @@ impl AdminCourseCard {
 }
 
 /// A title for display, and both languages for editing.
-#[derive(Serialize)]
+#[derive(Serialize, ToSchema)]
 #[serde(rename_all = "camelCase")]
 struct Titles {
     title: String,
@@ -234,7 +247,7 @@ impl Titles {
     }
 }
 
-#[derive(Serialize)]
+#[derive(Serialize, ToSchema)]
 #[serde(rename_all = "camelCase")]
 struct AdminCourse {
     id: String,
@@ -279,7 +292,7 @@ impl AdminCourse {
     }
 }
 
-#[derive(Serialize)]
+#[derive(Serialize, ToSchema)]
 struct AdminChapter {
     id: String,
     #[serde(flatten)]
@@ -302,7 +315,7 @@ impl AdminChapter {
     }
 }
 
-#[derive(Serialize)]
+#[derive(Serialize, ToSchema)]
 struct AdminLessonItem {
     id: String,
     #[serde(flatten)]
@@ -320,7 +333,7 @@ impl AdminLessonItem {
     }
 }
 
-#[derive(Serialize)]
+#[derive(Serialize, ToSchema)]
 #[serde(rename_all = "camelCase")]
 struct AdminLesson {
     id: String,
@@ -349,7 +362,13 @@ impl AdminLesson {
     }
 }
 
-async fn list_courses(
+#[utoipa::path(
+    get,
+    path = "/courses",
+    params(RequestLocale),
+    responses((status = OK, body = Vec<AdminCourseCard>))
+)]
+async fn list_admin_courses(
     State(app): App,
     CurrentActor(actor): CurrentActor,
     RequestLocale(locale): RequestLocale,
@@ -358,6 +377,12 @@ async fn list_courses(
     Ok(AdminCourseCard::list(courses, locale))
 }
 
+#[utoipa::path(
+    get,
+    path = "/courses/recent",
+    params(RequestLocale),
+    responses((status = OK, body = Vec<AdminCourseCard>))
+)]
 async fn list_recent_courses(
     State(app): App,
     CurrentActor(actor): CurrentActor,
@@ -367,7 +392,13 @@ async fn list_recent_courses(
     Ok(AdminCourseCard::list(courses, locale))
 }
 
-async fn get_course(
+#[utoipa::path(
+    get,
+    path = "/courses/{course_id}",
+    params(RequestLocale),
+    responses((status = OK, body = AdminCourse))
+)]
+async fn get_admin_course(
     State(app): App,
     CurrentActor(actor): CurrentActor,
     Path(id): Path<String>,
@@ -378,6 +409,13 @@ async fn get_course(
     Ok(Json(AdminCourse::new(outline, locale)))
 }
 
+#[utoipa::path(
+    post,
+    path = "/courses",
+    request_body = CourseBody,
+    params(RequestLocale),
+    responses((status = CREATED, body = AdminCourse), (status = 409, description = "The name in the address is taken"))
+)]
 async fn create_course(
     State(app): App,
     CurrentActor(actor): CurrentActor,
@@ -392,6 +430,13 @@ async fn create_course(
     Ok((StatusCode::CREATED, Json(AdminCourse::new(outline, locale))))
 }
 
+#[utoipa::path(
+    put,
+    path = "/courses/{course_id}",
+    request_body = CourseBody,
+    params(RequestLocale),
+    responses((status = OK, body = AdminCourse), (status = 409, description = "The name in the address is taken"))
+)]
 async fn update_course(
     State(app): App,
     CurrentActor(actor): CurrentActor,
@@ -408,6 +453,11 @@ async fn update_course(
     Ok(Json(AdminCourse::new(outline, locale)))
 }
 
+#[utoipa::path(
+    delete,
+    path = "/courses/{course_id}",
+    responses((status = NO_CONTENT))
+)]
 async fn delete_course(
     State(app): App,
     CurrentActor(actor): CurrentActor,
@@ -418,6 +468,13 @@ async fn delete_course(
     Ok(StatusCode::NO_CONTENT)
 }
 
+#[utoipa::path(
+    post,
+    path = "/courses/{course_id}/chapters",
+    request_body = NameBody,
+    params(RequestLocale),
+    responses((status = CREATED, body = AdminChapter))
+)]
 async fn create_chapter(
     State(app): App,
     CurrentActor(actor): CurrentActor,
@@ -437,6 +494,12 @@ async fn create_chapter(
     ))
 }
 
+#[utoipa::path(
+    put,
+    path = "/courses/{course_id}/chapters/order",
+    request_body = OrderBody,
+    responses((status = NO_CONTENT))
+)]
 async fn reorder_chapters(
     State(app): App,
     CurrentActor(actor): CurrentActor,
@@ -451,6 +514,11 @@ async fn reorder_chapters(
     Ok(StatusCode::NO_CONTENT)
 }
 
+#[utoipa::path(
+    delete,
+    path = "/chapters/{chapter_id}",
+    responses((status = NO_CONTENT))
+)]
 async fn delete_chapter(
     State(app): App,
     CurrentActor(actor): CurrentActor,
@@ -461,6 +529,13 @@ async fn delete_chapter(
     Ok(StatusCode::NO_CONTENT)
 }
 
+#[utoipa::path(
+    post,
+    path = "/chapters/{chapter_id}/lessons",
+    request_body = NameBody,
+    params(RequestLocale),
+    responses((status = CREATED, body = AdminLessonItem))
+)]
 async fn create_lesson(
     State(app): App,
     CurrentActor(actor): CurrentActor,
@@ -480,6 +555,12 @@ async fn create_lesson(
     ))
 }
 
+#[utoipa::path(
+    put,
+    path = "/chapters/{chapter_id}/lessons/order",
+    request_body = OrderBody,
+    responses((status = NO_CONTENT))
+)]
 async fn reorder_lessons(
     State(app): App,
     CurrentActor(actor): CurrentActor,
@@ -494,7 +575,13 @@ async fn reorder_lessons(
     Ok(StatusCode::NO_CONTENT)
 }
 
-async fn get_lesson(
+#[utoipa::path(
+    get,
+    path = "/lessons/{lesson_id}",
+    params(RequestLocale),
+    responses((status = OK, body = AdminLesson))
+)]
+async fn get_admin_lesson(
     State(app): App,
     CurrentActor(actor): CurrentActor,
     Path(id): Path<String>,
@@ -505,6 +592,13 @@ async fn get_lesson(
     Ok(Json(AdminLesson::new(lesson, locale)))
 }
 
+#[utoipa::path(
+    put,
+    path = "/lessons/{lesson_id}",
+    request_body = LessonBody,
+    params(RequestLocale),
+    responses((status = OK, body = AdminLesson))
+)]
 async fn update_lesson(
     State(app): App,
     CurrentActor(actor): CurrentActor,
@@ -521,6 +615,11 @@ async fn update_lesson(
     Ok(Json(AdminLesson::new(lesson, locale)))
 }
 
+#[utoipa::path(
+    delete,
+    path = "/lessons/{lesson_id}",
+    responses((status = NO_CONTENT))
+)]
 async fn delete_lesson(
     State(app): App,
     CurrentActor(actor): CurrentActor,

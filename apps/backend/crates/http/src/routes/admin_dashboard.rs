@@ -2,22 +2,27 @@
 
 use std::sync::Arc;
 
-use axum::{Json, Router, extract::State, routing::get};
+use axum::{Json, extract::State};
 use backend_domain::dashboard::stats::{DashboardStats, EnrollmentDay};
 use serde::Serialize;
+
+use utoipa::ToSchema;
+use utoipa_axum::{router::OpenApiRouter, routes};
 
 use crate::{container::Container, problem::HttpResult, session::CurrentActor};
 
 type App = State<Arc<Container>>;
 
 /// The endpoints below `/api/v1/admin/dashboard`.
-pub fn routes() -> Router<Arc<Container>> {
-    Router::new()
-        .route("/stats", get(stats))
-        .route("/enrollment-stats", get(enrollment_stats))
+#[must_use]
+pub fn routes() -> OpenApiRouter<Arc<Container>> {
+    OpenApiRouter::new()
+        .routes(routes!(get_dashboard_stats))
+        .routes(routes!(get_enrollment_stats))
 }
 
-#[derive(Serialize)]
+#[derive(Serialize, ToSchema)]
+#[schema(as = DashboardStats)]
 struct Totals {
     signups: i64,
     customers: i64,
@@ -36,7 +41,8 @@ impl From<DashboardStats> for Totals {
     }
 }
 
-#[derive(Serialize)]
+#[derive(Serialize, ToSchema)]
+#[schema(as = EnrollmentDay)]
 struct Day {
     date: String,
     enrollments: i64,
@@ -51,12 +57,25 @@ impl From<EnrollmentDay> for Day {
     }
 }
 
-async fn stats(State(app): App, CurrentActor(actor): CurrentActor) -> HttpResult<Json<Totals>> {
+#[utoipa::path(
+    get,
+    path = "/stats",
+    responses((status = OK, body = Totals))
+)]
+async fn get_dashboard_stats(
+    State(app): App,
+    CurrentActor(actor): CurrentActor,
+) -> HttpResult<Json<Totals>> {
     let stats = app.dashboard.get_dashboard_stats.execute(&actor).await?;
     Ok(Json(stats.into()))
 }
 
-async fn enrollment_stats(
+#[utoipa::path(
+    get,
+    path = "/enrollment-stats",
+    responses((status = OK, body = Vec<Day>))
+)]
+async fn get_enrollment_stats(
     State(app): App,
     CurrentActor(actor): CurrentActor,
 ) -> HttpResult<Json<Vec<Day>>> {

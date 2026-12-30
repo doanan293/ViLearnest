@@ -2,23 +2,34 @@
 
 use std::sync::Arc;
 
-use axum::{Json, Router, body::Bytes, extract::State, http::HeaderMap, routing::post};
+use axum::{Json, body::Bytes, extract::State, http::HeaderMap};
 use serde::Serialize;
+
+use utoipa::ToSchema;
+use utoipa_axum::{router::OpenApiRouter, routes};
 
 use crate::{container::Container, problem::HttpResult};
 
 /// The endpoint. It needs no session and no `Origin`: the signature says who is calling.
-pub fn routes() -> Router<Arc<Container>> {
-    Router::new().route("/api/v1/webhooks/stripe", post(receive))
+#[must_use]
+pub fn routes() -> OpenApiRouter<Arc<Container>> {
+    OpenApiRouter::new().routes(routes!(receive_stripe_event))
 }
 
-#[derive(Serialize)]
+#[derive(Serialize, ToSchema)]
+#[schema(as = WebhookReceived)]
 struct Received {
     received: bool,
 }
 
 /// Takes the bytes as they came, because the signature covers exactly those.
-async fn receive(
+#[utoipa::path(
+    post,
+    path = "/api/v1/webhooks/stripe",
+    responses((status = OK, body = Received), (status = 400, description = "The signature or the message is wrong")),
+    security(())
+)]
+async fn receive_stripe_event(
     State(app): State<Arc<Container>>,
     headers: HeaderMap,
     body: Bytes,

@@ -3,39 +3,42 @@
 use std::sync::Arc;
 
 use axum::{
-    Json, Router,
+    Json,
     extract::{Path, State},
-    routing::get,
 };
 use backend_domain::{ids::UserId, profiles::profile::UserProfile};
 use serde::Serialize;
 use time::OffsetDateTime;
 
+use utoipa::ToSchema;
+use utoipa_axum::{router::OpenApiRouter, routes};
+
 use crate::{
     container::Container,
     extract::json::ValidJson,
     problem::HttpResult,
-    routes::profile::{ProfileBody, UserProfileBody, role_name},
+    routes::profile::{ProfileBody, RoleName, UserProfileBody},
     session::CurrentActor,
 };
 
 type App = State<Arc<Container>>;
 
 /// The endpoints below `/api/v1/admin/users`.
-pub fn routes() -> Router<Arc<Container>> {
-    Router::new()
-        .route("/", get(list_users))
-        .route("/{user_id}/profile", get(get_profile).put(update_profile))
+#[must_use]
+pub fn routes() -> OpenApiRouter<Arc<Container>> {
+    OpenApiRouter::new()
+        .routes(routes!(list_users))
+        .routes(routes!(get_user_profile, update_user_profile))
 }
 
-#[derive(Serialize)]
+#[derive(Serialize, ToSchema)]
 #[serde(rename_all = "camelCase")]
 struct UserSummary {
     id: String,
     name: String,
     email: String,
     image: Option<String>,
-    role: &'static str,
+    role: RoleName,
     #[serde(with = "time::serde::rfc3339")]
     created_at: OffsetDateTime,
     phone_number: Option<String>,
@@ -50,7 +53,7 @@ impl From<UserProfile> for UserSummary {
             name: user.name,
             email: user.email,
             image: user.image,
-            role: role_name(user.role),
+            role: user.role.into(),
             created_at: user.created_at,
             phone_number: profile.texts.phone_number,
             phone_verified: profile.is_phone_verified,
@@ -58,6 +61,11 @@ impl From<UserProfile> for UserSummary {
     }
 }
 
+#[utoipa::path(
+    get,
+    path = "/",
+    responses((status = OK, body = Vec<UserSummary>))
+)]
 async fn list_users(
     State(app): App,
     CurrentActor(actor): CurrentActor,
@@ -66,7 +74,12 @@ async fn list_users(
     Ok(Json(users.into_iter().map(UserSummary::from).collect()))
 }
 
-async fn get_profile(
+#[utoipa::path(
+    get,
+    path = "/{user_id}/profile",
+    responses((status = OK, body = UserProfileBody))
+)]
+async fn get_user_profile(
     State(app): App,
     CurrentActor(actor): CurrentActor,
     Path(id): Path<String>,
@@ -79,7 +92,13 @@ async fn get_profile(
     Ok(Json(user.into()))
 }
 
-async fn update_profile(
+#[utoipa::path(
+    put,
+    path = "/{user_id}/profile",
+    request_body = ProfileBody,
+    responses((status = OK, body = UserProfileBody))
+)]
+async fn update_user_profile(
     State(app): App,
     CurrentActor(actor): CurrentActor,
     Path(id): Path<String>,

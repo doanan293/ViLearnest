@@ -3,10 +3,9 @@
 use std::{collections::HashMap, sync::Arc};
 
 use axum::{
-    Json, Router,
+    Json,
     extract::{Path, RawQuery, State},
     response::{IntoResponse, Redirect, Response},
-    routing::get,
 };
 use axum_extra::extract::cookie::CookieJar;
 use backend_application::accounts::start_social_sign_in::StartedSignIn;
@@ -15,6 +14,9 @@ use secrecy::{ExposeSecret, SecretString};
 use serde::{Deserialize, Serialize};
 use time::Duration;
 use url::{Url, form_urlencoded};
+
+use utoipa::ToSchema;
+use utoipa_axum::{router::OpenApiRouter, routes};
 
 use crate::{
     container::Container,
@@ -28,30 +30,41 @@ const COOKIE: &str = "social-sign-in";
 const COOKIE_LIFETIME: Duration = Duration::minutes(10);
 
 /// The way back. These addresses are registered at Google and GitHub and never change.
-pub fn callback_routes() -> Router<Arc<Container>> {
-    Router::new().route("/api/auth/callback/{provider}", get(finish_social))
+#[must_use]
+pub fn callback_routes() -> OpenApiRouter<Arc<Container>> {
+    OpenApiRouter::new().routes(routes!(finish_social))
 }
 
-#[derive(Deserialize)]
+#[derive(Deserialize, ToSchema)]
 #[serde(rename_all = "lowercase")]
+#[schema(as = SocialProvider)]
 enum Provider {
     Google,
     GitHub,
 }
 
-#[derive(Deserialize)]
+#[derive(Deserialize, ToSchema)]
 #[serde(deny_unknown_fields, rename_all = "camelCase")]
+#[schema(as = SocialSignInBody)]
 pub(super) struct StartBody {
     provider: Provider,
     return_to: String,
     error_return_to: String,
 }
 
-#[derive(Serialize)]
+#[derive(Serialize, ToSchema)]
+#[schema(as = SocialSignInStarted)]
 pub(super) struct Started {
     url: String,
 }
 
+#[utoipa::path(
+    post,
+    path = "/sign-in/social",
+    request_body = StartBody,
+    responses((status = OK, body = Started)),
+    security(())
+)]
 pub(super) async fn start_social(
     State(app): State<Arc<Container>>,
     jar: CookieJar,
@@ -74,6 +87,12 @@ pub(super) async fn start_social(
     ))
 }
 
+#[utoipa::path(
+    get,
+    path = "/api/auth/callback/{provider}",
+    responses((status = SEE_OTHER)),
+    security(())
+)]
 async fn finish_social(
     State(app): State<Arc<Container>>,
     Path(provider): Path<String>,

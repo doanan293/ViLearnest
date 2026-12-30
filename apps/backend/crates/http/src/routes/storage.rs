@@ -2,17 +2,15 @@
 
 use std::sync::Arc;
 
-use axum::{
-    Json, Router,
-    extract::State,
-    http::StatusCode,
-    routing::{delete, post},
-};
+use axum::{Json, extract::State, http::StatusCode};
 use backend_domain::{
     ids::UserId,
     storage::upload::{UploadInput, UploadPurpose},
 };
 use serde::{Deserialize, Serialize};
+
+use utoipa::ToSchema;
+use utoipa_axum::{router::OpenApiRouter, routes};
 
 use crate::{
     container::Container, extract::json::ValidJson, problem::HttpResult, session::CurrentActor,
@@ -21,20 +19,22 @@ use crate::{
 type App = State<Arc<Container>>;
 
 /// The endpoints below `/api/v1/storage`.
-pub fn routes() -> Router<Arc<Container>> {
-    Router::new()
-        .route("/uploads", post(create_upload_url))
-        .route("/files", delete(delete_file))
+#[must_use]
+pub fn routes() -> OpenApiRouter<Arc<Container>> {
+    OpenApiRouter::new()
+        .routes(routes!(create_upload_url))
+        .routes(routes!(delete_file))
 }
 
-#[derive(Deserialize)]
+#[derive(Deserialize, ToSchema)]
 #[serde(rename_all = "kebab-case")]
+#[schema(as = UploadPurpose)]
 enum Purpose {
     Avatar,
     CourseMedia,
 }
 
-#[derive(Deserialize)]
+#[derive(Deserialize, ToSchema)]
 #[serde(rename_all = "camelCase", deny_unknown_fields)]
 struct UploadBody {
     purpose: Purpose,
@@ -59,13 +59,20 @@ impl From<UploadBody> for UploadInput {
     }
 }
 
-#[derive(Serialize)]
+#[derive(Serialize, ToSchema)]
 #[serde(rename_all = "camelCase")]
+#[schema(as = UploadTicket)]
 struct UploadTicketBody {
     upload_url: String,
     key: String,
 }
 
+#[utoipa::path(
+    post,
+    path = "/uploads",
+    request_body = UploadBody,
+    responses((status = OK, body = UploadTicketBody))
+)]
 async fn create_upload_url(
     State(app): App,
     CurrentActor(actor): CurrentActor,
@@ -82,12 +89,19 @@ async fn create_upload_url(
     }))
 }
 
-#[derive(Deserialize)]
+#[derive(Deserialize, ToSchema)]
 #[serde(deny_unknown_fields)]
+#[schema(as = DeleteFileBody)]
 struct DeleteBody {
     key: String,
 }
 
+#[utoipa::path(
+    delete,
+    path = "/files",
+    request_body = DeleteBody,
+    responses((status = NO_CONTENT))
+)]
 async fn delete_file(
     State(app): App,
     CurrentActor(actor): CurrentActor,

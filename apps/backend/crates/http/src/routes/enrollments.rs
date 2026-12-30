@@ -3,15 +3,17 @@
 use std::sync::Arc;
 
 use axum::{
-    Json, Router,
+    Json,
     extract::{Path, State},
     http::StatusCode,
-    routing::{get, post},
 };
 use backend_application::enrollments::start_enrollment::StartedEnrollment;
 use backend_domain::{enrollments::enrollment::EnrolledCourse, ids::CourseId, locale::Locale};
 use serde::{Deserialize, Serialize};
 use url::Url;
+
+use utoipa::ToSchema;
+use utoipa_axum::{router::OpenApiRouter, routes};
 
 use crate::{
     container::Container,
@@ -24,29 +26,31 @@ use crate::{
 type App = State<Arc<Container>>;
 
 /// The endpoints below `/api/v1/enrollments`.
-pub fn routes() -> Router<Arc<Container>> {
-    Router::new()
-        .route("/", get(list_courses).post(start))
-        .route("/confirm", post(confirm))
-        .route("/courses/{course_id}", get(check))
+#[must_use]
+pub fn routes() -> OpenApiRouter<Arc<Container>> {
+    OpenApiRouter::new()
+        .routes(routes!(list_enrolled_courses, start_enrollment))
+        .routes(routes!(confirm_checkout))
+        .routes(routes!(check_enrollment))
 }
 
-#[derive(Deserialize)]
+#[derive(Deserialize, ToSchema)]
 #[serde(rename_all = "camelCase", deny_unknown_fields)]
+#[schema(as = EnrollmentBody)]
 struct StartBody {
     course_id: String,
     locale: Option<String>,
 }
 
-#[derive(Serialize)]
-#[serde(
-    tag = "status",
-    rename_all = "lowercase",
-    rename_all_fields = "camelCase"
-)]
+#[derive(Serialize, ToSchema)]
+#[serde(tag = "status", rename_all = "lowercase")]
+#[schema(as = EnrollmentStarted)]
 enum StartedBody {
     Active,
-    Pending { checkout_url: Url },
+    #[serde(rename_all = "camelCase")]
+    Pending {
+        checkout_url: Url,
+    },
 }
 
 impl From<StartedEnrollment> for StartedBody {
@@ -58,19 +62,21 @@ impl From<StartedEnrollment> for StartedBody {
     }
 }
 
-#[derive(Deserialize)]
+#[derive(Deserialize, ToSchema)]
 #[serde(rename_all = "camelCase", deny_unknown_fields)]
 struct ConfirmBody {
     session_id: String,
 }
 
-#[derive(Serialize)]
+#[derive(Serialize, ToSchema)]
+#[schema(as = EnrollmentCheck)]
 struct EnrolledBody {
     enrolled: bool,
 }
 
-#[derive(Serialize)]
+#[derive(Serialize, ToSchema)]
 #[serde(rename_all = "camelCase")]
+#[schema(as = EnrolledCourse)]
 struct EnrolledCourseBody {
     #[serde(flatten)]
     card: CourseCard,
@@ -88,7 +94,13 @@ impl EnrolledCourseBody {
     }
 }
 
-async fn list_courses(
+#[utoipa::path(
+    get,
+    path = "/",
+    params(RequestLocale),
+    responses((status = OK, body = Vec<EnrolledCourseBody>))
+)]
+async fn list_enrolled_courses(
     State(app): App,
     CurrentActor(actor): CurrentActor,
     RequestLocale(locale): RequestLocale,
@@ -104,7 +116,13 @@ async fn list_courses(
     Ok(Json(bodies.collect()))
 }
 
-async fn start(
+#[utoipa::path(
+    post,
+    path = "/",
+    request_body = StartBody,
+    responses((status = OK, body = StartedBody), (status = 404, description = "There is no such course or checkout"))
+)]
+async fn start_enrollment(
     State(app): App,
     CurrentActor(actor): CurrentActor,
     ValidJson(body): ValidJson<StartBody>,
@@ -116,7 +134,13 @@ async fn start(
     Ok(Json(started.into()))
 }
 
-async fn confirm(
+#[utoipa::path(
+    post,
+    path = "/confirm",
+    request_body = ConfirmBody,
+    responses((status = NO_CONTENT), (status = 404, description = "There is no such course or checkout"))
+)]
+async fn confirm_checkout(
     State(app): App,
     CurrentActor(actor): CurrentActor,
     ValidJson(body): ValidJson<ConfirmBody>,
@@ -126,7 +150,12 @@ async fn confirm(
     Ok(StatusCode::NO_CONTENT)
 }
 
-async fn check(
+#[utoipa::path(
+    get,
+    path = "/courses/{course_id}",
+    responses((status = OK, body = EnrolledBody))
+)]
+async fn check_enrollment(
     State(app): App,
     CurrentActor(actor): CurrentActor,
     Path(course_id): Path<String>,

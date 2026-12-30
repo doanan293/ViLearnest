@@ -3,9 +3,8 @@
 use std::sync::Arc;
 
 use axum::{
-    Json, Router,
+    Json,
     extract::{Path, State},
-    routing::get,
 };
 use backend_application::learning::get_learner_course::LearnerCourse;
 use backend_domain::{
@@ -15,6 +14,9 @@ use backend_domain::{
 };
 use serde::{Deserialize, Serialize};
 
+use utoipa::ToSchema;
+use utoipa_axum::{router::OpenApiRouter, routes};
+
 use crate::{
     container::Container, extract::locale::RequestLocale, problem::HttpResult,
     session::CurrentActor,
@@ -23,15 +25,17 @@ use crate::{
 type App = State<Arc<Container>>;
 
 /// The endpoints below `/api/v1/courses`.
-pub fn routes() -> Router<Arc<Container>> {
-    Router::new()
-        .route("/", get(list_courses))
-        .route("/by-slug/{slug}", get(get_course))
-        .route("/by-slug/{slug}/sidebar", get(get_learner_course))
+#[must_use]
+pub fn routes() -> OpenApiRouter<Arc<Container>> {
+    OpenApiRouter::new()
+        .routes(routes!(list_courses))
+        .routes(routes!(get_course))
+        .routes(routes!(get_learner_course))
 }
 
 /// How much a learner should already know.
-#[derive(Clone, Copy, Debug, Deserialize, Serialize)]
+#[derive(Clone, Copy, Debug, Deserialize, Serialize, ToSchema)]
+#[schema(as = CourseLevel)]
 pub enum Level {
     /// Nothing.
     Beginner,
@@ -62,8 +66,9 @@ impl From<Level> for CourseLevel {
 }
 
 /// A course in lists, in one language.
-#[derive(Debug, Serialize)]
+#[derive(Debug, Serialize, ToSchema)]
 #[serde(rename_all = "camelCase")]
+#[schema(as = CourseSummary)]
 pub struct CourseCard {
     id: String,
     title: String,
@@ -101,7 +106,8 @@ pub fn title(title: &LocalizedText, locale: Locale) -> String {
     title.pick(locale).unwrap_or_default().to_owned()
 }
 
-#[derive(Serialize)]
+#[derive(Serialize, ToSchema)]
+#[schema(as = CourseDetail)]
 struct CoursePage {
     #[serde(flatten)]
     card: CourseCard,
@@ -109,14 +115,15 @@ struct CoursePage {
     chapters: Vec<ChapterItem<LessonItem>>,
 }
 
-#[derive(Serialize)]
+#[derive(Serialize, ToSchema)]
+#[schema(as = LearnerCourse)]
 struct LearnerCourseBody {
     #[serde(flatten)]
     card: CourseCard,
     chapters: Vec<ChapterItem<LearnerLessonItem>>,
 }
 
-#[derive(Serialize)]
+#[derive(Serialize, ToSchema)]
 struct ChapterItem<L> {
     id: String,
     title: String,
@@ -124,14 +131,14 @@ struct ChapterItem<L> {
     lessons: Vec<L>,
 }
 
-#[derive(Serialize)]
+#[derive(Serialize, ToSchema)]
 struct LessonItem {
     id: String,
     title: String,
     position: i32,
 }
 
-#[derive(Serialize)]
+#[derive(Serialize, ToSchema)]
 struct LearnerLessonItem {
     #[serde(flatten)]
     lesson: LessonItem,
@@ -162,6 +169,13 @@ fn chapters<L>(
     chapters.collect()
 }
 
+#[utoipa::path(
+    get,
+    path = "/",
+    params(RequestLocale),
+    responses((status = OK, body = Vec<CourseCard>)),
+    security(())
+)]
 async fn list_courses(
     State(app): App,
     RequestLocale(locale): RequestLocale,
@@ -173,6 +187,13 @@ async fn list_courses(
     Ok(Json(cards.collect()))
 }
 
+#[utoipa::path(
+    get,
+    path = "/by-slug/{slug}",
+    params(RequestLocale),
+    responses((status = OK, body = CoursePage)),
+    security(())
+)]
 async fn get_course(
     State(app): App,
     Path(slug): Path<String>,
@@ -186,6 +207,12 @@ async fn get_course(
     }))
 }
 
+#[utoipa::path(
+    get,
+    path = "/by-slug/{slug}/sidebar",
+    params(RequestLocale),
+    responses((status = OK, body = LearnerCourseBody), (status = 403, description = "The learner does not have the course"))
+)]
 async fn get_learner_course(
     State(app): App,
     CurrentActor(actor): CurrentActor,

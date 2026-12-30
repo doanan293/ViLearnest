@@ -2,13 +2,16 @@
 
 use std::sync::Arc;
 
-use axum::{Json, Router, extract::State, routing::get};
+use axum::{Json, extract::State};
 use backend_domain::{
     actor::Role,
     profiles::profile::{Profile, ProfileInput, ProfileTexts, UserProfile},
 };
 use serde::{Deserialize, Serialize};
 use time::OffsetDateTime;
+
+use utoipa::ToSchema;
+use utoipa_axum::{router::OpenApiRouter, routes};
 
 use crate::{
     container::Container, extract::json::ValidJson, problem::HttpResult, session::CurrentActor,
@@ -17,21 +20,33 @@ use crate::{
 type App = State<Arc<Container>>;
 
 /// The endpoints below `/api/v1/profile`.
-pub fn routes() -> Router<Arc<Container>> {
-    Router::new().route("/me", get(get_me).put(update_me))
+#[must_use]
+pub fn routes() -> OpenApiRouter<Arc<Container>> {
+    OpenApiRouter::new().routes(routes!(get_my_profile, update_my_profile))
 }
 
-/// The name of a role on the wire.
-#[must_use]
-pub fn role_name(role: Role) -> &'static str {
-    match role {
-        Role::Admin => "admin",
-        Role::User => "user",
+/// What somebody may do.
+#[derive(Clone, Copy, Debug, Serialize, ToSchema)]
+#[serde(rename_all = "lowercase")]
+#[schema(as = Role)]
+pub enum RoleName {
+    /// Manages courses and users.
+    Admin,
+    /// Learns.
+    User,
+}
+
+impl From<Role> for RoleName {
+    fn from(role: Role) -> Self {
+        match role {
+            Role::Admin => Self::Admin,
+            Role::User => Self::User,
+        }
     }
 }
 
 /// What somebody typed. It replaces the whole profile, so a missing field becomes empty.
-#[derive(Debug, Deserialize)]
+#[derive(Debug, Deserialize, ToSchema)]
 #[serde(rename_all = "camelCase", deny_unknown_fields)]
 pub struct ProfileBody {
     name: String,
@@ -82,20 +97,21 @@ impl From<ProfileBody> for ProfileInput {
 }
 
 /// A user with their profile.
-#[derive(Debug, Serialize)]
+#[derive(Debug, Serialize, ToSchema)]
 #[serde(rename_all = "camelCase")]
+#[schema(as = UserProfile)]
 pub struct UserProfileBody {
     id: String,
     name: String,
     email: String,
     image: Option<String>,
-    role: &'static str,
+    role: RoleName,
     #[serde(with = "time::serde::rfc3339")]
     created_at: OffsetDateTime,
     profile: Option<ProfileDetails>,
 }
 
-#[derive(Debug, Serialize)]
+#[derive(Debug, Serialize, ToSchema)]
 #[serde(rename_all = "camelCase")]
 struct ProfileDetails {
     date_of_birth: Option<String>,
@@ -124,7 +140,7 @@ impl From<UserProfile> for UserProfileBody {
             name: user.name,
             email: user.email,
             image: user.image,
-            role: role_name(user.role),
+            role: user.role.into(),
             created_at: user.created_at,
             profile: user.profile.map(ProfileDetails::from),
         }
@@ -156,7 +172,12 @@ impl From<Profile> for ProfileDetails {
     }
 }
 
-async fn get_me(
+#[utoipa::path(
+    get,
+    path = "/me",
+    responses((status = OK, body = UserProfileBody))
+)]
+async fn get_my_profile(
     State(app): App,
     CurrentActor(actor): CurrentActor,
 ) -> HttpResult<Json<UserProfileBody>> {
@@ -168,7 +189,13 @@ async fn get_me(
     Ok(Json(user.into()))
 }
 
-async fn update_me(
+#[utoipa::path(
+    put,
+    path = "/me",
+    request_body = ProfileBody,
+    responses((status = OK, body = UserProfileBody))
+)]
+async fn update_my_profile(
     State(app): App,
     CurrentActor(actor): CurrentActor,
     ValidJson(body): ValidJson<ProfileBody>,

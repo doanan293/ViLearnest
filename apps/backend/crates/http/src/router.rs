@@ -7,18 +7,21 @@ use axum::{
     extract::Request,
     http::{HeaderValue, Method, StatusCode, header::CONTENT_TYPE},
     middleware::from_fn_with_state,
-    routing::get,
 };
 use tower_http::{
     cors::CorsLayer,
     trace::{DefaultOnResponse, TraceLayer},
 };
 use tracing::{Level, Span};
+use utoipa_axum::{router::OpenApiRouter, routes};
+use utoipa_swagger_ui::SwaggerUi;
 
 use crate::{
     container::Container,
+    openapi::document,
     origin::check_origin,
     problem::{method_not_allowed, route_not_found},
+    rate_limit::limit_requests,
     routes::{
         accounts, admin_courses, admin_dashboard, admin_users, courses, enrollments, lessons,
         profile, social, storage, stripe_webhook,
@@ -28,22 +31,13 @@ use crate::{
 /// Every route of the API.
 pub fn router(container: Container) -> Router {
     let app = Arc::new(container);
-    let api = Router::new()
-        .nest("/api/v1/auth", accounts::routes(&app))
-        .nest("/api/v1/courses", courses::routes())
-        .nest("/api/v1/enrollments", enrollments::routes())
-        .nest("/api/v1/lessons", lessons::routes())
-        .nest("/api/v1/profile", profile::routes())
-        .nest("/api/v1/storage", storage::routes())
-        .nest("/api/v1/admin", admin_courses::routes())
-        .nest("/api/v1/admin/users", admin_users::routes())
-        .nest("/api/v1/admin/dashboard", admin_dashboard::routes())
-        .merge(social::callback_routes())
+    let limited = limited_routes().route_layer(from_fn_with_state(app.clone(), limit_requests));
+    let api = browser_routes()
+        .merge(limited)
         .layer(from_fn_with_state(app.clone(), check_origin));
-    Router::new()
-        .route("/health", get(health))
-        .merge(api)
-        .merge(stripe_webhook::routes())
+    let router: Router<Arc<Container>> = open_routes().merge(api).into();
+    router
+        .merge(SwaggerUi::new("/docs").url("/openapi.json", document()))
         .fallback(route_not_found)
         .method_not_allowed_fallback(method_not_allowed)
         // Outside the fallbacks, or the browser's question before a request would end there.
@@ -56,7 +50,33 @@ pub fn router(container: Container) -> Router {
         .with_state(app)
 }
 
-async fn health() -> StatusCode {
+/// Routes for programs, which have no cookies.
+pub(crate) fn open_routes() -> OpenApiRouter<Arc<Container>> {
+    stripe_webhook::routes().routes(routes!(check_health))
+}
+
+/// Routes that each address may use only now and then.
+pub(crate) fn limited_routes() -> OpenApiRouter<Arc<Container>> {
+    OpenApiRouter::new().nest("/api/v1/auth", accounts::limited_routes())
+}
+
+/// All other routes.
+pub(crate) fn browser_routes() -> OpenApiRouter<Arc<Container>> {
+    OpenApiRouter::new()
+        .nest("/api/v1/auth", accounts::routes())
+        .nest("/api/v1/courses", courses::routes())
+        .nest("/api/v1/enrollments", enrollments::routes())
+        .nest("/api/v1/lessons", lessons::routes())
+        .nest("/api/v1/profile", profile::routes())
+        .nest("/api/v1/storage", storage::routes())
+        .nest("/api/v1/admin", admin_courses::routes())
+        .nest("/api/v1/admin/users", admin_users::routes())
+        .nest("/api/v1/admin/dashboard", admin_dashboard::routes())
+        .merge(social::callback_routes())
+}
+
+#[utoipa::path(get, path = "/health", responses((status = NO_CONTENT)), security(()))]
+async fn check_health() -> StatusCode {
     StatusCode::NO_CONTENT
 }
 

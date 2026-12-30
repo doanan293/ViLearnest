@@ -3,6 +3,7 @@
 #![cfg(test)]
 
 mod health;
+mod openapi;
 mod problem;
 
 use axum::Router;

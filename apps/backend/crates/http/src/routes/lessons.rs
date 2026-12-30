@@ -3,13 +3,15 @@
 use std::sync::Arc;
 
 use axum::{
-    Json, Router,
+    Json,
     extract::{Path, State},
     http::StatusCode,
-    routing::{get, put},
 };
 use backend_domain::ids::LessonId;
 use serde::Serialize;
+
+use utoipa::ToSchema;
+use utoipa_axum::{router::OpenApiRouter, routes};
 
 use crate::{
     container::Container, extract::locale::RequestLocale, problem::HttpResult,
@@ -19,13 +21,14 @@ use crate::{
 type App = State<Arc<Container>>;
 
 /// The endpoints below `/api/v1/lessons`.
-pub fn routes() -> Router<Arc<Container>> {
-    Router::new()
-        .route("/{lesson_id}", get(get_lesson))
-        .route("/{lesson_id}/completion", put(complete_lesson))
+#[must_use]
+pub fn routes() -> OpenApiRouter<Arc<Container>> {
+    OpenApiRouter::new()
+        .routes(routes!(get_lesson))
+        .routes(routes!(complete_lesson))
 }
 
-#[derive(Serialize)]
+#[derive(Serialize, ToSchema)]
 #[serde(rename_all = "camelCase")]
 struct LessonPage {
     id: String,
@@ -39,19 +42,25 @@ struct LessonPage {
     course: CourseLink,
 }
 
-#[derive(Serialize)]
+#[derive(Serialize, ToSchema)]
 struct ChapterLink {
     id: String,
     title: String,
 }
 
-#[derive(Serialize)]
+#[derive(Serialize, ToSchema)]
 struct CourseLink {
     id: String,
     title: String,
     slug: String,
 }
 
+#[utoipa::path(
+    get,
+    path = "/{lesson_id}",
+    params(RequestLocale),
+    responses((status = OK, body = LessonPage), (status = 403, description = "The learner does not have the course"))
+)]
 async fn get_lesson(
     State(app): App,
     CurrentActor(actor): CurrentActor,
@@ -84,6 +93,11 @@ async fn get_lesson(
     }))
 }
 
+#[utoipa::path(
+    put,
+    path = "/{lesson_id}/completion",
+    responses((status = NO_CONTENT))
+)]
 async fn complete_lesson(
     State(app): App,
     CurrentActor(actor): CurrentActor,
