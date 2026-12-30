@@ -28,7 +28,8 @@ __pycache__/
 /.bruno-reports/
 /.bruno-build/
 
-# Agent scratch space
+# Agent scratch space and personal settings
+/.claude/settings.local.json
 /.superpowers/
 /.worktrees/
 
@@ -39,7 +40,8 @@ __pycache__/
 /docs/presentation/*.pptx
 /docs/report/report.docx
 
-# OS files and logs
+# Editor and OS files, logs
+.idea/
 .DS_Store
 Thumbs.db
 *.log
