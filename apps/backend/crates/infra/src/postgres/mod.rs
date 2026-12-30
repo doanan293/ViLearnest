@@ -1,6 +1,9 @@
 //! `PostgreSQL` adapters.
 
 pub mod code_repository;
+pub mod course_reader;
+pub mod course_writer;
+pub mod learning_repository;
 pub mod migrator;
 mod rows;
 pub mod session_repository;

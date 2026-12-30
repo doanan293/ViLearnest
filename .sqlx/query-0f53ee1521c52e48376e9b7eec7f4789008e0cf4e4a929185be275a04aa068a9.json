@@ -1,0 +1,20 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "UPDATE \"Lesson\" SET\n                   \"titleEn\" = NULLIF(COALESCE($2, \"titleEn\"), ''),\n                   \"titleVi\" = NULLIF(COALESCE($3, \"titleVi\"), ''),\n                   \"descriptionEn\" = NULLIF(COALESCE($4, \"descriptionEn\"), ''),\n                   \"descriptionVi\" = NULLIF(COALESCE($5, \"descriptionVi\"), ''),\n                   \"thumbnailKey\" = NULLIF(COALESCE($6, \"thumbnailKey\"), ''),\n                   \"videoKey\" = NULLIF(COALESCE($7, \"videoKey\"), '')\n               WHERE id = $1",
+  "describe": {
+    "columns": [],
+    "parameters": {
+      "Left": [
+        "Text",
+        "Text",
+        "Text",
+        "Text",
+        "Text",
+        "Text",
+        "Text"
+      ]
+    },
+    "nullable": []
+  },
+  "hash": "0f53ee1521c52e48376e9b7eec7f4789008e0cf4e4a929185be275a04aa068a9"
+}

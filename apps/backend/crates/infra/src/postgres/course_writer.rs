@@ -1,0 +1,306 @@
+//! Changes courses, chapters and lessons. An empty text is stored as `NULL`.
+
+use async_trait::async_trait;
+use backend_domain::{
+    courses::{
+        course::{CourseDraft, LessonChanges, NewCourse},
+        errors::slug_taken,
+        ordering::{OrderItem, validate_order},
+        ports::CourseWriter,
+    },
+    error::AppError,
+    ids::{ChapterId, CourseId, LessonId},
+    locale::LocalizedText,
+};
+use sqlx::{PgPool, postgres::PgQueryResult};
+
+use super::rows::database_error;
+
+/// Writes the tables `Course`, `Chapter` and `Lesson`.
+#[derive(Clone, Debug)]
+pub struct PgCourseWriter {
+    pool: PgPool,
+}
+
+impl PgCourseWriter {
+    /// Works on `pool`.
+    #[must_use]
+    pub fn new(pool: PgPool) -> Self {
+        Self { pool }
+    }
+}
+
+fn was_found(result: Result<PgQueryResult, sqlx::Error>) -> Result<bool, AppError> {
+    let result = result.map_err(database_error)?;
+    Ok(result.rows_affected() > 0)
+}
+
+fn slug_or_database_error(error: sqlx::Error) -> AppError {
+    let constraint = error
+        .as_database_error()
+        .and_then(|error| error.constraint());
+    if constraint == Some("Course_slug_key") {
+        slug_taken()
+    } else {
+        database_error(error)
+    }
+}
+
+fn unzip(items: &[OrderItem]) -> (Vec<String>, Vec<i32>) {
+    items
+        .iter()
+        .map(|item| (item.id.clone(), item.position))
+        .unzip()
+}
+
+#[async_trait]
+impl CourseWriter for PgCourseWriter {
+    async fn create(&self, course: &NewCourse) -> Result<(), AppError> {
+        let CourseDraft {
+            details,
+            description,
+        } = &course.draft;
+        sqlx::query!(
+            r#"INSERT INTO "Course" (id, "userId", "stripePriceId", "titleEn", "titleVi",
+                   "smallDescriptionEn", "smallDescriptionVi", "descriptionEn", "descriptionVi",
+                   "fileKey", price, duration, level, category, slug, status)
+               VALUES ($1, $2, $3, NULLIF($4, ''), NULLIF($5, ''), NULLIF($6, ''), NULLIF($7, ''),
+                   NULLIF($8, ''), NULLIF($9, ''), $10, $11, $12, $13::text::"CourseLevel", $14,
+                   $15, $16::text::"CourseStatus")"#,
+            course.id.as_str(),
+            course.author.as_str(),
+            course.placeholder_price_id(),
+            details.title.en,
+            details.title.vi,
+            details.small_description.en,
+            details.small_description.vi,
+            description.en,
+            description.vi,
+            details.file_key,
+            details.price,
+            details.duration,
+            details.level.as_str(),
+            details.category,
+            details.slug,
+            details.status.as_str(),
+        )
+        .execute(&self.pool)
+        .await
+        .map(drop)
+        .map_err(slug_or_database_error)
+    }
+
+    async fn update(&self, id: &CourseId, draft: &CourseDraft) -> Result<bool, AppError> {
+        let CourseDraft {
+            details,
+            description,
+        } = draft;
+        let result = sqlx::query!(
+            r#"UPDATE "Course" SET "titleEn" = NULLIF($2, ''), "titleVi" = NULLIF($3, ''),
+                   "smallDescriptionEn" = NULLIF($4, ''), "smallDescriptionVi" = NULLIF($5, ''),
+                   "descriptionEn" = NULLIF($6, ''), "descriptionVi" = NULLIF($7, ''),
+                   "fileKey" = $8, price = $9, duration = $10,
+                   level = $11::text::"CourseLevel", category = $12, slug = $13,
+                   status = $14::text::"CourseStatus"
+               WHERE id = $1"#,
+            id.as_str(),
+            details.title.en,
+            details.title.vi,
+            details.small_description.en,
+            details.small_description.vi,
+            description.en,
+            description.vi,
+            details.file_key,
+            details.price,
+            details.duration,
+            details.level.as_str(),
+            details.category,
+            details.slug,
+            details.status.as_str(),
+        )
+        .execute(&self.pool)
+        .await
+        .map_err(slug_or_database_error)?;
+        Ok(result.rows_affected() > 0)
+    }
+
+    async fn delete(&self, id: &CourseId) -> Result<bool, AppError> {
+        let query = sqlx::query!(r#"DELETE FROM "Course" WHERE id = $1"#, id.as_str());
+        was_found(query.execute(&self.pool).await)
+    }
+
+    async fn add_chapter(
+        &self,
+        course: &CourseId,
+        id: &ChapterId,
+        title: &LocalizedText,
+    ) -> Result<Option<i32>, AppError> {
+        let mut transaction = self.pool.begin().await.map_err(database_error)?;
+        sqlx::query!(
+            r#"SELECT id FROM "Course" WHERE id = $1 FOR NO KEY UPDATE"#,
+            course.as_str()
+        )
+        .fetch_optional(&mut *transaction)
+        .await
+        .map_err(database_error)?;
+        let position = sqlx::query_scalar!(
+            r#"INSERT INTO "Chapter" (id, "titleEn", "titleVi", "courseId", position)
+               SELECT $1, NULLIF($2, ''), NULLIF($3, ''), id,
+                   (SELECT COALESCE(MAX(position), 0) + 1 FROM "Chapter" WHERE "courseId" = $4)
+               FROM "Course" WHERE id = $4 RETURNING position"#,
+            id.as_str(),
+            title.en,
+            title.vi,
+            course.as_str()
+        )
+        .fetch_optional(&mut *transaction)
+        .await
+        .map_err(database_error)?;
+        transaction.commit().await.map_err(database_error)?;
+        Ok(position)
+    }
+
+    async fn delete_chapter(&self, id: &ChapterId) -> Result<bool, AppError> {
+        let query = sqlx::query!(r#"DELETE FROM "Chapter" WHERE id = $1"#, id.as_str());
+        was_found(query.execute(&self.pool).await)
+    }
+
+    async fn reorder_chapters(
+        &self,
+        course: &CourseId,
+        items: &[OrderItem],
+    ) -> Result<bool, AppError> {
+        let mut transaction = self.pool.begin().await.map_err(database_error)?;
+        let parent = sqlx::query!(
+            r#"SELECT id FROM "Course" WHERE id = $1 FOR NO KEY UPDATE"#,
+            course.as_str()
+        )
+        .fetch_optional(&mut *transaction)
+        .await
+        .map_err(database_error)?;
+        if parent.is_none() {
+            return Ok(false);
+        }
+        let siblings = sqlx::query_as!(
+            OrderItem,
+            r#"SELECT id, position FROM "Chapter" WHERE "courseId" = $1 ORDER BY id FOR UPDATE"#,
+            course.as_str()
+        )
+        .fetch_all(&mut *transaction)
+        .await
+        .map_err(database_error)?;
+        validate_order(items, &siblings)?;
+        let (ids, positions) = unzip(items);
+        sqlx::query!(
+            r#"UPDATE "Chapter" c SET position = o.position
+               FROM unnest($1::text[], $2::int4[]) AS o (id, position) WHERE c.id = o.id"#,
+            &ids,
+            &positions
+        )
+        .execute(&mut *transaction)
+        .await
+        .map_err(database_error)?;
+        transaction.commit().await.map_err(database_error)?;
+        Ok(true)
+    }
+
+    async fn add_lesson(
+        &self,
+        chapter: &ChapterId,
+        id: &LessonId,
+        title: &LocalizedText,
+    ) -> Result<Option<i32>, AppError> {
+        let mut transaction = self.pool.begin().await.map_err(database_error)?;
+        sqlx::query!(
+            r#"SELECT id FROM "Chapter" WHERE id = $1 FOR NO KEY UPDATE"#,
+            chapter.as_str()
+        )
+        .fetch_optional(&mut *transaction)
+        .await
+        .map_err(database_error)?;
+        let position = sqlx::query_scalar!(
+            r#"INSERT INTO "Lesson" (id, "titleEn", "titleVi", "chapterId", position)
+               SELECT $1, NULLIF($2, ''), NULLIF($3, ''), id,
+                   (SELECT COALESCE(MAX(position), 0) + 1 FROM "Lesson" WHERE "chapterId" = $4)
+               FROM "Chapter" WHERE id = $4 RETURNING position"#,
+            id.as_str(),
+            title.en,
+            title.vi,
+            chapter.as_str()
+        )
+        .fetch_optional(&mut *transaction)
+        .await
+        .map_err(database_error)?;
+        transaction.commit().await.map_err(database_error)?;
+        Ok(position)
+    }
+
+    async fn update_lesson(
+        &self,
+        id: &LessonId,
+        changes: &LessonChanges,
+    ) -> Result<bool, AppError> {
+        let query = sqlx::query!(
+            r#"UPDATE "Lesson" SET
+                   "titleEn" = NULLIF(COALESCE($2, "titleEn"), ''),
+                   "titleVi" = NULLIF(COALESCE($3, "titleVi"), ''),
+                   "descriptionEn" = NULLIF(COALESCE($4, "descriptionEn"), ''),
+                   "descriptionVi" = NULLIF(COALESCE($5, "descriptionVi"), ''),
+                   "thumbnailKey" = NULLIF(COALESCE($6, "thumbnailKey"), ''),
+                   "videoKey" = NULLIF(COALESCE($7, "videoKey"), '')
+               WHERE id = $1"#,
+            id.as_str(),
+            changes.title.en,
+            changes.title.vi,
+            changes.description.en,
+            changes.description.vi,
+            changes.thumbnail_key,
+            changes.video_key
+        );
+        was_found(query.execute(&self.pool).await)
+    }
+
+    async fn delete_lesson(&self, id: &LessonId) -> Result<bool, AppError> {
+        let query = sqlx::query!(r#"DELETE FROM "Lesson" WHERE id = $1"#, id.as_str());
+        was_found(query.execute(&self.pool).await)
+    }
+
+    async fn reorder_lessons(
+        &self,
+        chapter: &ChapterId,
+        items: &[OrderItem],
+    ) -> Result<bool, AppError> {
+        let mut transaction = self.pool.begin().await.map_err(database_error)?;
+        let parent = sqlx::query!(
+            r#"SELECT id FROM "Chapter" WHERE id = $1 FOR NO KEY UPDATE"#,
+            chapter.as_str()
+        )
+        .fetch_optional(&mut *transaction)
+        .await
+        .map_err(database_error)?;
+        if parent.is_none() {
+            return Ok(false);
+        }
+        let siblings = sqlx::query_as!(
+            OrderItem,
+            r#"SELECT id, position FROM "Lesson" WHERE "chapterId" = $1 ORDER BY id FOR UPDATE"#,
+            chapter.as_str()
+        )
+        .fetch_all(&mut *transaction)
+        .await
+        .map_err(database_error)?;
+        validate_order(items, &siblings)?;
+        let (ids, positions) = unzip(items);
+        sqlx::query!(
+            r#"UPDATE "Lesson" l SET position = o.position
+               FROM unnest($1::text[], $2::int4[]) AS o (id, position) WHERE l.id = o.id"#,
+            &ids,
+            &positions
+        )
+        .execute(&mut *transaction)
+        .await
+        .map_err(database_error)?;
+        transaction.commit().await.map_err(database_error)?;
+        Ok(true)
+    }
+}

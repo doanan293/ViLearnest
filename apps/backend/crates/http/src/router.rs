@@ -19,7 +19,7 @@ use crate::{
     container::Container,
     origin::check_origin,
     problem::{method_not_allowed, route_not_found},
-    routes::{accounts, social},
+    routes::{accounts, admin_courses, courses, lessons, social},
 };
 
 /// Every route of the API.
@@ -27,6 +27,9 @@ pub fn router(container: Container) -> Router {
     let app = Arc::new(container);
     let api = Router::new()
         .nest("/api/v1/auth", accounts::routes(&app))
+        .nest("/api/v1/courses", courses::routes())
+        .nest("/api/v1/lessons", lessons::routes())
+        .nest("/api/v1/admin", admin_courses::routes())
         .merge(social::callback_routes())
         .layer(from_fn_with_state(app.clone(), check_origin));
     Router::new()

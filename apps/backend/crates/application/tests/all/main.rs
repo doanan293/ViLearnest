@@ -3,4 +3,6 @@
 #![cfg(test)]
 
 mod accounts;
+mod courses;
 mod fakes;
+mod learning;

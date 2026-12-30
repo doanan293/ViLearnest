@@ -3,6 +3,8 @@
 #![cfg(test)]
 
 mod accounts;
+mod admin_access;
+mod courses;
 mod origin;
 mod rate_limit;
 mod social;

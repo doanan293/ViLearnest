@@ -1,0 +1,31 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "INSERT INTO \"Chapter\" (id, \"titleEn\", \"titleVi\", \"courseId\", position)\n               SELECT $1, NULLIF($2, ''), NULLIF($3, ''), id,\n                   (SELECT COALESCE(MAX(position), 0) + 1 FROM \"Chapter\" WHERE \"courseId\" = $4)\n               FROM \"Course\" WHERE id = $4 RETURNING position",
+  "describe": {
+    "columns": [
+      {
+        "ordinal": 0,
+        "name": "position",
+        "type_info": "Int4",
+        "origin": {
+          "Table": {
+            "table": "\"Chapter\"",
+            "name": "position"
+          }
+        }
+      }
+    ],
+    "parameters": {
+      "Left": [
+        "Text",
+        "Text",
+        "Text",
+        "Text"
+      ]
+    },
+    "nullable": [
+      false
+    ]
+  },
+  "hash": "d7cc7765dac3c60c4a5951ed1db8fc7d1a5a8ad9d97b1dc2f7ca80c7da4a0e0d"
+}

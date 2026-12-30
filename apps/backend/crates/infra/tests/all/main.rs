@@ -3,5 +3,6 @@
 #![cfg(test)]
 
 mod accounts;
+mod courses;
 mod migrator;
 mod smtp;

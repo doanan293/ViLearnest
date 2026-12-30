@@ -1,0 +1,24 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "SELECT EXISTS (\n                   SELECT FROM \"Enrollment\"\n                   WHERE \"userId\" = $1 AND \"courseId\" = $2 AND status = 'Active'\n               ) AS \"is_active!\"",
+  "describe": {
+    "columns": [
+      {
+        "ordinal": 0,
+        "name": "is_active!",
+        "type_info": "Bool",
+        "origin": "Expression"
+      }
+    ],
+    "parameters": {
+      "Left": [
+        "Text",
+        "Text"
+      ]
+    },
+    "nullable": [
+      null
+    ]
+  },
+  "hash": "5f84743f19ac9afa3566e080123575ca116240960d61392c16fb08af588d8050"
+}

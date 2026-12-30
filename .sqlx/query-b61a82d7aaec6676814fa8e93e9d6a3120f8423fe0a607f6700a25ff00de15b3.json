@@ -1,0 +1,29 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "INSERT INTO \"Course\" (id, \"userId\", \"stripePriceId\", \"titleEn\", \"titleVi\",\n                   \"smallDescriptionEn\", \"smallDescriptionVi\", \"descriptionEn\", \"descriptionVi\",\n                   \"fileKey\", price, duration, level, category, slug, status)\n               VALUES ($1, $2, $3, NULLIF($4, ''), NULLIF($5, ''), NULLIF($6, ''), NULLIF($7, ''),\n                   NULLIF($8, ''), NULLIF($9, ''), $10, $11, $12, $13::text::\"CourseLevel\", $14,\n                   $15, $16::text::\"CourseStatus\")",
+  "describe": {
+    "columns": [],
+    "parameters": {
+      "Left": [
+        "Text",
+        "Text",
+        "Text",
+        "Text",
+        "Text",
+        "Text",
+        "Text",
+        "Text",
+        "Text",
+        "Text",
+        "Int4",
+        "Int4",
+        "Text",
+        "Text",
+        "Text",
+        "Text"
+      ]
+    },
+    "nullable": []
+  },
+  "hash": "b61a82d7aaec6676814fa8e93e9d6a3120f8423fe0a607f6700a25ff00de15b3"
+}

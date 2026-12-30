@@ -1,0 +1,15 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "INSERT INTO \"LessonProgess\" (id, \"userId\", \"lessonId\", completed)\n               VALUES (gen_random_uuid()::text, $1, $2, true)\n               ON CONFLICT (\"userId\", \"lessonId\") DO UPDATE SET completed = true",
+  "describe": {
+    "columns": [],
+    "parameters": {
+      "Left": [
+        "Text",
+        "Text"
+      ]
+    },
+    "nullable": []
+  },
+  "hash": "5711b1459c848c3b3d83d5c6ebfe7112aafd93250aaade24fa574f04e548d42a"
+}

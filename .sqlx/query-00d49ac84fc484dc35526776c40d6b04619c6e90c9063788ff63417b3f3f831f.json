@@ -1,0 +1,15 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "UPDATE \"Chapter\" c SET position = o.position\n               FROM unnest($1::text[], $2::int4[]) AS o (id, position) WHERE c.id = o.id",
+  "describe": {
+    "columns": [],
+    "parameters": {
+      "Left": [
+        "TextArray",
+        "Int4Array"
+      ]
+    },
+    "nullable": []
+  },
+  "hash": "00d49ac84fc484dc35526776c40d6b04619c6e90c9063788ff63417b3f3f831f"
+}

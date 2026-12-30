@@ -2,12 +2,26 @@
 
 use std::{error::Error, sync::Arc};
 
-use backend_application::accounts::{
-    CodeChecker, SessionStarter, SocialProviders, check_email_exists::CheckEmailExists,
-    finish_social_sign_in::FinishSocialSignIn, get_session::GetSession,
-    reset_password::ResetPassword, send_code::SendCode, sign_in_with_code::SignInWithCode,
-    sign_in_with_password::SignInWithPassword, sign_out::SignOut, sign_up::SignUp,
-    start_social_sign_in::StartSocialSignIn, verify_email::VerifyEmail,
+use backend_application::{
+    accounts::{
+        CodeChecker, SessionStarter, SocialProviders, check_email_exists::CheckEmailExists,
+        finish_social_sign_in::FinishSocialSignIn, get_session::GetSession,
+        reset_password::ResetPassword, send_code::SendCode, sign_in_with_code::SignInWithCode,
+        sign_in_with_password::SignInWithPassword, sign_out::SignOut, sign_up::SignUp,
+        start_social_sign_in::StartSocialSignIn, verify_email::VerifyEmail,
+    },
+    courses::{
+        create_chapter::CreateChapter, create_course::CreateCourse, create_lesson::CreateLesson,
+        delete_chapter::DeleteChapter, delete_course::DeleteCourse, delete_lesson::DeleteLesson,
+        get_admin_course::GetAdminCourse, get_admin_lesson::GetAdminLesson, get_course::GetCourse,
+        list_admin_courses::ListAdminCourses, list_courses::ListCourses,
+        list_recent_courses::ListRecentCourses, reorder_chapters::ReorderChapters,
+        reorder_lessons::ReorderLessons, update_course::UpdateCourse, update_lesson::UpdateLesson,
+    },
+    learning::{
+        complete_lesson::CompleteLesson, get_learner_course::GetLearnerCourse,
+        get_lesson::GetLesson,
+    },
 };
 use backend_domain::{
     accounts::{
@@ -24,7 +38,8 @@ use backend_infra::{
     http_client,
     oauth::{OAuthApp, github::GitHub, google::Google},
     postgres::{
-        PgPool, code_repository::PgCodeRepository, connect, migrator,
+        PgPool, code_repository::PgCodeRepository, connect, course_reader::PgCourseReader,
+        course_writer::PgCourseWriter, learning_repository::PgLearningRepository, migrator,
         session_repository::PgSessionRepository, user_repository::PgUserRepository,
     },
     security::{random::RandomSecrets, scrypt_hasher::ScryptHasher},
@@ -61,6 +76,10 @@ pub struct Adapters {
 pub struct Container {
     /// Signing up, in and out.
     pub accounts: Accounts,
+    /// Browsing and managing courses.
+    pub courses: Courses,
+    /// Learning in a course.
+    pub learning: Learning,
     /// The time.
     pub clock: Arc<dyn Clock>,
     /// Which web addresses are ours.
@@ -128,6 +147,8 @@ impl Container {
         let limiter = RateLimiter::new().ok_or("the rate limit is not valid")?;
         Ok(Self {
             clock: adapters.clock.clone(),
+            courses: Courses::new(&adapters.pool),
+            learning: Learning::new(&adapters.pool),
             accounts: Accounts::new(adapters, origins.clone()),
             origins,
             web: settings.frontend_url.clone(),
@@ -170,6 +191,94 @@ impl Accounts {
             sign_out: SignOut::new(sessions.clone(), secrets.clone()),
             get_session: GetSession::new(sessions, secrets, clock),
             check_email_exists: CheckEmailExists::new(users),
+        }
+    }
+}
+
+/// The use cases around courses.
+pub struct Courses {
+    /// The catalogue.
+    pub list_courses: ListCourses,
+    /// The page of a course.
+    pub get_course: GetCourse,
+    /// Courses in every status.
+    pub list_admin_courses: ListAdminCourses,
+    /// The courses that changed last.
+    pub list_recent_courses: ListRecentCourses,
+    /// A course for editing.
+    pub get_admin_course: GetAdminCourse,
+    /// Adds a course.
+    pub create_course: CreateCourse,
+    /// Edits a course.
+    pub update_course: UpdateCourse,
+    /// Removes a course.
+    pub delete_course: DeleteCourse,
+    /// Adds a chapter.
+    pub create_chapter: CreateChapter,
+    /// Removes a chapter.
+    pub delete_chapter: DeleteChapter,
+    /// Moves chapters.
+    pub reorder_chapters: ReorderChapters,
+    /// A lesson for editing.
+    pub get_admin_lesson: GetAdminLesson,
+    /// Adds a lesson.
+    pub create_lesson: CreateLesson,
+    /// Edits a lesson.
+    pub update_lesson: UpdateLesson,
+    /// Removes a lesson.
+    pub delete_lesson: DeleteLesson,
+    /// Moves lessons.
+    pub reorder_lessons: ReorderLessons,
+}
+
+impl Courses {
+    fn new(pool: &PgPool) -> Self {
+        let reader = Arc::new(PgCourseReader::new(pool.clone()));
+        let writer = Arc::new(PgCourseWriter::new(pool.clone()));
+        let ids = Arc::new(UuidGenerator);
+        Self {
+            list_courses: ListCourses::new(reader.clone()),
+            get_course: GetCourse::new(reader.clone()),
+            list_admin_courses: ListAdminCourses::new(reader.clone()),
+            list_recent_courses: ListRecentCourses::new(reader.clone()),
+            get_admin_course: GetAdminCourse::new(reader.clone()),
+            create_course: CreateCourse::new(reader.clone(), writer.clone(), ids.clone()),
+            update_course: UpdateCourse::new(reader.clone(), writer.clone()),
+            delete_course: DeleteCourse::new(writer.clone()),
+            create_chapter: CreateChapter::new(writer.clone(), ids.clone()),
+            delete_chapter: DeleteChapter::new(writer.clone()),
+            reorder_chapters: ReorderChapters::new(writer.clone()),
+            get_admin_lesson: GetAdminLesson::new(reader.clone()),
+            create_lesson: CreateLesson::new(writer.clone(), ids),
+            delete_lesson: DeleteLesson::new(writer.clone()),
+            update_lesson: UpdateLesson::new(reader, writer.clone()),
+            reorder_lessons: ReorderLessons::new(writer),
+        }
+    }
+}
+
+/// The use cases of learners.
+pub struct Learning {
+    /// The table of contents with the learner's progress.
+    pub get_learner_course: GetLearnerCourse,
+    /// The page of a lesson.
+    pub get_lesson: GetLesson,
+    /// Finishes a lesson.
+    pub complete_lesson: CompleteLesson,
+}
+
+impl Learning {
+    fn new(pool: &PgPool) -> Self {
+        let courses = Arc::new(PgCourseReader::new(pool.clone()));
+        let learning = Arc::new(PgLearningRepository::new(pool.clone()));
+        Self {
+            get_learner_course: GetLearnerCourse::new(
+                courses.clone(),
+                learning.clone(),
+                learning.clone(),
+            ),
+            get_lesson: GetLesson::new(courses.clone(), learning.clone(), learning.clone()),
+            complete_lesson: CompleteLesson::new(courses, learning.clone(), learning),
         }
     }
 }

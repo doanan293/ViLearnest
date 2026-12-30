@@ -1,0 +1,27 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "UPDATE \"Course\" SET \"titleEn\" = NULLIF($2, ''), \"titleVi\" = NULLIF($3, ''),\n                   \"smallDescriptionEn\" = NULLIF($4, ''), \"smallDescriptionVi\" = NULLIF($5, ''),\n                   \"descriptionEn\" = NULLIF($6, ''), \"descriptionVi\" = NULLIF($7, ''),\n                   \"fileKey\" = $8, price = $9, duration = $10,\n                   level = $11::text::\"CourseLevel\", category = $12, slug = $13,\n                   status = $14::text::\"CourseStatus\"\n               WHERE id = $1",
+  "describe": {
+    "columns": [],
+    "parameters": {
+      "Left": [
+        "Text",
+        "Text",
+        "Text",
+        "Text",
+        "Text",
+        "Text",
+        "Text",
+        "Text",
+        "Int4",
+        "Int4",
+        "Text",
+        "Text",
+        "Text",
+        "Text"
+      ]
+    },
+    "nullable": []
+  },
+  "hash": "b1aaf25b20472cae1eb9ddecfc1855957051f0df38fe923b07c1256f534ae00a"
+}

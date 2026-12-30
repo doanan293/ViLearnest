@@ -115,6 +115,15 @@ impl Api {
             .await;
     }
 
+    /// A browser in which an admin is signed in.
+    pub(crate) async fn admin(&self) -> Browser {
+        self.add_user().await;
+        self.execute(r#"UPDATE "user" SET role = 'admin'"#).await;
+        let mut browser = self.browser();
+        browser.sign_in().await.expect(StatusCode::NO_CONTENT);
+        browser
+    }
+
     pub(crate) async fn execute(&self, sql: &'static str) {
         sqlx::raw_sql(sql).execute(&self.pool).await.unwrap();
     }

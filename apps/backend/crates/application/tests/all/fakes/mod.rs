@@ -1,6 +1,7 @@
 //! In-memory adapters. They follow the contracts of the ports, not a script.
 
 pub(crate) mod accounts;
+pub(crate) mod courses;
 
 use std::sync::{
     Mutex,

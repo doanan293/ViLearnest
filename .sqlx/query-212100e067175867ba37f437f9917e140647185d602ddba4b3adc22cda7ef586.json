@@ -1,0 +1,28 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "SELECT \"lessonId\" FROM \"LessonProgess\" WHERE \"userId\" = $1 AND completed",
+  "describe": {
+    "columns": [
+      {
+        "ordinal": 0,
+        "name": "lessonId",
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "\"LessonProgess\"",
+            "name": "lessonId"
+          }
+        }
+      }
+    ],
+    "parameters": {
+      "Left": [
+        "Text"
+      ]
+    },
+    "nullable": [
+      false
+    ]
+  },
+  "hash": "212100e067175867ba37f437f9917e140647185d602ddba4b3adc22cda7ef586"
+}
