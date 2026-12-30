@@ -1,1 +1,3 @@
-//! Use cases: one struct with an `execute` method per file, grouped by feature.
+//! Use cases of the ViLearnest API: one struct for each thing a user can do.
+
+pub mod accounts;

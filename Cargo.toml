@@ -43,6 +43,14 @@ print_stdout = "deny"
 # Fix the code instead of silencing a lint.
 allow_attributes = "deny"
 
+# Hashing one password takes seconds without this.
+[profile.dev.package.scrypt]
+opt-level = 3
+[profile.dev.package.salsa20]
+opt-level = 3
+[profile.dev.package.sha2]
+opt-level = 3
+
 [profile.release]
 codegen-units = 1
 lto = "thin"

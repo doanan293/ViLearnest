@@ -1,6 +1,10 @@
 //! `PostgreSQL` adapters.
 
+pub mod code_repository;
 pub mod migrator;
+mod rows;
+pub mod session_repository;
+pub mod user_repository;
 
 use std::{str::FromStr, time::Duration};
 

@@ -20,6 +20,7 @@
       "!**/*.svg",
       "!backend",
       "!services/api/openapi.json",
+      "!.sqlx",
       "!target"
     ]
   },

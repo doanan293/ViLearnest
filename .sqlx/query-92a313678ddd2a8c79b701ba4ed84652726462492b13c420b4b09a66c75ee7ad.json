@@ -1,0 +1,42 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "UPDATE \"EmailCode\" SET attempts = attempts + 1\n               WHERE email = $1 AND purpose = $2 AND attempts < $3\n               RETURNING \"codeHash\" AS code_hash, \"expiresAt\" AS expires_at",
+  "describe": {
+    "columns": [
+      {
+        "ordinal": 0,
+        "name": "code_hash",
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "\"EmailCode\"",
+            "name": "codeHash"
+          }
+        }
+      },
+      {
+        "ordinal": 1,
+        "name": "expires_at",
+        "type_info": "Timestamp",
+        "origin": {
+          "Table": {
+            "table": "\"EmailCode\"",
+            "name": "expiresAt"
+          }
+        }
+      }
+    ],
+    "parameters": {
+      "Left": [
+        "Text",
+        "Text",
+        "Int4"
+      ]
+    },
+    "nullable": [
+      false,
+      false
+    ]
+  },
+  "hash": "92a313678ddd2a8c79b701ba4ed84652726462492b13c420b4b09a66c75ee7ad"
+}

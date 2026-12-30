@@ -1,7 +1,5 @@
 //! Migrations against a real database. Every test gets its own.
 
-#![cfg(test)]
-
 use api_infra::postgres::migrator::{MigrationError, adopt, check, fingerprint, run};
 use sqlx::PgPool;
 

@@ -1,0 +1,16 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "WITH ended AS (\n                   DELETE FROM \"UserSession\" WHERE \"userId\" = $2 AND \"expiresAt\" < now()\n               )\n               INSERT INTO \"UserSession\" (\"idHash\", \"userId\", \"expiresAt\") VALUES ($1, $2, $3)",
+  "describe": {
+    "columns": [],
+    "parameters": {
+      "Left": [
+        "Text",
+        "Text",
+        "Timestamp"
+      ]
+    },
+    "nullable": []
+  },
+  "hash": "61f220d776513f2693e8e64d99f15dbd8453618fa27de46a34f49eb7f3d52eff"
+}

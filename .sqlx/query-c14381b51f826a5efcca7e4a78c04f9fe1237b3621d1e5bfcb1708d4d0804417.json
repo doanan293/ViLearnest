@@ -1,0 +1,16 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "DELETE FROM \"EmailCode\" WHERE email = $1 AND purpose = $2 AND \"codeHash\" = $3",
+  "describe": {
+    "columns": [],
+    "parameters": {
+      "Left": [
+        "Text",
+        "Text",
+        "Text"
+      ]
+    },
+    "nullable": []
+  },
+  "hash": "c14381b51f826a5efcca7e4a78c04f9fe1237b3621d1e5bfcb1708d4d0804417"
+}

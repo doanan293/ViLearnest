@@ -1,7 +1,5 @@
 //! Every error has the same shape and shows no internals.
 
-#![cfg(test)]
-
 use api_domain::error::AppError;
 use api_http::{extract::json::ValidJson, problem::HttpResult, router::router};
 use axum::{

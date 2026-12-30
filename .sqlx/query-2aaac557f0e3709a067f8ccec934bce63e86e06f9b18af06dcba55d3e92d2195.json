@@ -1,0 +1,15 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "UPDATE \"UserSession\" SET \"expiresAt\" = $2 WHERE \"idHash\" = $1",
+  "describe": {
+    "columns": [],
+    "parameters": {
+      "Left": [
+        "Text",
+        "Timestamp"
+      ]
+    },
+    "nullable": []
+  },
+  "hash": "2aaac557f0e3709a067f8ccec934bce63e86e06f9b18af06dcba55d3e92d2195"
+}

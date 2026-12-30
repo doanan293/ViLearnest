@@ -6,7 +6,8 @@ yanked = "deny"
 
 [licenses]
 private = { ignore = true }
-allow = ["Apache-2.0", "BSD-2-Clause", "BSD-3-Clause", "ISC", "MIT", "Unicode-3.0", "Zlib"]
+# Permissive licences only. 0BSD is MIT without the duty to keep the notice.
+allow = ["0BSD", "Apache-2.0", "BSD-2-Clause", "BSD-3-Clause", "ISC", "MIT", "Unicode-3.0", "Zlib"]
 unused-allowed-license = "allow"
 
 [bans]
