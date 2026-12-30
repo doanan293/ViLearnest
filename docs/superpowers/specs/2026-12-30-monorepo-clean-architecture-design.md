@@ -389,7 +389,10 @@ guide together stay under 250 lines.
 | Layers | crate boundaries, architecture test | dependency-cruiser: features, packages, no cycles, no test code in products |
 | Unused code | compiler, and Cargo's `unused_dependencies` lint | Knip |
 | Dependencies | `cargo-deny`: licences, known vulnerabilities, sources | exact versions, one version per package |
-| Documentation | doc comment on every public item, fields included; `# Errors` section when it returns `Result` | JSDoc on exported functions and classes of `packages/*` |
+| Documentation | doc comment on every public item, fields included; `# Errors` section when it returns `Result` | JSDoc on exported functions and classes of `packages/*` and of the web's `lib/` and `hooks/` |
+| Commented-out code | rejected | rejected |
+| Settings | every field of the settings has a line in `.env.example` | the same for every variable the web reads |
+| Files | none over 2 MB; Dockerfiles checked by Hadolint | |
 | Escape hatches | `#[allow]` and `#[expect]` rejected | `biome-ignore`, `@ts-ignore`, `@ts-nocheck`, `as any` rejected |
 | Secrets | gitleaks for both | |
 

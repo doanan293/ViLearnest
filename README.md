@@ -282,13 +282,7 @@ Ensure your S3 bucket (or Cloudflare R2 bucket) has appropriate CORS (Cross-Orig
 
 ## 🤝 Contributing
 
-Contributions are always welcome to help improve ViLearnest!
-
-1.  Fork the Project
-2.  Create your Feature Branch (`git checkout -b feature/amazing-feature`)
-3.  Commit your Changes (`git commit -m 'Add some amazing-feature'`)
-4.  Push to the Branch (`git push origin feature/amazing-feature`)
-5.  Open a Pull Request
+Contributions are always welcome. See [CONTRIBUTING](.github/CONTRIBUTING.md) for setup, rules and checks.
 
 ---
 
@@ -317,18 +311,17 @@ Start the API and explicitly enabled loopback helper against the same isolated t
 
 The testing stack is **Jest + Playwright Test + Bruno**. Jest checks product logic, UI and PostgreSQL regressions. Playwright checks browser journeys against the real Next.js frontend and Fastify backend. Bruno checks HTTP workflows on a running API; its Jest tests check the tooling itself.
 
-Only `frontend`, `backend`, `bruno` and `docs` own code/documents at the root. Backend test support owns common LMS data builders; Bruno retains its manifest, recovery and provider cleanup. Scripts reside in `backend/scripts`, `bruno/tooling` or `docs/presentation`.
+[AGENTS.md](AGENTS.md) has the folder map and [the engineering guide](docs/engineering-guide.md) the rules. Backend test support owns common LMS data builders; Bruno retains its manifest, recovery and provider cleanup. Scripts reside in `backend/scripts`, `bruno/tooling` or `docs/presentation`.
 
 ```sh
-npm test
-npm run check:all
+npm run verify
 npm run test:integration
 npm run test:bruno:integration
 npm run test:e2e:install
 npm run test:e2e
 ```
 
-The three integration/browser commands require `TEST_DATABASE_URL` pointing to a migrated isolated PostgreSQL database with `test` in its name. They fail when it is missing. `npm test` needs no running server. Run database migration against that explicit isolated URL before the first integration/browser run.
+The integration and browser commands require `TEST_DATABASE_URL` pointing to a migrated isolated PostgreSQL database with `test` in its name. They fail when it is missing. `npm test` needs no running server. Run database migration against that explicit isolated URL before the first integration/browser run.
 
 Playwright owns ports 5002 (API) and 3002 (frontend), builds the frontend with the matching API URL, and refuses to reuse an existing server. Chromium journeys check email login/session reload, refusal of unenrolled access, persisted progress and isolation between learners. Each browser test prepares its own UUID-scoped data through the BE CLI and cleans it in teardown. It does not depend on the Bruno helper, Stripe or S3.
 
@@ -338,6 +331,6 @@ If a browser run is forcibly terminated, use the scope from the interrupted setu
 node --import tsx backend/tests/support/e2e-fixtures.ts cleanup --scope <uuid>
 ```
 
-`frontend/test-results` and `frontend/playwright-report` are ignored local reports. Trace files can contain credentials/cookies; do not publish them without redaction. `npm run build` builds the product; `build:bruno` checks tooling separately. `check:boundaries` rejects imports that violate ownership. See [verification report](docs/testing/test-boundaries-verification.md).
+`frontend/test-results` and `frontend/playwright-report` are ignored local reports. Trace files can contain credentials/cookies; do not publish them without redaction. `npm run build` builds the product; `build:bruno` checks tooling separately. See [verification report](docs/testing/test-boundaries-verification.md).
 
 Sample course preparation now defaults to `backend/sample-courses`; run `npm run sample-courses:prepare`. The course importer uses that same directory.

@@ -1,0 +1,9 @@
+[extend]
+useDefault = true
+
+[allowlist]
+description = "Lock files hold package hashes; one test holds a made-up session token"
+paths = [
+  '''(^|/)(package-lock\.json|Cargo\.lock|skills-lock\.json)$''',
+  '''^backend/tests/integration/auth-compatibility\.test\.ts$''',
+]

@@ -1,0 +1,28 @@
+{
+  "$schema": "./node_modules/knip/schema.json",
+  "ignoreWorkspaces": ["backend"],
+  "workspaces": {
+    ".": {
+      "entry": ["docs/presentation/*.js"],
+      "project": ["docs/presentation/*.js"],
+      "ignoreDependencies": ["@swc/jest"]
+    },
+    "frontend": {
+      "entry": ["tests/**/*.{test,e2e}.{ts,tsx}"],
+      "project": ["src/**/*.{ts,tsx}", "tests/**/*.{ts,tsx,mjs}"],
+      "ignoreDependencies": ["tailwindcss", "tw-animate-css", "@tailwindcss/typography"]
+    },
+    "bruno": {
+      "entry": ["tooling/*.mjs", "tests/**/*.test.ts"],
+      "project": ["tooling/**/*.{ts,mjs}", "tests/**/*.ts"],
+      "ignoreDependencies": ["@usebruno/cli", "tsx"]
+    },
+    "packages/repo-checks": {
+      "entry": ["tests/*.test.mjs"],
+      "project": ["src/**/*.mjs"]
+    }
+  },
+  "ignoreIssues": {
+    "frontend/src/components/ui/**": ["exports", "types"]
+  }
+}

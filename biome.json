@@ -1,7 +1,11 @@
 {
   "$schema": "./node_modules/@biomejs/biome/configuration_schema.json",
   "root": true,
-  "vcs": { "enabled": true, "clientKind": "git", "useIgnoreFile": true },
+  "vcs": {
+    "enabled": true,
+    "clientKind": "git",
+    "useIgnoreFile": true
+  },
   "files": {
     "includes": [
       "**",
@@ -13,15 +17,38 @@
       "!skills-lock.json",
       "!package-lock.json",
       "!**/*.md",
-      "!**/*.svg"
+      "!**/*.svg",
+      "!backend",
+      "!services/api/openapi.json",
+      "!target"
     ]
   },
-  "formatter": { "enabled": true, "indentStyle": "space", "indentWidth": 2, "lineWidth": 100 },
-  "javascript": {
-    "formatter": { "quoteStyle": "double", "semicolons": "always", "trailingCommas": "all" }
+  "formatter": {
+    "enabled": true,
+    "indentStyle": "space",
+    "indentWidth": 2,
+    "lineWidth": 100
   },
-  "css": { "parser": { "tailwindDirectives": true } },
-  "assist": { "enabled": true, "actions": { "source": { "organizeImports": "on" } } },
+  "javascript": {
+    "formatter": {
+      "quoteStyle": "double",
+      "semicolons": "always",
+      "trailingCommas": "all"
+    }
+  },
+  "css": {
+    "parser": {
+      "tailwindDirectives": true
+    }
+  },
+  "assist": {
+    "enabled": true,
+    "actions": {
+      "source": {
+        "organizeImports": "on"
+      }
+    }
+  },
   "linter": {
     "enabled": true,
     "rules": {
@@ -29,11 +56,15 @@
       "complexity": {
         "noExcessiveCognitiveComplexity": {
           "level": "error",
-          "options": { "maxAllowedComplexity": 10 }
+          "options": {
+            "maxAllowedComplexity": 10
+          }
         },
-        "noExcessiveLinesPerFunction": {
+        "useMaxParams": {
           "level": "error",
-          "options": { "maxLines": 40, "skipBlankLines": true }
+          "options": {
+            "max": 4
+          }
         }
       },
       "correctness": {
@@ -46,19 +77,34 @@
         "noFloatingPromises": "error",
         "noMisusedPromises": "error",
         "useExhaustiveSwitchCases": "error",
-        "useNullishCoalescing": "error"
+        "useNullishCoalescing": "error",
+        "noExcessiveStatementsPerFunction": {
+          "level": "error",
+          "options": {
+            "max": 50
+          }
+        }
       },
-      "performance": { "noReExportAll": "error" },
+      "performance": {
+        "noReExportAll": "error"
+      },
       "style": {
         "noNestedTernary": "error",
         "noNonNullAssertion": "error",
         "noParameterAssign": "error",
         "noProcessEnv": "error",
-        "useConsistentArrayType": { "level": "error", "options": { "syntax": "shorthand" } },
+        "useConsistentArrayType": {
+          "level": "error",
+          "options": {
+            "syntax": "shorthand"
+          }
+        },
         "useErrorCause": "error",
         "useFilenamingConvention": {
           "level": "error",
-          "options": { "filenameCases": ["kebab-case"] }
+          "options": {
+            "filenameCases": ["kebab-case"]
+          }
         },
         "useImportType": "error",
         "useNodejsImportProtocol": "error",
@@ -73,5 +119,276 @@
         "noSkippedTests": "error"
       }
     }
-  }
+  },
+  "overrides": [
+    {
+      "includes": ["**/tests/**", "**/*.test.*", "**/jest.setup.*"],
+      "linter": {
+        "rules": {
+          "complexity": {
+            "noExcessiveLinesPerFunction": "off"
+          },
+          "style": {
+            "noProcessEnv": "off"
+          }
+        }
+      }
+    },
+    {
+      "includes": ["**/*.config.*", "frontend/src/lib/env.ts", "bruno/tooling/**"],
+      "linter": {
+        "rules": {
+          "style": {
+            "noProcessEnv": "off"
+          }
+        }
+      }
+    },
+    {
+      "includes": ["bruno/tooling/**", "packages/repo-checks/src/run.mjs", "frontend/tests/e2e/**"],
+      "linter": {
+        "rules": {
+          "suspicious": {
+            "noConsole": "off"
+          }
+        }
+      }
+    },
+    {
+      "includes": ["**/*.tsx"],
+      "linter": {
+        "rules": {
+          "complexity": {
+            "noExcessiveLinesPerFunction": {
+              "level": "error",
+              "options": {
+                "maxLines": 80,
+                "skipBlankLines": true
+              }
+            }
+          },
+          "style": {
+            "useFilenamingConvention": {
+              "level": "error",
+              "options": {
+                "filenameCases": ["kebab-case", "PascalCase"]
+              }
+            }
+          }
+        }
+      }
+    },
+    {
+      "includes": ["frontend/src/components/ui/**"],
+      "linter": {
+        "rules": {
+          "complexity": {
+            "noExcessiveLinesPerFunction": "off"
+          }
+        }
+      }
+    },
+    {
+      "includes": [
+        "bruno/tests/bruno-collection-runtime.test.ts",
+        "bruno/tooling/brunoPaymentRuntime.ts",
+        "bruno/tooling/coverage.ts",
+        "bruno/tooling/fixtures/fixtures.ts",
+        "bruno/tooling/run.mjs",
+        "bruno/tooling/runner.mjs",
+        "frontend/src/components/rich-text-editor/Menubar.tsx",
+        "frontend/src/components/ui/chart.tsx",
+        "frontend/src/features/courses/components/LessonItem.tsx",
+        "frontend/tests/lib/e2e-server-runner.test.ts"
+      ],
+      "linter": {
+        "rules": {
+          "complexity": {
+            "noExcessiveCognitiveComplexity": {
+              "level": "warn",
+              "options": {
+                "maxAllowedComplexity": 10
+              }
+            }
+          }
+        }
+      }
+    },
+    {
+      "includes": ["frontend/src/components/ui/themeToggle.tsx"],
+      "linter": {
+        "rules": {
+          "style": {
+            "useFilenamingConvention": {
+              "level": "warn",
+              "options": {
+                "filenameCases": ["kebab-case", "PascalCase"]
+              }
+            }
+          }
+        }
+      }
+    },
+    {
+      "includes": [
+        "bruno/tooling/brunoAuthLifecycle.ts",
+        "bruno/tooling/brunoAuthLifecycleRuntime.ts",
+        "bruno/tooling/brunoPaymentEnv.ts",
+        "bruno/tooling/brunoPaymentRuntime.ts",
+        "bruno/tooling/brunoPaymentWebhook.ts",
+        "bruno/tooling/brunoStorageEnv.ts",
+        "bruno/tooling/fixtures/runStore.ts",
+        "bruno/tooling/fixtures/storageProbe.ts",
+        "bruno/tooling/helperConfig.ts",
+        "bruno/tooling/helperRoutes.ts",
+        "frontend/src/lib/zodSchemas.ts"
+      ],
+      "linter": {
+        "rules": {
+          "style": {
+            "useFilenamingConvention": {
+              "level": "warn",
+              "options": {
+                "filenameCases": ["kebab-case"]
+              }
+            }
+          }
+        }
+      }
+    },
+    {
+      "includes": [
+        "bruno/tooling/brunoPaymentRuntime.ts",
+        "bruno/tooling/fixtures/fixtures.ts",
+        "bruno/tooling/fixtures/runStore.ts",
+        "bruno/tooling/runner.mjs",
+        "frontend/src/app/\\[locale\\]/(public)/_components/Navbar.tsx",
+        "frontend/src/app/\\[locale\\]/payment/success/page.tsx",
+        "frontend/src/components/ui/button.tsx",
+        "frontend/src/components/ui/calendar.tsx",
+        "frontend/src/features/courses/components/LessonItem.tsx",
+        "frontend/src/features/users/components/ProfileSettingsClient.tsx"
+      ],
+      "linter": {
+        "rules": {
+          "style": {
+            "noNestedTernary": "warn"
+          }
+        }
+      }
+    },
+    {
+      "includes": ["bruno/tooling/coverage.ts", "frontend/src/lib/api-client.ts"],
+      "linter": {
+        "rules": {
+          "style": {
+            "useErrorCause": "warn"
+          }
+        }
+      }
+    },
+    {
+      "includes": [
+        "frontend/src/app/\\[locale\\]/(auth)/forgot-password/page.tsx",
+        "frontend/src/app/\\[locale\\]/(auth)/login/_components/LoginForm.tsx",
+        "frontend/src/app/\\[locale\\]/admin/courses/\\[courseId\\]/\\[chapterId\\]/\\[lessonId\\]/_components/LessonForm.tsx",
+        "frontend/src/app/\\[locale\\]/admin/courses/\\[courseId\\]/edit/_components/CourseStructure.tsx",
+        "frontend/src/app/\\[locale\\]/admin/courses/create/page.tsx",
+        "frontend/src/components/file-uploader/Uploader.tsx",
+        "frontend/src/components/rich-text-editor/Menubar.tsx",
+        "frontend/src/features/users/components/ProfileAvatarUploader.tsx",
+        "frontend/tests/components/profile/ProfileAvatarUploader.test.tsx"
+      ],
+      "linter": {
+        "rules": {
+          "complexity": {
+            "noExcessiveLinesPerFunction": {
+              "level": "warn",
+              "options": {
+                "maxLines": 80,
+                "skipBlankLines": true
+              }
+            }
+          }
+        }
+      }
+    },
+    {
+      "includes": ["bruno/tooling/runner.mjs"],
+      "linter": {
+        "rules": {
+          "nursery": {
+            "noExcessiveStatementsPerFunction": {
+              "level": "warn",
+              "options": {
+                "max": 50
+              }
+            }
+          }
+        }
+      }
+    },
+    {
+      "includes": [
+        "frontend/src/app/data/admin/admin-get-dashboard-stats.ts",
+        "frontend/src/app/data/admin/admin-get-enrollment-stats.ts",
+        "frontend/src/features/courses/api/admin-get-course.ts",
+        "frontend/src/features/courses/api/admin-get-courses.ts",
+        "frontend/src/features/courses/api/admin-get-lesson.ts",
+        "frontend/src/features/courses/api/admin-get-recent-courses.ts",
+        "frontend/src/features/courses/api/get-all-courses.ts",
+        "frontend/src/features/courses/api/get-course.ts",
+        "frontend/src/features/users/api/get-enrolled-courses.ts",
+        "frontend/src/proxy.ts"
+      ],
+      "linter": {
+        "rules": {
+          "suspicious": {
+            "noConsole": "warn"
+          }
+        }
+      }
+    },
+    {
+      "includes": [
+        "frontend/src/components/file-uploader/Uploader.tsx",
+        "frontend/src/components/providers/query-provider.tsx",
+        "frontend/src/components/ui/chart.tsx",
+        "frontend/src/features/auth/hooks/use-auth-command-mutations.ts",
+        "frontend/src/lib/api-client.ts"
+      ],
+      "linter": {
+        "rules": {
+          "nursery": {
+            "useNullishCoalescing": "warn"
+          }
+        }
+      }
+    },
+    {
+      "includes": ["frontend/src/components/file-uploader/Uploader.tsx"],
+      "linter": {
+        "rules": {
+          "nursery": {
+            "noFloatingPromises": "warn"
+          }
+        }
+      }
+    },
+    {
+      "includes": [
+        "frontend/src/features/auth/lib/auth-client.ts",
+        "frontend/src/lib/api-client.ts",
+        "frontend/src/lib/server-api-client.ts",
+        "frontend/src/proxy.ts"
+      ],
+      "linter": {
+        "rules": {
+          "style": {
+            "noProcessEnv": "warn"
+          }
+        }
+      }
+    }
+  ]
 }

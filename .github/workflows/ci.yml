@@ -1,0 +1,93 @@
+name: CI
+
+on:
+  pull_request:
+  push:
+    branches: [main]
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
+permissions:
+  contents: read
+
+jobs:
+  verify:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version-file: .nvmrc
+          cache: npm
+      # rustup reads the version and components from rust-toolchain.toml.
+      - run: rustup show active-toolchain || rustup toolchain install
+      - uses: Swatinem/rust-cache@v2
+      - uses: taiki-e/install-action@v2
+        with:
+          tool: cargo-nextest@0.9.155,cargo-deny@0.22.3
+      - run: npm ci
+      - run: npm run verify
+
+  integration:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    services: &postgres
+      postgres:
+        image: postgres:17
+        env:
+          POSTGRES_PASSWORD: local
+          POSTGRES_DB: vilearnest_test
+        ports: ["5432:5432"]
+        options: >-
+          --health-cmd "pg_isready -U postgres" --health-interval 5s --health-retries 10
+    env: &test-env
+      DATABASE_URL: postgres://postgres:local@localhost:5432/vilearnest_test
+      TEST_DATABASE_URL: postgres://postgres:local@localhost:5432/vilearnest_test
+      STRIPE_WEBHOOK_SECRET: whsec_test
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version-file: .nvmrc
+          cache: npm
+      - run: npm ci
+      - run: npx drizzle-kit migrate
+        working-directory: backend
+      - run: npm run test:integration
+      - run: npm run test:bruno:integration
+
+  e2e:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 25
+    services: *postgres
+    env: *test-env
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version-file: .nvmrc
+          cache: npm
+      - run: npm ci
+      - run: npx drizzle-kit migrate
+        working-directory: backend
+      - run: npx playwright install --with-deps chromium
+        working-directory: frontend
+      # Traces can hold session data, so they are not uploaded.
+      - run: npm run test:e2e
+
+  secret-scan:
+    runs-on: ubuntu-24.04
+    env:
+      GITLEAKS_VERSION: "8.30.1"
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          fetch-depth: 0
+      - name: Install gitleaks
+        run: |
+          curl -sSfL "https://github.com/gitleaks/gitleaks/releases/download/v${GITLEAKS_VERSION}/gitleaks_${GITLEAKS_VERSION}_linux_x64.tar.gz" \
+            | tar -xz -C "$RUNNER_TEMP" gitleaks
+      - run: '"$RUNNER_TEMP/gitleaks" git --redact --no-banner'
