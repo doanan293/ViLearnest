@@ -282,7 +282,9 @@ Ensure your S3 bucket (or Cloudflare R2 bucket) has appropriate CORS (Cross-Orig
 
 ## 🤝 Contributing
 
-Contributions are always welcome. See [CONTRIBUTING](.github/CONTRIBUTING.md) for setup, rules and checks.
+Setup needs Node 24, [rustup](https://rustup.rs), `cargo-nextest`, `cargo-deny` and
+[gitleaks](https://github.com/gitleaks/gitleaks). The rules are in [AGENTS.md](AGENTS.md) and the
+[engineering guide](docs/engineering-guide.md).
 
 ---
 

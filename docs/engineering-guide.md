@@ -159,4 +159,4 @@ Old files that still break a rule are listed one by one: level `warn` in `biome.
 ## Git
 
 - Conventional Commits: `feat:`, `fix:`, `refactor:`, `test:`, `docs:`, `build:` [commitlint]
-- One pull request does one thing and lists the commands that were run [review]
+- One commit does one thing [review]

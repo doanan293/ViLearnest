@@ -424,9 +424,9 @@ Commit message: Conventional Commits. Pre-push: Clippy, type checks and unit tes
 
 **One command:** `npm run verify` runs every static check and unit test for both languages.
 
-**CI (GitHub Actions)** on pull requests and `main`: `verify`, API integration tests with a
+**CI (GitHub Actions)** on every push: `verify`, API integration tests with a
 PostgreSQL service, browser E2E, the API container build, and gitleaks. No real provider secrets.
-Bruno suites that need Stripe and S3 test keys stay local, and the PR template asks for their result.
+Bruno suites that need Stripe and S3 test keys stay local. One person works here, so there are no pull requests.
 
 **Skills** stay in `.agents/skills` with links in `.claude/skills`. When a skill and the guide
 disagree, the guide wins. Two project skills are written once the structure is real **(proposed)**:
@@ -439,8 +439,7 @@ disagree, the guide wins. Two project skills are written once the structure is r
   upgraded further.
 - `@types/node` follows Node 24. React moves to 19.3. If the newest version of a package does not work with another,
   use the newest that does and record why in the guide.
-- Versions are exact, and Dependabot proposes later updates for npm, Cargo and GitHub Actions
-  **(proposed)**.
+- Versions are exact. Updates are done by hand, without Dependabot.
 
 ## Tests
 
@@ -508,7 +507,7 @@ One plan, in this order. After every step the repository builds and `verify` pas
 9. Final documentation, all suites, a security review of sign-in and payments, release 1, then
    release 2.
 
-Work happens on `refactor/monorepo`. The agent commits there; pushing and opening the pull request
+Work happens on `refactor/monorepo`. The agent commits there; pushing and merging
 wait for the owner's word. The agent never touches production: the owner runs or explicitly
 approves each backup, migration and deploy. Release 2 starts only after the owner confirms release 1
 is healthy.

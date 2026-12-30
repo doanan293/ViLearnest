@@ -15,7 +15,7 @@
 - `backend/.env` points at the live Neon database. Never run a server, script, migration or test with it. Use `postgres://postgres:local@localhost:5440/vilearnest_test` (container `vilearnest-test-db`) as `DATABASE_URL` and `TEST_DATABASE_URL`.
 - Never print, commit or copy values from `.env` files.
 - Never touch production: no deploy, migration, `vercel --prod` or live provider call. Those are owner steps.
-- Work on `refactor/monorepo`. Commit after each task with a Conventional Commit subject. Do not push or open a pull request until the owner says so.
+- Work on `refactor/monorepo`. Commit after each task with a Conventional Commit subject. Do not push or merge until the owner says so.
 - `/api/v1/webhooks/stripe`, `/api/auth/callback/google`, `/api/auth/callback/github`, the stored password format, and existing table and column names do not change. Release 1 only adds to the database.
 - No `#[allow]`, `#[expect]`, `biome-ignore`, `@ts-ignore`, `@ts-nocheck` or `as any`. `@ts-expect-error` only in tests. No rule is relaxed to make code pass.
 - A new library needs 5,000 GitHub stars or 100,000 weekly downloads, a release in the last 12 months (or over 1,000,000 weekly downloads and no open advisory), and a compatible licence.
@@ -60,7 +60,7 @@ Baseline and safety tests; dependencies declared per workspace; Jest through SWC
 - [ ] **Step 4:** `lefthook.yml`: pre-commit runs Biome and `rustfmt --check` on staged files, `gitleaks git --pre-commit --staged`, Hadolint on Dockerfiles, and import rules; commit-msg runs commitlint; pre-push runs Clippy, type checks and unit tests. `prepare` installs it. Prove that a commit with subject `bad message`, a staged fake private key, and a badly formatted Rust file are each refused.
 - [ ] **Step 5:** `npm run verify` runs in parallel: Biome, repo-checks, Knip, type checks, Jest unit tests, and one Rust job (`cargo fmt --check`, Clippy with `-D warnings`, `cargo nextest run`, `cargo deny check`). Expected: exit 0.
 - [ ] **Step 6:** Prove the rules catch mistakes: add, one at a time, `sqlx` to `domain`, an `unwrap()` in `http`, a public function without a doc comment, a function that is too complex, an unnamed number in `domain`, a deep feature import and an `any` in the web; `npm run verify` fails each time and names the file. Remove them.
-- [ ] **Step 7:** `ci.yml` on pull requests and `main`: `verify`; `integration` and `e2e` with a `postgres:17` service; `secret-scan`. Dummy provider values only. It first runs when the owner allows a push.
+- [ ] **Step 7:** `ci.yml` on every push: `verify`; `integration` and `e2e` with a `postgres:17` service; `secret-scan`. Dummy provider values only. It first runs when the owner allows a push.
 - [ ] **Step 8:** Commit in parts: strict web types, Rust workspace, then `build: enforce repository rules with checks, hooks and CI`.
 
 ### Task 2: Web upgrades and TypeScript 7
@@ -308,7 +308,7 @@ Baseline and safety tests; dependencies declared per workspace; Jest through SWC
 
 - [ ] **Step 1:** Clean clone into a temporary folder, install, `npm run verify`, all suites, container build. Payment and storage Bruno suites run if the owner provides test keys; otherwise the report says they were not run.
 - [ ] **Step 2:** Security review of accounts, payments, storage and the proxy header by a fresh reviewer, against the spec. Fix each confirmed finding with a failing test first.
-- [ ] **Step 3:** Compare with every "Done when" line of the spec. Ask the owner for permission to push and open the pull request. CI must pass before Task 20.
+- [ ] **Step 3:** Compare with every "Done when" line of the spec. Ask the owner for permission to push and merge to `main`. There is no pull request. CI must pass before Task 20.
 
 ### Task 20: Release 1 (owner runs or approves each step)
 

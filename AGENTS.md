@@ -28,7 +28,7 @@ Learning platform: a Next.js web app, a Rust API, and later a React Native app, 
 
 - Before saying a task is done, run `npm run verify`. It must pass.
 - When a check fails, fix the code. Never bypass a hook (`--no-verify`), silence a rule or loosen one.
-- Commit with a Conventional Commit subject. Push or open a pull request only when asked.
+- Commit with a Conventional Commit subject. Push only when asked. There are no pull requests: CI runs on every push.
 - Never read, print or commit `.env` files. `backend/.env` points at the live database: do not run
   servers, scripts, migrations or tests with it.
 - Follow the current plan in `docs/superpowers/plans/`.
