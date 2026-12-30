@@ -5,8 +5,8 @@ import { useSearchParams } from "next/navigation";
 import type React from "react";
 import { Suspense } from "react";
 import { toast } from "sonner";
-import { LoginForm } from "@/app/[locale]/(auth)/login/_components/LoginForm";
-import { apiMock } from "../support/api-mock";
+import { LoginForm } from "@/features/auth/components/LoginForm";
+import { apiMock } from "../../support/api-mock";
 
 const mockPush = jest.fn();
 const mockRefresh = jest.fn();
@@ -91,6 +91,18 @@ describe("LoginForm", () => {
     await user.click(signInTrigger);
 
     expect(mockReplace).toHaveBeenCalledWith("/login");
+  });
+
+  it("keeps what was typed when the visitor looks at the other tab", async () => {
+    mockUseSearchParams.mockReturnValue(new URLSearchParams());
+    const user = userEvent.setup();
+    renderLoginForm();
+
+    await user.type(screen.getByLabelText("email"), "an@example.com");
+    await user.click(screen.getByRole("tab", { name: "signUp" }));
+    await user.click(screen.getByRole("tab", { name: "signIn" }));
+
+    expect(screen.getByLabelText("email")).toHaveValue("an@example.com");
   });
 
   it("replaces the route after successful email sign in without refreshing", async () => {

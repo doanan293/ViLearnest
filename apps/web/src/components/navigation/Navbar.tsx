@@ -1,18 +1,14 @@
 "use client";
 import { useTranslations } from "next-intl";
+import type { ReactNode } from "react";
 import { LanguageSwitcher } from "@/components/general/LanguageSwitcher";
 import { Logo } from "@/components/Logo";
-import { buttonVariants } from "@/components/ui/button";
 import { ThemeToggle } from "@/components/ui/themeToggle";
-import { useSession } from "@/features/auth";
-import { avatarUrl } from "@/features/users/utils/avatar-url";
 import { Link } from "@/i18n/navigation";
-import { UserDropdown } from "./UserDropdown";
 
-export default function Navbar() {
-  const { data: session, isPending } = useSession();
+/** `account` is what a visitor can do with their account. */
+export function Navbar({ account }: { account: ReactNode }) {
   const t = useTranslations("navigation");
-  const tAuth = useTranslations("auth.login");
   const navigationItems = [
     { name: t("home"), href: "/" },
     { name: t("courses"), href: "/courses" },
@@ -41,22 +37,7 @@ export default function Navbar() {
           <div className="flex min-w-48 items-center justify-end space-x-4">
             <LanguageSwitcher />
             <ThemeToggle />
-            {isPending ? null : session ? (
-              <UserDropdown
-                email={session.user.email}
-                image={avatarUrl(session.user.image, session.user.email)}
-                name={session.user.name || session.user.email.replace(/@.*$/, "")}
-              />
-            ) : (
-              <>
-                <Link href="/login" className={buttonVariants({ variant: "secondary" })}>
-                  {tAuth("signIn")}
-                </Link>
-                <Link href="/login?tab=signup" className={buttonVariants()}>
-                  {tAuth("signUp")}
-                </Link>
-              </>
-            )}
+            {account}
           </div>
         </nav>
       </div>

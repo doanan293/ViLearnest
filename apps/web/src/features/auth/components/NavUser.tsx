@@ -18,9 +18,10 @@ import {
   SidebarMenuItem,
   useSidebar,
 } from "@/components/ui/sidebar";
-import { useSession, useSignOut } from "@/features/auth";
-import { avatarUrl } from "@/features/users/utils/avatar-url";
 import { Link } from "@/i18n/navigation";
+import { avatarUrl } from "@/lib/avatar-url";
+import { useSession } from "../hooks/use-session";
+import { useSignOut } from "../hooks/use-sign-out";
 
 export function NavUser() {
   const { isMobile } = useSidebar();

@@ -11,8 +11,8 @@ import {
   DropdownMenuSeparator,
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
-import { useSignOut } from "@/features/auth";
 import { Link } from "@/i18n/navigation";
+import { useSignOut } from "../hooks/use-sign-out";
 
 interface iAppProps {
   name: string;

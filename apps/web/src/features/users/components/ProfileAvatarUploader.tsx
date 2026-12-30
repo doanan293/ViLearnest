@@ -17,8 +17,8 @@ import {
   DialogHeader,
   DialogTitle,
 } from "@/components/ui/dialog";
+import { avatarSourceUrl, avatarUrl } from "@/lib/avatar-url";
 import { cropAvatarImage } from "../utils/avatar-crop";
-import { avatarSourceUrl, avatarUrl } from "../utils/avatar-url";
 
 type Props = {
   value: string | null;

@@ -5,14 +5,14 @@ import type { ReactNode } from "react";
 import {
   useRequestPasswordResetMutation,
   useResetPasswordMutation,
-  useSession,
   useSignInCodeMutation,
   useSignInEmailMutation,
-  useSignOut,
   useSignUpEmailMutation,
   useSocialSignInMutation,
   useVerifyEmailMutation,
-} from "@/features/auth";
+} from "@/features/auth/hooks/use-auth-command-mutations";
+import { useSession } from "@/features/auth/hooks/use-session";
+import { useSignOut } from "@/features/auth/hooks/use-sign-out";
 import { queryKeys } from "@/lib/query-keys";
 import { apiMock } from "../../support/api-mock";
 

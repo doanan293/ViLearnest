@@ -1,6 +1,6 @@
 import { SiteHeader } from "@/components/sidebar/site-header";
 import { SidebarInset, SidebarProvider } from "@/components/ui/sidebar";
-import { DashboardAppSidebar as AppSidebar } from "@/features/courses";
+import { LearnerSidebar } from "@/features/learning";
 
 export const dynamic = "force-dynamic";
 
@@ -14,7 +14,7 @@ export default function DashboardLayout({ children }: { children: React.ReactNod
         } as React.CSSProperties
       }
     >
-      <AppSidebar variant="inset" />
+      <LearnerSidebar />
       <SidebarInset>
         <SiteHeader />
         <div className="flex flex-1 flex-col">

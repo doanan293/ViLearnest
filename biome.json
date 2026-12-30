@@ -259,7 +259,6 @@
         "bruno/tooling/fixtures/fixtures.ts",
         "bruno/tooling/fixtures/runStore.ts",
         "bruno/tooling/runner.mjs",
-        "apps/web/src/app/\\[locale\\]/(public)/_components/Navbar.tsx",
         "apps/web/src/app/\\[locale\\]/payment/success/page.tsx",
         "apps/web/src/components/ui/button.tsx",
         "apps/web/src/components/ui/calendar.tsx",
@@ -275,8 +274,6 @@
     },
     {
       "includes": [
-        "apps/web/src/app/\\[locale\\]/(auth)/forgot-password/page.tsx",
-        "apps/web/src/app/\\[locale\\]/(auth)/login/_components/LoginForm.tsx",
         "apps/web/src/app/\\[locale\\]/admin/courses/\\[courseId\\]/edit/_components/CourseStructure.tsx",
         "apps/web/src/app/\\[locale\\]/admin/courses/create/page.tsx",
         "apps/web/src/components/file-uploader/Uploader.tsx",

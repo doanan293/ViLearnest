@@ -1,7 +1,7 @@
 import type { ReactNode } from "react";
-import { AppSidebar } from "@/components/sidebar/app-sidebar";
 import { SiteHeader } from "@/components/sidebar/site-header";
 import { SidebarInset, SidebarProvider } from "@/components/ui/sidebar";
+import { AdminSidebar } from "@/features/dashboard";
 
 export const dynamic = "force-dynamic";
 
@@ -15,7 +15,7 @@ export default function AdminLayout({ children }: { children: ReactNode }) {
         } as React.CSSProperties
       }
     >
-      <AppSidebar variant="inset" />
+      <AdminSidebar />
       <SidebarInset>
         <SiteHeader />
         <div className="flex flex-1 flex-col">

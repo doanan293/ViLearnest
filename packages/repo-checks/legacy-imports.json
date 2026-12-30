@@ -1,5 +1,4 @@
 [
-  "feature-entry: apps/web/src/app/[locale]/(public)/_components/Navbar.tsx -> apps/web/src/features/users/utils/avatar-url.ts",
   "feature-entry: apps/web/src/app/[locale]/(public)/_components/PublicCourseCard.tsx -> apps/web/src/features/courses/hooks/use-intent-prefetch.ts",
   "feature-entry: apps/web/src/app/[locale]/(public)/courses/[slug]/_components/EnrollmentButton.tsx -> apps/web/src/features/courses/hooks/use-enrollment-mutations.ts",
   "feature-entry: apps/web/src/app/[locale]/(public)/courses/[slug]/_components/EnrollmentCta.tsx -> apps/web/src/features/courses/hooks/use-course-player-query.ts",
@@ -32,10 +31,7 @@
   "feature-entry: apps/web/src/app/[locale]/dashboard/[slug]/layout.tsx -> apps/web/src/features/courses/hooks/use-course-player-query.ts",
   "feature-entry: apps/web/src/app/[locale]/dashboard/settings/profile/page.tsx -> apps/web/src/features/users/hooks/use-profile-query.ts",
   "feature-entry: apps/web/src/app/[locale]/payment/success/page.tsx -> apps/web/src/features/courses/hooks/use-enrollment-mutations.ts",
-  "feature-entry: apps/web/src/components/sidebar/nav-user.tsx -> apps/web/src/features/users/utils/avatar-url.ts",
   "features-below-app: apps/web/src/features/courses/components/AvailableCoursesClientSection.tsx -> apps/web/src/app/[locale]/(public)/_components/PublicCourseCard.tsx",
   "no-cycle: bruno/tooling/brunoPaymentRuntime.ts -> bruno/tooling/fixtures/fixtures.ts",
-  "no-cycle: bruno/tooling/fixtures/fixtures.ts -> bruno/tooling/brunoPaymentRuntime.ts",
-  "shared-below-features: apps/web/src/components/sidebar/nav-user.tsx -> apps/web/src/features/auth/index.ts",
-  "shared-below-features: apps/web/src/components/sidebar/nav-user.tsx -> apps/web/src/features/users/utils/avatar-url.ts"
+  "no-cycle: bruno/tooling/fixtures/fixtures.ts -> bruno/tooling/brunoPaymentRuntime.ts"
 ]

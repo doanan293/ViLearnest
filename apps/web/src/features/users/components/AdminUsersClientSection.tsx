@@ -12,8 +12,8 @@ import {
   TableRow,
 } from "@/components/ui/table";
 import { Link } from "@/i18n/navigation";
+import { avatarUrl } from "@/lib/avatar-url";
 import { useAdminUsersQuery } from "../hooks/use-admin-users-query";
-import { avatarUrl } from "../utils/avatar-url";
 
 export function AdminUsersClientSection() {
   const { data: users = [] } = useAdminUsersQuery();

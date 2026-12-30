@@ -1,20 +1,10 @@
 "use client";
-import {
-  IconChartBar,
-  IconDashboard,
-  IconFolder,
-  IconHelp,
-  IconListDetails,
-  IconSearch,
-  IconSettings,
-  IconUsers,
-} from "@tabler/icons-react";
+import { type Icon, IconHelp, IconSearch, IconSettings } from "@tabler/icons-react";
 import { useTranslations } from "next-intl";
-import type * as React from "react";
+import type { ComponentProps, ReactNode } from "react";
 import { Logo } from "@/components/Logo";
 import { NavMain } from "@/components/sidebar/nav-main";
 import { NavSecondary } from "@/components/sidebar/nav-secondary";
-import { NavUser } from "@/components/sidebar/nav-user";
 import {
   Sidebar,
   SidebarContent,
@@ -26,23 +16,20 @@ import {
 } from "@/components/ui/sidebar";
 import { Link } from "@/i18n/navigation";
 
-export function AppSidebar({ ...props }: React.ComponentProps<typeof Sidebar>) {
+interface AppSidebarProps extends ComponentProps<typeof Sidebar> {
+  items: { title: string; url: string; icon: Icon }[];
+  /** Who is signed in, at the bottom. */
+  user: ReactNode;
+}
+
+export function AppSidebar({ items, user, ...props }: AppSidebarProps) {
   const t = useTranslations("navigation");
   const tCommon = useTranslations("common");
-  const data = {
-    navMain: [
-      { title: t("dashboard"), url: "/admin", icon: IconDashboard },
-      { title: t("courses"), url: "/admin/courses", icon: IconListDetails },
-      { title: t("analytics"), url: "#", icon: IconChartBar },
-      { title: t("projects"), url: "#", icon: IconFolder },
-      { title: t("team"), url: "/admin/users", icon: IconUsers },
-    ],
-    navSecondary: [
-      { title: t("settings"), url: "#", icon: IconSettings },
-      { title: t("getHelp"), url: "#", icon: IconHelp },
-      { title: t("search"), url: "#", icon: IconSearch },
-    ],
-  };
+  const secondaryItems = [
+    { title: t("settings"), url: "#", icon: IconSettings },
+    { title: t("getHelp"), url: "#", icon: IconHelp },
+    { title: t("search"), url: "#", icon: IconSearch },
+  ];
 
   return (
     <Sidebar collapsible="offcanvas" {...props}>
@@ -59,12 +46,10 @@ export function AppSidebar({ ...props }: React.ComponentProps<typeof Sidebar>) {
         </SidebarMenu>
       </SidebarHeader>
       <SidebarContent>
-        <NavMain items={data.navMain} />
-        <NavSecondary items={data.navSecondary} className="mt-auto" />
+        <NavMain items={items} />
+        <NavSecondary items={secondaryItems} className="mt-auto" />
       </SidebarContent>
-      <SidebarFooter>
-        <NavUser />
-      </SidebarFooter>
+      <SidebarFooter>{user}</SidebarFooter>
     </Sidebar>
   );
 }

@@ -1,6 +1,6 @@
 import { readFileSync } from "node:fs";
 import { join } from "node:path";
-import { PASSWORD_LENGTH } from "@/features/auth";
+import { PASSWORD_LENGTH } from "@/features/auth/lib/schemas";
 import { profileSchema } from "@/features/users/lib/profile-schema";
 
 jest.mock("@/i18n/navigation", () => ({}));
