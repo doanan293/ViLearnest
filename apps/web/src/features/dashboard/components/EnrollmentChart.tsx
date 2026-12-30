@@ -1,5 +1,5 @@
 "use client";
-import { useTranslations } from "next-intl";
+import { useFormatter, useTranslations } from "next-intl";
 import { useMemo } from "react";
 import { Bar, BarChart, CartesianGrid, XAxis } from "recharts";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
@@ -15,6 +15,10 @@ interface EnrollmentChartProps {
 }
 export function EnrollmentChart({ data }: EnrollmentChartProps) {
   const t = useTranslations("admin");
+  const format = useFormatter();
+  // The API counts by UTC days.
+  const formatDay = (day: string) =>
+    format.dateTime(new Date(day), { month: "short", day: "numeric", timeZone: "UTC" });
   const chartConfig = {
     enrollments: { label: t("enrollments"), color: "var(--chart-1)" },
   } satisfies ChartConfig;
@@ -45,25 +49,13 @@ export function EnrollmentChart({ data }: EnrollmentChartProps) {
               axisLine={false}
               tickMargin={8}
               interval={"preserveStartEnd"}
-              tickFormatter={(value) => {
-                const date = new Date(value);
-                return date.toLocaleDateString("en-US", {
-                  month: "short",
-                  day: "numeric",
-                });
-              }}
+              tickFormatter={formatDay}
             />
             <ChartTooltip
               content={
                 <ChartTooltipContent
                   className="w-[150px]"
-                  labelFormatter={(value) => {
-                    const date = new Date(String(value));
-                    return date.toLocaleDateString("en-US", {
-                      month: "short",
-                      day: "numeric",
-                    });
-                  }}
+                  labelFormatter={(value) => formatDay(String(value))}
                 />
               }
             />

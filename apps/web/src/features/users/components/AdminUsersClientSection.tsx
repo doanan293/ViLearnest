@@ -1,5 +1,6 @@
 "use client";
 
+import { useFormatter } from "next-intl";
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
@@ -15,7 +16,10 @@ import { Link } from "@/i18n/navigation";
 import { avatarUrl } from "@/lib/avatar-url";
 import { useAdminUsersQuery } from "../hooks/use-admin-users-query";
 
+const DATE = { day: "numeric", month: "numeric", year: "numeric" } as const;
+
 export function AdminUsersClientSection() {
+  const format = useFormatter();
   const { data: users = [] } = useAdminUsersQuery();
 
   return (
@@ -55,7 +59,7 @@ export function AdminUsersClientSection() {
                   {user.phoneVerified ? "Verified" : "Unverified"}
                 </Badge>
               </TableCell>
-              <TableCell>{new Date(user.createdAt).toLocaleDateString()}</TableCell>
+              <TableCell>{format.dateTime(new Date(user.createdAt), DATE)}</TableCell>
               <TableCell className="text-right">
                 <Button asChild variant="outline" size="sm">
                   <Link href={`/admin/users/${user.id}/profile`}>Edit</Link>
