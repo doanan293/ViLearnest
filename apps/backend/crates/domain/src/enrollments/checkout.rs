@@ -5,6 +5,10 @@ use crate::{
     ids::{CourseId, EnrollmentId, UserId},
 };
 
+/// Days after which nobody pays for a checkout any more. The page lasts a day, but a bank transfer
+/// that was started there can take two weeks.
+pub const LONGEST_PAYMENT_DAYS: i32 = 14;
+
 /// What a learner is about to pay.
 #[derive(Clone, Debug, Eq, PartialEq)]
 pub struct CheckoutRequest {

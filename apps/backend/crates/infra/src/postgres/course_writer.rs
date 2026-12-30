@@ -8,6 +8,7 @@ use backend_domain::{
         ordering::{OrderItem, validate_order},
         ports::CourseWriter,
     },
+    enrollments::checkout::LONGEST_PAYMENT_DAYS,
     error::AppError,
     ids::{ChapterId, CourseId, LessonId},
     locale::LocalizedText,
@@ -30,14 +31,19 @@ impl PgCourseWriter {
     }
 }
 
-/// Fails when somebody has the course, or is about to pay for it.
+/// Fails when somebody has the course, or may still be paying for it.
 pub(super) async fn refuse_enrolled(
     connection: &mut PgConnection,
     course: &str,
 ) -> Result<(), AppError> {
     let is_taken = sqlx::query_scalar!(
-        r#"SELECT EXISTS (SELECT FROM "Enrollment" WHERE "courseId" = $1) AS "is_taken!""#,
-        course
+        r#"SELECT EXISTS (
+               SELECT FROM "Enrollment"
+               WHERE "courseId" = $1
+                 AND (status <> 'Pending' OR "updatedAt" > now() - make_interval(days => $2))
+           ) AS "is_taken!""#,
+        course,
+        LONGEST_PAYMENT_DAYS
     )
     .fetch_one(connection)
     .await

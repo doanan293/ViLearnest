@@ -1,0 +1,24 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "SELECT EXISTS (\n               SELECT FROM \"Enrollment\"\n               WHERE \"courseId\" = $1\n                 AND (status <> 'Pending' OR \"updatedAt\" > now() - make_interval(days => $2))\n           ) AS \"is_taken!\"",
+  "describe": {
+    "columns": [
+      {
+        "ordinal": 0,
+        "name": "is_taken!",
+        "type_info": "Bool",
+        "origin": "Expression"
+      }
+    ],
+    "parameters": {
+      "Left": [
+        "Text",
+        "Int4"
+      ]
+    },
+    "nullable": [
+      null
+    ]
+  },
+  "hash": "7646fef15fcca3e71f241a8c183cef48641c86d52937c8818b2d443fd60d348f"
+}

@@ -365,6 +365,34 @@ async fn a_lesson_keeps_what_a_change_leaves_out(pool: PgPool) {
 }
 
 #[sqlx::test(migrations = "../../migrations")]
+async fn an_abandoned_checkout_does_not_keep_a_course_for_ever(pool: PgPool) {
+    let shelf = Shelf::new(pool).await;
+    let course = CourseId::new("a");
+    for (status, age, is_kept) in [
+        ("Pending", 13, true),
+        ("Active", 99, true),
+        ("Cancelled", 99, true),
+        ("Pending", 15, false),
+    ] {
+        sqlx::query(r#"DELETE FROM "Enrollment""#)
+            .execute(&shelf.pool)
+            .await
+            .unwrap();
+        sqlx::query(
+            r#"INSERT INTO "Enrollment" (id, "amountMinor", "userId", "courseId", status, "updatedAt")
+               VALUES ('e', 1, 'u', 'a', $1::"EnrollmentStatus", now() - make_interval(days => $2))"#,
+        )
+        .bind(status)
+        .bind(age)
+        .execute(&shelf.pool)
+        .await
+        .unwrap();
+        let result = shelf.writer.delete(&course).await;
+        assert_eq!(result.is_err(), is_kept, "{status} for {age} days");
+    }
+}
+
+#[sqlx::test(migrations = "../../migrations")]
 async fn deleting_takes_what_is_inside_and_leaves_the_neighbours(pool: PgPool) {
     let shelf = Shelf::new(pool).await;
     shelf
