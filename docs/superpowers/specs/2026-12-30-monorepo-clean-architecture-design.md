@@ -85,7 +85,7 @@ http ──► application ──► domain
 
 | Crate | Contains | May use |
 |---|---|---|
-| `domain` | Entities, business rules, ports (traits), domain errors | `async-trait`, `chrono`, `secrecy`, `serde_json`, `thiserror`, `url`, `uuid`; no I/O, no async runtime |
+| `domain` | Entities, business rules, ports (traits), domain errors | `async-trait`, `secrecy`, `serde_json`, `thiserror`, `time`, `url`, `uuid`; no I/O, no async runtime |
 | `application` | Use cases | `domain` |
 | `infra` | Adapters for the ports: SQLx, Stripe, S3, email, OAuth, password hashing, clock | `domain`, drivers, SDKs |
 | `http` | Router, extractors, request and response types, error mapping, settings, `main` | `application`, `domain`; `infra` only in `container.rs` |
@@ -150,6 +150,8 @@ A library must have at least 5,000 GitHub stars or 100,000 weekly downloads, a r
 `async-stripe` misses the bar (about 74,000 downloads a week, 772 stars, 1.0 not final), so a small
 adapter calls the three Stripe endpoints used today (create customer, create and read a checkout
 session) with the API version pinned, and checks the webhook signature.
+
+Dates use `time`, because `chrono` is marked as unmaintained (RustSec).
 
 `secrecy` (last release October 2024) and `governor` (16 December 2025) are finished rather than
 abandoned. The guide allows a library above 1,000,000 weekly downloads with no open security

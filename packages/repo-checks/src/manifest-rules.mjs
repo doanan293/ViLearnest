@@ -1,6 +1,6 @@
 // Rules on Cargo.toml and package.json files.
 
-const PURE = ["async-trait", "chrono", "secrecy", "serde_json", "thiserror", "url", "uuid"];
+const PURE = ["async-trait", "secrecy", "serde_json", "thiserror", "time", "url", "uuid"];
 const EXACT_VERSION = /^\d+\.\d+\.\d+(?:-[\w.]+)?$/;
 
 /** What each layer may use. A layer that is not listed here does not exist. */

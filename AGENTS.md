@@ -21,7 +21,7 @@ Learning platform: a Next.js web app, a Rust API, and later a React Native app, 
 - `npm run verify`: every static check and unit test for both languages
 - `npm run check:fix`: format and apply safe fixes
 - `npm run dev`: start the web and the old API
-- `npm run test:integration`, `npm run test:e2e`, `npm run test:api:core`: need a database, see `docs/testing/`
+- `npm run test:api:db`, `test:integration`, `test:e2e`, `test:api:core`: need a database, see `docs/testing/`
 
 ## Workflow
 

@@ -1,1 +1,7 @@
-//! Entities, business rules, domain errors and ports. No I/O.
+//! Entities, business rules and ports of the ViLearnest API. No I/O happens here.
+
+pub mod actor;
+pub mod error;
+pub mod ids;
+pub mod locale;
+pub mod ports;

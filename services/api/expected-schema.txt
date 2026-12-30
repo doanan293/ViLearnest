@@ -1,0 +1,165 @@
+column Chapter.courseId text not null default none
+column Chapter.createdAt timestamp without time zone not null default now()
+column Chapter.id text not null default none
+column Chapter.position integer not null default none
+column Chapter.titleEn text default none
+column Chapter.titleVi text default none
+column Chapter.updatedAt timestamp without time zone not null default now()
+column Course.category text not null default none
+column Course.createdAt timestamp without time zone not null default now()
+column Course.descriptionEn text default none
+column Course.descriptionVi text default none
+column Course.duration integer not null default none
+column Course.fileKey text not null default none
+column Course.id text not null default none
+column Course.level "CourseLevel" not null default 'Beginner'::"CourseLevel"
+column Course.price integer not null default none
+column Course.slug text not null default none
+column Course.smallDescriptionEn text default none
+column Course.smallDescriptionVi text default none
+column Course.status "CourseStatus" not null default 'Draft'::"CourseStatus"
+column Course.stripePriceId text not null default none
+column Course.titleEn text default none
+column Course.titleVi text default none
+column Course.updatedAt timestamp without time zone not null default now()
+column Course.userId text not null default none
+column Enrollment.amount integer not null default none
+column Enrollment.courseId text not null default none
+column Enrollment.createdAt timestamp without time zone not null default now()
+column Enrollment.id text not null default none
+column Enrollment.status "EnrollmentStatus" not null default 'Pending'::"EnrollmentStatus"
+column Enrollment.updatedAt timestamp without time zone not null default now()
+column Enrollment.userId text not null default none
+column Lesson.chapterId text not null default none
+column Lesson.createdAt timestamp without time zone not null default now()
+column Lesson.descriptionEn text default none
+column Lesson.descriptionVi text default none
+column Lesson.id text not null default none
+column Lesson.position integer not null default none
+column Lesson.thumbnailKey text default none
+column Lesson.titleEn text default none
+column Lesson.titleVi text default none
+column Lesson.updatedAt timestamp without time zone not null default now()
+column Lesson.videoKey text default none
+column LessonProgess.completed boolean not null default false
+column LessonProgess.createdAt timestamp without time zone not null default now()
+column LessonProgess.id text not null default none
+column LessonProgess.lessonId text not null default none
+column LessonProgess.updatedAt timestamp without time zone not null default now()
+column LessonProgess.userId text not null default none
+column account.accessToken text default none
+column account.accessTokenExpiresAt timestamp without time zone default none
+column account.accountId text not null default none
+column account.createdAt timestamp without time zone not null default now()
+column account.id text not null default none
+column account.idToken text default none
+column account.password text default none
+column account.providerId text not null default none
+column account.refreshToken text default none
+column account.refreshTokenExpiresAt timestamp without time zone default none
+column account.scope text default none
+column account.updatedAt timestamp without time zone not null default now()
+column account.userId text not null default none
+column session.createdAt timestamp without time zone not null default now()
+column session.expiresAt timestamp without time zone not null default none
+column session.id text not null default none
+column session.impersonatedBy text default none
+column session.ipAddress text default none
+column session.token text not null default none
+column session.updatedAt timestamp without time zone not null default now()
+column session.userAgent text default none
+column session.userId text not null default none
+column user.banExpires timestamp without time zone default none
+column user.banReason text default none
+column user.banned boolean default false
+column user.createdAt timestamp without time zone not null default now()
+column user.email text not null default none
+column user.emailVerified boolean not null default false
+column user.id text not null default none
+column user.image text default none
+column user.name text not null default none
+column user.role text default none
+column user.stripeCustomerId text default none
+column user.updatedAt timestamp without time zone not null default now()
+column user_profile.addressLine text default none
+column user_profile.bio text default none
+column user_profile.country text default none
+column user_profile.createdAt timestamp without time zone not null default now()
+column user_profile.dateOfBirth timestamp without time zone default none
+column user_profile.district text default none
+column user_profile.education text default none
+column user_profile.facebookUrl text default none
+column user_profile.gender text default none
+column user_profile.githubUrl text default none
+column user_profile.linkedinUrl text default none
+column user_profile.occupation text default none
+column user_profile.organization text default none
+column user_profile.phoneNumber text default none
+column user_profile.phoneVerified boolean not null default false
+column user_profile.province text default none
+column user_profile.updatedAt timestamp without time zone not null default now()
+column user_profile.userId text not null default none
+column user_profile.ward text default none
+column user_profile.websiteUrl text default none
+column verification.createdAt timestamp without time zone not null default now()
+column verification.expiresAt timestamp without time zone not null default none
+column verification.id text not null default none
+column verification.identifier text not null default none
+column verification.updatedAt timestamp without time zone not null default now()
+column verification.value text not null default none
+constraint Chapter_courseId_Course_id_fk on Chapter: FOREIGN KEY ("courseId") REFERENCES "Course"(id) ON DELETE CASCADE
+constraint Chapter_pkey on Chapter: PRIMARY KEY (id)
+constraint Chapter_title_required on Chapter: CHECK ((COALESCE(NULLIF(TRIM(BOTH FROM "titleEn"), ''::text), NULLIF(TRIM(BOTH FROM "titleVi"), ''::text)) IS NOT NULL))
+constraint Course_pkey on Course: PRIMARY KEY (id)
+constraint Course_title_required on Course: CHECK ((COALESCE(NULLIF(TRIM(BOTH FROM "titleEn"), ''::text), NULLIF(TRIM(BOTH FROM "titleVi"), ''::text)) IS NOT NULL))
+constraint Course_userId_user_id_fk on Course: FOREIGN KEY ("userId") REFERENCES "user"(id) ON DELETE CASCADE
+constraint Enrollment_courseId_Course_id_fk on Enrollment: FOREIGN KEY ("courseId") REFERENCES "Course"(id) ON DELETE CASCADE
+constraint Enrollment_pkey on Enrollment: PRIMARY KEY (id)
+constraint Enrollment_userId_user_id_fk on Enrollment: FOREIGN KEY ("userId") REFERENCES "user"(id) ON DELETE CASCADE
+constraint LessonProgess_lessonId_Lesson_id_fk on LessonProgess: FOREIGN KEY ("lessonId") REFERENCES "Lesson"(id) ON DELETE CASCADE
+constraint LessonProgess_pkey on LessonProgess: PRIMARY KEY (id)
+constraint LessonProgess_userId_user_id_fk on LessonProgess: FOREIGN KEY ("userId") REFERENCES "user"(id) ON DELETE CASCADE
+constraint Lesson_chapterId_Chapter_id_fk on Lesson: FOREIGN KEY ("chapterId") REFERENCES "Chapter"(id) ON DELETE CASCADE
+constraint Lesson_pkey on Lesson: PRIMARY KEY (id)
+constraint Lesson_title_required on Lesson: CHECK ((COALESCE(NULLIF(TRIM(BOTH FROM "titleEn"), ''::text), NULLIF(TRIM(BOTH FROM "titleVi"), ''::text)) IS NOT NULL))
+constraint account_pkey on account: PRIMARY KEY (id)
+constraint account_userId_user_id_fk on account: FOREIGN KEY ("userId") REFERENCES "user"(id) ON DELETE CASCADE
+constraint session_pkey on session: PRIMARY KEY (id)
+constraint session_userId_user_id_fk on session: FOREIGN KEY ("userId") REFERENCES "user"(id) ON DELETE CASCADE
+constraint user_pkey on user: PRIMARY KEY (id)
+constraint user_profile_pkey on user_profile: PRIMARY KEY ("userId")
+constraint user_profile_userId_user_id_fk on user_profile: FOREIGN KEY ("userId") REFERENCES "user"(id) ON DELETE CASCADE
+constraint verification_pkey on verification: PRIMARY KEY (id)
+enum CourseLevel: Beginner, Intermediate, Advanced
+enum CourseStatus: Draft, Published, Archived
+enum EnrollmentStatus: Pending, Active, Cancelled
+function set_updated_at:  BEGIN NEW."updatedAt" = now(); RETURN NEW; END; 
+index CREATE INDEX "account_userId_idx" ON public.account USING btree ("userId")
+index CREATE INDEX "session_userId_idx" ON public.session USING btree ("userId")
+index CREATE INDEX verification_identifier_idx ON public.verification USING btree (identifier)
+index CREATE UNIQUE INDEX "Chapter_pkey" ON public."Chapter" USING btree (id)
+index CREATE UNIQUE INDEX "Course_pkey" ON public."Course" USING btree (id)
+index CREATE UNIQUE INDEX "Course_slug_key" ON public."Course" USING btree (slug)
+index CREATE UNIQUE INDEX "Course_stripePriceId_key" ON public."Course" USING btree ("stripePriceId")
+index CREATE UNIQUE INDEX "Enrollment_pkey" ON public."Enrollment" USING btree (id)
+index CREATE UNIQUE INDEX "Enrollment_userId_courseId_key" ON public."Enrollment" USING btree ("userId", "courseId")
+index CREATE UNIQUE INDEX "LessonProgess_pkey" ON public."LessonProgess" USING btree (id)
+index CREATE UNIQUE INDEX "LessonProgess_userId_lessonId_key" ON public."LessonProgess" USING btree ("userId", "lessonId")
+index CREATE UNIQUE INDEX "Lesson_pkey" ON public."Lesson" USING btree (id)
+index CREATE UNIQUE INDEX account_pkey ON public.account USING btree (id)
+index CREATE UNIQUE INDEX session_pkey ON public.session USING btree (id)
+index CREATE UNIQUE INDEX session_token_key ON public.session USING btree (token)
+index CREATE UNIQUE INDEX user_email_key ON public."user" USING btree (email)
+index CREATE UNIQUE INDEX user_pkey ON public."user" USING btree (id)
+index CREATE UNIQUE INDEX user_profile_pkey ON public.user_profile USING btree ("userId")
+index CREATE UNIQUE INDEX verification_pkey ON public.verification USING btree (id)
+trigger CREATE TRIGGER "Chapter_set_updated_at" BEFORE UPDATE ON public."Chapter" FOR EACH ROW EXECUTE FUNCTION set_updated_at()
+trigger CREATE TRIGGER "Course_set_updated_at" BEFORE UPDATE ON public."Course" FOR EACH ROW EXECUTE FUNCTION set_updated_at()
+trigger CREATE TRIGGER "Enrollment_set_updated_at" BEFORE UPDATE ON public."Enrollment" FOR EACH ROW EXECUTE FUNCTION set_updated_at()
+trigger CREATE TRIGGER "LessonProgess_set_updated_at" BEFORE UPDATE ON public."LessonProgess" FOR EACH ROW EXECUTE FUNCTION set_updated_at()
+trigger CREATE TRIGGER "Lesson_set_updated_at" BEFORE UPDATE ON public."Lesson" FOR EACH ROW EXECUTE FUNCTION set_updated_at()
+trigger CREATE TRIGGER account_set_updated_at BEFORE UPDATE ON public.account FOR EACH ROW EXECUTE FUNCTION set_updated_at()
+trigger CREATE TRIGGER session_set_updated_at BEFORE UPDATE ON public.session FOR EACH ROW EXECUTE FUNCTION set_updated_at()
+trigger CREATE TRIGGER user_profile_set_updated_at BEFORE UPDATE ON public.user_profile FOR EACH ROW EXECUTE FUNCTION set_updated_at()
+trigger CREATE TRIGGER user_set_updated_at BEFORE UPDATE ON public."user" FOR EACH ROW EXECUTE FUNCTION set_updated_at()
+trigger CREATE TRIGGER verification_set_updated_at BEFORE UPDATE ON public.verification FOR EACH ROW EXECUTE FUNCTION set_updated_at()

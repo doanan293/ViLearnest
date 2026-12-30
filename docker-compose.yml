@@ -1,0 +1,34 @@
+# Local work: `docker compose up database` for the database only, `docker compose up` with the API.
+services:
+  database:
+    image: postgres:17
+    environment:
+      POSTGRES_PASSWORD: local
+      POSTGRES_DB: vilearnest
+    ports: ["127.0.0.1:5432:5432"]
+    volumes: ["database:/var/lib/postgresql/data"]
+    healthcheck:
+      test: ["CMD", "pg_isready", "-U", "postgres"]
+      interval: 2s
+      retries: 30
+
+  migrate:
+    build: &build
+      context: .
+      dockerfile: services/api/Dockerfile
+    command: ["migrate"]
+    environment: &environment
+      APP_ENV: development
+      DATABASE_URL: postgres://postgres:local@database:5432/vilearnest
+    depends_on:
+      database: { condition: service_healthy }
+
+  api:
+    build: *build
+    environment: *environment
+    ports: ["127.0.0.1:5000:5000"]
+    depends_on:
+      migrate: { condition: service_completed_successfully }
+
+volumes:
+  database:

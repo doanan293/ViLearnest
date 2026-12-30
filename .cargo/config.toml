@@ -1,0 +1,7 @@
+# Used only when the variable is not already set. Tests, and a server started with `cargo run`, then
+# reach the local test database, never the one in a `.env` file.
+[env]
+APP_ENV = "development"
+DATABASE_URL = "postgres://postgres:local@localhost:5440/vilearnest_test"
+# Queries are checked against the committed `.sqlx` folder, so a build needs no database.
+SQLX_OFFLINE = "true"
