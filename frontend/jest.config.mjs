@@ -20,6 +20,10 @@ const config = {
       },
     ],
   },
+  // html-react-parser's own dependencies ship only ES modules, which Jest must compile.
+  transformIgnorePatterns: [
+    "/node_modules/(?!(?:.*/)?(?:dom-serializer|domelementtype|domhandler|domutils|entities|html-dom-parser|htmlparser2)/)",
+  ],
   setupFilesAfterEnv: ["<rootDir>/src/test-utils/setup.ts"],
   collectCoverageFrom: [
     "**/*.{ts,tsx}",
