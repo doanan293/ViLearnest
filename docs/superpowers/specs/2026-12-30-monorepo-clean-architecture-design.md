@@ -1,7 +1,7 @@
 # Whole-repository refactor: Rust API, feature-based web, enforced rules
 
 Date: 2026-12-30, rewritten the same day when the owner moved the API from Fastify to Rust
-Status: draft, waiting for the owner's approval
+Status: approved in chat; implementation plan in docs/superpowers/plans
 
 Items marked **(proposed)** are the author's calls, not the owner's words. Everything else was
 decided in chat.
@@ -85,7 +85,7 @@ http ──► application ──► domain
 
 | Crate | Contains | May use |
 |---|---|---|
-| `domain` | Entities, business rules, ports (traits), domain errors | `thiserror`, `uuid`, a date library; no I/O, no async runtime |
+| `domain` | Entities, business rules, ports (traits), domain errors | `async-trait`, `chrono`, `secrecy`, `serde_json`, `thiserror`, `url`, `uuid`; no I/O, no async runtime |
 | `application` | Use cases | `domain` |
 | `infra` | Adapters for the ports: SQLx, Stripe, S3, email, OAuth, password hashing, clock | `domain`, drivers, SDKs |
 | `http` | Router, extractors, request and response types, error mapping, settings, `main` | `application`, `domain`; `infra` only in `container.rs` |
@@ -459,6 +459,9 @@ These cases are unclear or wrong today:
 - **The price changes between two checkouts.** Today the first checkout can be paid and then refused.
   New rule: the price shown at checkout is honoured. Activation trusts the amount in the event Stripe
   signed for a checkout we created, for the same user, course and enrollment, and records it.
+- **A learner pays twice**, for example in two tabs. A new nullable column `Enrollment.checkoutId`
+  records which checkout gave access. A second paid checkout changes nothing and is logged as an
+  error with its Stripe ids, for the owner to refund by hand.
 - **A free course** (price 0) can never be activated today. It is activated directly, without Stripe.
 - **A paid event that still cannot be applied** (its enrollment or course was deleted) answers `200`, so
   Stripe stops retrying, and is logged as an error with the Stripe ids for the owner to refund by
@@ -512,5 +515,4 @@ turn on the firewall rules, and copy local `.env` files.
 
 ## Left to the builder
 
-File splits inside a feature, problem `code` names, exact trait shapes, the date library, crate
-names, the OpenAPI viewer, and test configuration.
+File splits inside a feature, problem `code` names, exact trait shapes, the OpenAPI viewer, and test configuration.
