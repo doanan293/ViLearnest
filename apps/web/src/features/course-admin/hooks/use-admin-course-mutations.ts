@@ -2,6 +2,7 @@ import { type QueryClient, useMutation, useQueryClient } from "@tanstack/react-q
 import type { AdminCourse, CourseBody } from "@vilearnest/api-client";
 import { browserApi } from "@/lib/api/browser";
 import { queryKeys } from "@/lib/query-keys";
+import { getCourseSlug, refreshPublicCourses } from "../lib/refresh-public-course";
 
 function invalidate(queryClient: QueryClient, keys: (readonly string[])[]) {
   return Promise.all(keys.map((queryKey) => queryClient.invalidateQueries({ queryKey })));
@@ -41,7 +42,10 @@ export function useCreateAdminCourseMutation() {
 
   return useMutation({
     mutationFn: (body: CourseBody) => browserApi.POST("/api/v1/admin/courses", { body }),
-    onSuccess: () => invalidateAdminCourseCreate(queryClient),
+    onSuccess: async (_course, { slug }) => {
+      await invalidateAdminCourseCreate(queryClient);
+      await refreshPublicCourses(slug);
+    },
   });
 }
 
@@ -55,7 +59,11 @@ export function useEditAdminCourseMutation(courseId: string) {
         params: { path: { course_id: courseId } },
         body,
       }),
-    onSuccess: (course) => updateAdminCourseEdit(queryClient, course),
+    onMutate: () => getCourseSlug(queryClient, courseId),
+    onSuccess: async (course, _body, oldSlug) => {
+      await updateAdminCourseEdit(queryClient, course);
+      await refreshPublicCourses(oldSlug, course.slug);
+    },
   });
 }
 
@@ -68,6 +76,10 @@ export function useDeleteAdminCourseMutation(courseId: string) {
       browserApi.DELETE("/api/v1/admin/courses/{course_id}", {
         params: { path: { course_id: courseId } },
       }),
-    onSuccess: () => invalidateAdminCourseDelete(queryClient, courseId),
+    onMutate: () => getCourseSlug(queryClient, courseId),
+    onSuccess: async (_result, _input, slug) => {
+      await invalidateAdminCourseDelete(queryClient, courseId);
+      await refreshPublicCourses(slug);
+    },
   });
 }

@@ -1,6 +1,5 @@
 "use client";
 import { ArrowLeft, CheckIcon } from "lucide-react";
-import { useSearchParams } from "next/navigation";
 import { useTranslations } from "next-intl";
 import { useEffect, useRef } from "react";
 import { Button, buttonVariants } from "@/components/ui/button";
@@ -12,8 +11,6 @@ import { useConfirmCheckoutMutation } from "../hooks/use-enrollment-mutations";
 export function PaymentConfirmation() {
   const { triggerConfetti } = useConfetti();
   const t = useTranslations("payment");
-  const searchParams = useSearchParams();
-  const sessionId = searchParams.get("session_id");
   const confirmCheckout = useConfirmCheckoutMutation();
   const confirmationStarted = useRef(false);
 
@@ -22,13 +19,14 @@ export function PaymentConfirmation() {
   }, [triggerConfetti]);
 
   useEffect(() => {
+    const sessionId = new URLSearchParams(window.location.search).get("session_id");
     if (!sessionId || confirmationStarted.current) {
       return;
     }
 
     confirmationStarted.current = true;
     confirmCheckout.mutate(sessionId);
-  }, [confirmCheckout, sessionId]);
+  }, [confirmCheckout]);
 
   let action = (
     <Link href="/dashboard" className={buttonVariants({ className: "w-full mt-5" })}>
@@ -36,9 +34,12 @@ export function PaymentConfirmation() {
       {t("backToDashboard")}
     </Link>
   );
-  if (sessionId && confirmCheckout.isError) {
+  if (confirmCheckout.isError) {
     action = (
-      <Button className="w-full mt-5" onClick={() => confirmCheckout.mutate(sessionId)}>
+      <Button
+        className="w-full mt-5"
+        onClick={() => confirmCheckout.mutate(confirmCheckout.variables)}
+      >
         {t("retry")}
       </Button>
     );

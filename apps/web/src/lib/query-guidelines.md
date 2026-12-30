@@ -10,7 +10,8 @@
 ## Direct API Calls That Can Stay Direct
 
 - File uploads can stay direct when the upload component owns its own local progress and does not affect shared cached data.
-- Server Components should keep using server API for SEO-critical public content (`publicApi`) and private pages (`loadForPage`).
+- Server Components should keep using server API for SEO-critical public content (`publicApi`, kept for everybody with `"use cache"`) and private pages (`loadForPage`, never kept).
+- After a change to a course, chapter or lesson, call `refreshPublicCourses`, so that visitors see it at once.
 - The session is one query, `useSession`. Signing in refetches it, signing out clears it with everything else.
 
 ## Private Page Hydration

@@ -1,6 +1,5 @@
 "use client";
 import { Loader2 } from "lucide-react";
-import { useSearchParams } from "next/navigation";
 import { useTranslations } from "next-intl";
 import { useState } from "react";
 import { toast } from "sonner";
@@ -19,13 +18,13 @@ export function VerifyRequestForm() {
   const verifyEmail = useVerifyEmailMutation();
   const signInWithCode = useSignInCodeMutation();
   const emailPending = verifyEmail.isPending || signInWithCode.isPending;
-  const params = useSearchParams();
-  const email = params.get("email") as string;
-  const type = params.get("type");
   const isOtpCompleted = otp.length === 6;
 
   function verifyOtp() {
-    if (type === "signup") {
+    // Read on click, so that the form is part of the page that was prepared ahead.
+    const address = new URLSearchParams(window.location.search);
+    const email = address.get("email") ?? "";
+    if (address.get("type") === "signup") {
       verifyEmail.mutate(
         { email, code: otp },
         {

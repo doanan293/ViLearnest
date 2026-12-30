@@ -1,7 +1,6 @@
 "use client";
 
 import { Languages } from "lucide-react";
-import { useSearchParams } from "next/navigation";
 import { useLocale, useTranslations } from "next-intl";
 import { Button } from "@/components/ui/button";
 import {
@@ -10,8 +9,8 @@ import {
   DropdownMenuItem,
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
-import { usePathname, useRouter } from "@/i18n/navigation";
-import { type Locale, locales } from "@/i18n/pathname";
+import { useRouter } from "@/i18n/navigation";
+import { type Locale, locales, stripLocaleFromPathname } from "@/i18n/pathname";
 
 const localeLabels: Record<Locale, "english" | "vietnamese"> = {
   en: "english",
@@ -20,14 +19,13 @@ const localeLabels: Record<Locale, "english" | "vietnamese"> = {
 
 export function LanguageSwitcher() {
   const currentLocale = useLocale() as Locale;
-  const pathname = usePathname();
   const router = useRouter();
-  const searchParams = useSearchParams();
   const t = useTranslations("common");
 
   function switchLocale(locale: Locale) {
-    const query = Object.fromEntries(searchParams.entries());
-    router.replace({ pathname, query }, { locale });
+    // Read on click: a page that depends on its address while it renders cannot be prepared ahead.
+    const { pathname, search } = window.location;
+    router.replace(`${stripLocaleFromPathname(pathname)}${search}`, { locale });
   }
 
   return (

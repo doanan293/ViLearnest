@@ -7,6 +7,10 @@ import {
 import { queryKeys } from "@/lib/query-keys";
 import { createAdminCourse } from "../../support/courses";
 
+jest.mock("@/features/course-admin/api/refresh-course-cache", () => ({
+  refreshCourseCache: jest.fn(),
+}));
+
 describe("admin course mutation cache effects", () => {
   it("invalidates list, recent, dashboard stats, and public list after create", async () => {
     const queryClient = new QueryClient();

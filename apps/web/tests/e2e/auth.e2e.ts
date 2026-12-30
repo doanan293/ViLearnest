@@ -1,9 +1,11 @@
 import type { Page } from "@playwright/test";
 import { callApi, expect, signIn, test } from "./fixtures";
 
-async function fillSignIn(page: Page, email: string, password: string) {
-  await page.getByLabel("Email", { exact: true }).fill(email);
-  await page.getByLabel("Mật khẩu", { exact: true }).fill(password);
+async function fillSignIn(page: Page, address: string, password: string) {
+  // The page that was just left is still there, hidden.
+  const email = page.getByLabel("Email", { exact: true });
+  await email.filter({ visible: true }).fill(address);
+  await page.getByLabel("Mật khẩu", { exact: true }).filter({ visible: true }).fill(password);
   await page.getByRole("button", { name: "Đăng nhập", exact: true }).click();
 }
 
@@ -76,4 +78,23 @@ test("the admin area is closed to visitors and learners", async ({ page, lms }) 
   await signIn(page.context(), lms.actors.learnerA);
   await page.goto("/vi/admin");
   await expect(page).toHaveURL(/\/vi\/not-admin/);
+});
+
+test("what a person saw and typed is gone after they sign out", async ({ page, lms }) => {
+  const { email, password } = lms.actors.learnerA;
+  await page.goto("/vi/login");
+  await fillSignIn(page, email, password);
+  await expect(page).toHaveURL(/\/vi$/);
+  await expect(page.locator("input[type=password]")).toHaveValue("");
+
+  await page.getByRole("link", { name: "Bảng điều khiển" }).click();
+  await expect(page.getByText("Bruno Active Course Fixture (vi)").first()).toBeVisible();
+  await page.getByRole("button", { name: email }).click();
+  await page.getByRole("menuitem", { name: "Đăng xuất" }).click();
+  await expect(page.getByRole("link", { name: "Đăng nhập" })).toBeVisible();
+  expect(await page.content()).not.toContain(email);
+
+  await page.goBack();
+  await expect(page).toHaveURL(/\/vi\/login/);
+  await expect(page.getByText(email)).toHaveCount(0);
 });

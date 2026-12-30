@@ -10,6 +10,7 @@ const routeDirs = [
   ["[locale]", "admin"],
   ["[locale]", "admin", "courses"],
   ["[locale]", "admin", "courses", "[courseId]", "edit"],
+  ["[locale]", "admin", "courses", "[courseId]", "[chapterId]", "[lessonId]"],
   ["[locale]", "admin", "users"],
   ["[locale]", "admin", "users", "[userId]", "profile"],
 ];

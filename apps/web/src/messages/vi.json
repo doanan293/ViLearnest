@@ -342,7 +342,6 @@
     "emailVerifiedSignIn": "Email đã được xác minh thành công! Vui lòng đăng nhập.",
     "resetCodeSent": "Nếu email này có tài khoản, chúng tôi đã gửi mã đặt lại.",
     "passwordReset": "Đặt lại mật khẩu thành công. Vui lòng đăng nhập.",
-    "signedOut": "Đăng xuất thành công",
     "courseCreated": "Đã tạo khóa học",
     "courseUpdated": "Đã cập nhật khóa học",
     "courseDeleted": "Đã xóa khóa học",

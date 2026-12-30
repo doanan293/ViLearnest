@@ -1,7 +1,5 @@
 /** @jest-environment node */
 import { ApiError } from "@vilearnest/api-client";
-import { getAllCourses } from "@/features/courses/api/get-all-courses";
-import { getIndividualCourse } from "@/features/courses/api/get-course";
 import { adminGetDashboardStats } from "@/features/dashboard/api/admin-get-dashboard-stats";
 import { getCourseSidebarData } from "@/features/learning/api/get-course-sidebar-data";
 import { getEnrolledCourses } from "@/features/learning/api/get-enrolled-courses";
@@ -30,8 +28,6 @@ function answer(status: number, code: string) {
 
 describe("loading courses on the server", () => {
   const loaders = {
-    getAllCourses: () => getAllCourses("vi"),
-    getIndividualCourse: () => getIndividualCourse("ai", "vi"),
     getCourseSidebarData: () => getCourseSidebarData("ai", "vi"),
     getEnrolledCourses: () => getEnrolledCourses("vi"),
     getLessonContent: () => getLessonContent("lesson-1", "vi"),
@@ -48,9 +44,4 @@ describe("loading courses on the server", () => {
       await expect(load()).rejects.toBeInstanceOf(ApiError);
     },
   );
-
-  it("shows the 404 page for a course that does not exist", async () => {
-    answer(404, "COURSE_NOT_FOUND");
-    await expect(getIndividualCourse("missing", "vi")).rejects.toThrow("404 page");
-  });
 });

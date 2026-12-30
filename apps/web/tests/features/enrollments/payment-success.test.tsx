@@ -1,17 +1,12 @@
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { render, screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
-import { useSearchParams } from "next/navigation";
 import type React from "react";
 import { PaymentConfirmation } from "@/features/enrollments/components/PaymentConfirmation";
 import { queryKeys } from "@/lib/query-keys";
 import { apiMock } from "../../support/api-mock";
 
 const refresh = jest.fn();
-
-jest.mock("next/navigation", () => ({
-  useSearchParams: jest.fn(),
-}));
 
 jest.mock("next-intl", () => ({
   useLocale: () => "en",
@@ -41,8 +36,6 @@ jest.mock("@/hooks/use-confetti", () => ({
 
 jest.mock("@/lib/api/browser");
 
-const mockUseSearchParams = useSearchParams as jest.Mock;
-
 function renderWithClient(ui: React.ReactElement) {
   const queryClient = new QueryClient({
     defaultOptions: { queries: { retry: false }, mutations: { retry: false } },
@@ -58,7 +51,7 @@ describe("PaymentConfirmation", () => {
   });
 
   it("confirms checkout and invalidates dashboard enrollment data without refreshing", async () => {
-    mockUseSearchParams.mockReturnValue(new URLSearchParams("session_id=cs_123"));
+    window.history.replaceState(null, "", "/?session_id=cs_123");
     apiMock.POST.mockResolvedValue(undefined);
 
     const { invalidateSpy } = renderWithClient(<PaymentConfirmation />);
@@ -82,7 +75,7 @@ describe("PaymentConfirmation", () => {
   });
 
   it("shows retry when confirmation fails", async () => {
-    mockUseSearchParams.mockReturnValue(new URLSearchParams("session_id=cs_123"));
+    window.history.replaceState(null, "", "/?session_id=cs_123");
     apiMock.POST.mockRejectedValueOnce(new Error("network"));
     apiMock.POST.mockResolvedValueOnce(undefined);
     const user = userEvent.setup();

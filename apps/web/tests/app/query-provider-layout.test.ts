@@ -11,7 +11,7 @@ describe("query provider layout placement", () => {
       'import { QueryProvider } from "@/components/providers/query-provider"',
     );
     expect(localeLayout).toMatch(
-      /<NextIntlClientProvider messages=\{messages\}>\s*<QueryProvider>\{children\}<\/QueryProvider>\s*<\/NextIntlClientProvider>/,
+      /<NextIntlClientProvider messages=\{await getMessages\(\)\}>\s*<QueryProvider>\{children\}<\/QueryProvider>\s*<\/NextIntlClientProvider>/,
     );
   });
 });

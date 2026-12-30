@@ -20,8 +20,8 @@ describe("public course SEO boundary", () => {
     expect(detailPage.startsWith('"use client"')).toBe(false);
     expect(listPage).not.toContain('"use client"');
     expect(detailPage).not.toContain('"use client"');
-    expect(listPage).toContain("getAllCourses(");
-    expect(detailPage).toContain("getIndividualCourse");
+    expect(listPage).toContain("getPublishedCourses(");
+    expect(detailPage).toContain("getPublicCourse");
     expect(listPage).not.toContain("useQuery");
     expect(detailPage).not.toContain("useQuery");
     expect(detailPage).toContain("<EnrollmentCta courseId={course.id} />");

@@ -1,4 +1,5 @@
 import { QueryClient } from "@tanstack/react-query";
+import { ResetOnLeave } from "@/components/general/ResetOnLeave";
 import { adminLessonQueryOptions, LessonForm } from "@/features/course-admin";
 import { adminGetLesson } from "@/features/course-admin/server";
 import { QueryHydrationBoundary } from "@/lib/query-hydration";
@@ -17,7 +18,9 @@ export default async function LessonIdPage({ params }: { params: Params }) {
   );
   return (
     <QueryHydrationBoundary queryClient={queryClient}>
-      <LessonForm data={lesson} courseId={courseId} />
+      <ResetOnLeave>
+        <LessonForm data={lesson} courseId={courseId} />
+      </ResetOnLeave>
     </QueryHydrationBoundary>
   );
 }

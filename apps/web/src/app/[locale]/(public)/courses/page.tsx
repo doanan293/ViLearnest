@@ -1,9 +1,7 @@
 import { getLocale, getTranslations } from "next-intl/server";
 import { PublicCourseCard } from "@/features/courses";
-import { getAllCourses } from "@/features/courses/server";
+import { getPublishedCourses } from "@/features/courses/server";
 import type { Locale } from "@/i18n/pathname";
-
-export const dynamic = "force-dynamic";
 
 export default async function PublicCoursesRoute() {
   const t = await getTranslations("courses");
@@ -20,7 +18,7 @@ export default async function PublicCoursesRoute() {
 }
 
 async function RenderCourses() {
-  const courses = await getAllCourses((await getLocale()) as Locale);
+  const courses = await getPublishedCourses((await getLocale()) as Locale);
 
   return (
     <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">

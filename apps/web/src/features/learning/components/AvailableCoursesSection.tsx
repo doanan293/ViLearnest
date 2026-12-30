@@ -1,6 +1,6 @@
 import { QueryClient } from "@tanstack/react-query";
 import { getLocale } from "next-intl/server";
-import { getAllCourses } from "@/features/courses/server";
+import { getPublishedCourses } from "@/features/courses/server";
 import type { Locale } from "@/i18n/pathname";
 import { hydrateQueryClient, prefetch, QueryHydrationBoundary } from "@/lib/query-hydration";
 import { getEnrolledCourses } from "../api/get-enrolled-courses";
@@ -14,7 +14,7 @@ export async function AvailableCoursesSection() {
     prefetch(
       availableCoursesQueryOptions(locale, async () => {
         const [courses, enrolledCourses] = await Promise.all([
-          getAllCourses(locale),
+          getPublishedCourses(locale),
           getEnrolledCourses(locale),
         ]);
         return withoutEnrolled(courses, enrolledCourses);

@@ -1,4 +1,5 @@
 import { QueryClient } from "@tanstack/react-query";
+import { ResetOnLeave } from "@/components/general/ResetOnLeave";
 import {
   adminCourseDetailQueryOptions,
   adminCourseStructureQueryOptions,
@@ -18,7 +19,9 @@ export default async function EditRoute({ params }: { params: Params }) {
 
   return (
     <QueryHydrationBoundary queryClient={queryClient}>
-      <EditCourseClient courseId={courseId} />
+      <ResetOnLeave>
+        <EditCourseClient courseId={courseId} />
+      </ResetOnLeave>
     </QueryHydrationBoundary>
   );
 }

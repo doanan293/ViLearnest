@@ -18,11 +18,12 @@ import { Link } from "@/i18n/navigation";
 
 interface AppSidebarProps extends ComponentProps<typeof Sidebar> {
   items: { title: string; url: string; icon: Icon }[];
+  quickCreateUrl?: string;
   /** Who is signed in, at the bottom. */
   user: ReactNode;
 }
 
-export function AppSidebar({ items, user, ...props }: AppSidebarProps) {
+export function AppSidebar({ items, quickCreateUrl, user, ...props }: AppSidebarProps) {
   const t = useTranslations("navigation");
   const tCommon = useTranslations("common");
   const secondaryItems = [
@@ -46,7 +47,7 @@ export function AppSidebar({ items, user, ...props }: AppSidebarProps) {
         </SidebarMenu>
       </SidebarHeader>
       <SidebarContent>
-        <NavMain items={items} />
+        <NavMain items={items} quickCreateUrl={quickCreateUrl} />
         <NavSecondary items={secondaryItems} className="mt-auto" />
       </SidebarContent>
       <SidebarFooter>{user}</SidebarFooter>

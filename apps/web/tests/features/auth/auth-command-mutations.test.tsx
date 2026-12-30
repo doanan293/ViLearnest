@@ -13,14 +13,13 @@ import {
 } from "@/features/auth/hooks/use-auth-command-mutations";
 import { useSession } from "@/features/auth/hooks/use-session";
 import { useSignOut } from "@/features/auth/hooks/use-sign-out";
+import { loadPage } from "@/lib/load-page";
 import { queryKeys } from "@/lib/query-keys";
 import { apiMock } from "../../support/api-mock";
 
-const mockPush = jest.fn();
-
 jest.mock("@/lib/api/browser");
-jest.mock("next-intl", () => ({ useTranslations: () => (key: string) => key }));
-jest.mock("@/i18n/navigation", () => ({ useRouter: () => ({ push: mockPush }) }));
+jest.mock("@/lib/load-page");
+jest.mock("next-intl", () => ({ useLocale: () => "vi" }));
 
 function setup<T>(hook: () => T) {
   const queryClient = new QueryClient();
@@ -115,16 +114,12 @@ describe("the session", () => {
     expect(result.current.data).toBeNull();
   });
 
-  it("is forgotten at sign-out, with everything loaded for that person", async () => {
-    const { result, queryClient } = setup(useSignOut);
-    queryClient.setQueryData(queryKeys.session(), { user: { name: "An" } });
-    queryClient.setQueryData(queryKeys.profile.me(), { name: "An" });
+  it("ends at sign-out, with everything that this tab remembers", async () => {
+    const { result } = setup(useSignOut);
 
     result.current();
 
-    await waitFor(() => expect(mockPush).toHaveBeenCalledWith("/"));
+    await waitFor(() => expect(loadPage).toHaveBeenCalledWith("/vi"));
     expect(apiMock.POST).toHaveBeenCalledWith("/api/v1/auth/sign-out");
-    expect(queryClient.getQueryData(queryKeys.session())).toBeNull();
-    expect(queryClient.getQueryData(queryKeys.profile.me())).toBeUndefined();
   });
 });

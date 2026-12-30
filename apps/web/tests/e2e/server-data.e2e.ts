@@ -1,6 +1,7 @@
 import type { Page } from "@playwright/test";
 import { expect, signIn, test } from "./fixtures";
 
+// The list of courses is prepared ahead, so `caching.e2e.ts` checks it after a change by an admin.
 /** The pages whose HTML lacks the text that only the server could have put there. */
 async function findPagesWithoutData(page: Page, pages: Record<string, string>) {
   await page.goto("/vi/login");
@@ -19,7 +20,10 @@ async function findPagesWithoutData(page: Page, pages: Record<string, string>) {
 
 test("public pages arrive with their data", async ({ page, lms: { ids } }) => {
   const pages = {
-    "/courses": "Bruno Published Fixture (vi)",
+    "/": "Khóa học toàn diện",
+    "/login": "name@example.com",
+    "/verify-request": "Xác minh email",
+    "/payment/success": "/vi/dashboard",
     [`/courses/${ids.publishedSlug}`]: "Bruno Published Fixture (vi)",
   };
 

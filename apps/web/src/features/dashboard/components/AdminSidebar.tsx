@@ -20,5 +20,12 @@ export function AdminSidebar() {
     { title: t("team"), url: "/admin/users", icon: IconUsers },
   ];
 
-  return <AppSidebar variant="inset" items={items} user={<NavUser />} />;
+  return (
+    <AppSidebar
+      variant="inset"
+      items={items}
+      quickCreateUrl="/admin/courses/create"
+      user={<NavUser />}
+    />
+  );
 }

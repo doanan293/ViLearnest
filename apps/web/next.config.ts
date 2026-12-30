@@ -10,7 +10,11 @@ const nextConfig: NextConfig = {
   },
   // The API client is TypeScript source.
   transpilePackages: ["@vilearnest/api-client"],
+  cacheComponents: true,
+  // `next dev` would add its own chapter to our `AGENTS.md`.
+  agentRules: false,
   experimental: {
+    agentUpgrade: false,
     // A page loads only what it takes from a feature, not everything that the feature offers.
     optimizePackageImports: readdirSync("src/features").map((name) => `@/features/${name}`),
   },

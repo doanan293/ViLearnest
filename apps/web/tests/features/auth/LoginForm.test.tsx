@@ -1,9 +1,7 @@
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { render, screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
-import { useSearchParams } from "next/navigation";
 import type React from "react";
-import { Suspense } from "react";
 import { toast } from "sonner";
 import { LoginForm } from "@/features/auth/components/LoginForm";
 import { apiMock } from "../../support/api-mock";
@@ -17,10 +15,6 @@ jest.mock("next-intl", () => ({
   useLocale: () => "vi",
 }));
 
-jest.mock("next/navigation", () => ({
-  useSearchParams: jest.fn(),
-}));
-
 jest.mock("@/i18n/navigation", () => ({
   Link: ({ children, href }: { children: React.ReactNode; href: string }) => (
     <a href={href}>{children}</a>
@@ -31,8 +25,6 @@ jest.mock("@/i18n/navigation", () => ({
 jest.mock("@/lib/api/browser");
 jest.mock("sonner", () => ({ toast: { error: jest.fn(), success: jest.fn() } }));
 
-const mockUseSearchParams = useSearchParams as jest.Mock;
-
 function renderLoginForm() {
   const queryClient = new QueryClient({
     defaultOptions: { queries: { retry: false }, mutations: { retry: false } },
@@ -40,9 +32,7 @@ function renderLoginForm() {
 
   render(
     <QueryClientProvider client={queryClient}>
-      <Suspense>
-        <LoginForm />
-      </Suspense>
+      <LoginForm />
     </QueryClientProvider>,
   );
 }
@@ -53,7 +43,7 @@ describe("LoginForm", () => {
   });
 
   it("defaults to signin tab when no query parameter is provided", () => {
-    mockUseSearchParams.mockReturnValue(new URLSearchParams());
+    window.history.replaceState(null, "", "/?");
 
     renderLoginForm();
 
@@ -65,7 +55,7 @@ describe("LoginForm", () => {
   });
 
   it("defaults to signup tab when tab=signup query parameter is provided", () => {
-    mockUseSearchParams.mockReturnValue(new URLSearchParams("tab=signup"));
+    window.history.replaceState(null, "", "/?tab=signup");
 
     renderLoginForm();
 
@@ -77,7 +67,7 @@ describe("LoginForm", () => {
   });
 
   it("updates URL with router.replace when tab switches", async () => {
-    mockUseSearchParams.mockReturnValue(new URLSearchParams());
+    window.history.replaceState(null, "", "/?");
     const user = userEvent.setup();
 
     renderLoginForm();
@@ -94,7 +84,7 @@ describe("LoginForm", () => {
   });
 
   it("keeps what was typed when the visitor looks at the other tab", async () => {
-    mockUseSearchParams.mockReturnValue(new URLSearchParams());
+    window.history.replaceState(null, "", "/?");
     const user = userEvent.setup();
     renderLoginForm();
 
@@ -106,7 +96,7 @@ describe("LoginForm", () => {
   });
 
   it("replaces the route after successful email sign in without refreshing", async () => {
-    mockUseSearchParams.mockReturnValue(new URLSearchParams());
+    window.history.replaceState(null, "", "/?");
     apiMock.POST.mockResolvedValue(undefined);
     const user = userEvent.setup();
 
@@ -125,7 +115,7 @@ describe("LoginForm", () => {
   });
 
   it("shows why signing in with Google or GitHub failed", () => {
-    mockUseSearchParams.mockReturnValue(new URLSearchParams("error=SOCIAL_SIGN_IN_FAILED"));
+    window.history.replaceState(null, "", "/?error=SOCIAL_SIGN_IN_FAILED");
 
     renderLoginForm();
 
@@ -133,7 +123,7 @@ describe("LoginForm", () => {
   });
 
   it("keeps a visitor on the form when the address already has an account", async () => {
-    mockUseSearchParams.mockReturnValue(new URLSearchParams("tab=signup"));
+    window.history.replaceState(null, "", "/?tab=signup");
     apiMock.POST.mockResolvedValue({ exists: true });
     const user = userEvent.setup();
     renderLoginForm();

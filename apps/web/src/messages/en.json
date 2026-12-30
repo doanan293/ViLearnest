@@ -342,7 +342,6 @@
     "emailVerifiedSignIn": "Email verified successfully! Please sign in.",
     "resetCodeSent": "If this email has an account, we've sent a reset code.",
     "passwordReset": "Password reset successfully. Please sign in.",
-    "signedOut": "Signed out successfully",
     "courseCreated": "Course created",
     "courseUpdated": "Course updated",
     "courseDeleted": "Course deleted",

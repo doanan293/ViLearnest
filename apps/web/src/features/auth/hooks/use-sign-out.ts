@@ -1,24 +1,17 @@
-import { useMutation, useQueryClient } from "@tanstack/react-query";
-import { useTranslations } from "next-intl";
-import { toast } from "sonner";
-import { useRouter } from "@/i18n/navigation";
+import { useMutation } from "@tanstack/react-query";
+import { useLocale } from "next-intl";
 import { browserApi } from "@/lib/api/browser";
-import { queryKeys } from "@/lib/query-keys";
+import { loadPage } from "@/lib/load-page";
 
-/** Signs out, forgets everything that was loaded for this person, and goes to the home page. */
+/**
+ * Signs out and loads the home page anew. The pages that this person visited stay in the tab, only
+ * hidden, and must not come back for the next person.
+ */
 export function useSignOut() {
-  const router = useRouter();
-  const queryClient = useQueryClient();
-  const t = useTranslations("toasts");
+  const locale = useLocale();
   const signOut = useMutation({
     mutationFn: () => browserApi.POST("/api/v1/auth/sign-out"),
-    onSuccess: () => {
-      const session = queryKeys.session();
-      queryClient.setQueryData(session, null);
-      queryClient.removeQueries({ predicate: ({ queryKey }) => queryKey[0] !== session[0] });
-      router.push("/");
-      toast.success(t("signedOut"));
-    },
+    onSuccess: () => loadPage(`/${locale}`),
   });
   return () => signOut.mutate();
 }

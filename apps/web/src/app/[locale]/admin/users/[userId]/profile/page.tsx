@@ -1,4 +1,5 @@
 import { QueryClient } from "@tanstack/react-query";
+import { ResetOnLeave } from "@/components/general/ResetOnLeave";
 import { AdminProfileSettingsClient, adminProfileQueryOptions } from "@/features/users";
 import { adminGetUserProfile } from "@/features/users/server";
 import { hydrateQueryClient, prefetch, QueryHydrationBoundary } from "@/lib/query-hydration";
@@ -15,7 +16,9 @@ export default async function AdminUserProfilePage({ params }: { params: Params 
 
   return (
     <QueryHydrationBoundary queryClient={queryClient}>
-      <AdminProfileSettingsClient userId={userId} />
+      <ResetOnLeave>
+        <AdminProfileSettingsClient userId={userId} />
+      </ResetOnLeave>
     </QueryHydrationBoundary>
   );
 }

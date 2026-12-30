@@ -1,10 +1,10 @@
-import { Suspense } from "react";
+import { ResetOnLeave } from "@/components/general/ResetOnLeave";
 import { VerifyRequestForm } from "@/features/auth";
 
 export default function VerifyRequestPage() {
   return (
-    <Suspense>
+    <ResetOnLeave>
       <VerifyRequestForm />
-    </Suspense>
+    </ResetOnLeave>
   );
 }

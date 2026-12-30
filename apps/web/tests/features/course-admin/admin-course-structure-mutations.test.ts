@@ -16,6 +16,10 @@ import {
   createAdminLessonItem,
 } from "../../support/courses";
 
+jest.mock("@/features/course-admin/api/refresh-course-cache", () => ({
+  refreshCourseCache: jest.fn(),
+}));
+
 function createStructure(chapters: Record<string, string[]>) {
   return createAdminCourse({
     id: "course-1",

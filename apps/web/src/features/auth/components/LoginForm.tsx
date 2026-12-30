@@ -1,5 +1,4 @@
 "use client";
-import { useSearchParams } from "next/navigation";
 import { useTranslations } from "next-intl";
 import { useEffect, useState } from "react";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
@@ -14,29 +13,33 @@ import { SocialSignIn } from "./SocialSignIn";
 
 type Tab = "signin" | "signup";
 
-/** The open tab, which the address `?tab=` can choose too. */
-function useLoginTab(tabParam: string | null) {
+/**
+ * The open tab and why a social sign-in failed. The address holds both, and is read after the
+ * first paint, so that the form is part of the page that was prepared ahead.
+ */
+function useLoginAddress() {
   const router = useRouter();
-  const [tab, setTab] = useState<Tab>(tabParam === "signup" ? "signup" : "signin");
+  const [tab, setTab] = useState<Tab>("signin");
+  const [socialError, setSocialError] = useState<string | null>(null);
 
   useEffect(() => {
-    if (tabParam === "signup" || tabParam === "signin") setTab(tabParam);
-  }, [tabParam]);
+    const address = new URLSearchParams(window.location.search);
+    if (address.get("tab") === "signup") setTab("signup");
+    setSocialError(address.get("error"));
+  }, []);
 
   function openTab(value: string) {
     setTab(value as Tab);
     router.replace(value === "signup" ? "/login?tab=signup" : "/login");
   }
 
-  return { tab, openTab };
+  return { tab, openTab, socialError };
 }
 
 export function LoginForm() {
   const t = useTranslations("auth.login");
   const tErrors = useTranslations("errors");
-  const searchParams = useSearchParams();
-  const socialError = searchParams.get("error");
-  const { tab, openTab } = useLoginTab(searchParams.get("tab"));
+  const { tab, openTab, socialError } = useLoginAddress();
   // Kept here, so that what somebody typed survives a look at the other tab.
   const signInForm = useSignInForm();
   const signUpForm = useSignUpForm();

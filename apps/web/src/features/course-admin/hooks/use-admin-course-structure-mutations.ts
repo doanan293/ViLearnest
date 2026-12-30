@@ -9,6 +9,7 @@ import type {
 } from "@vilearnest/api-client";
 import { browserApi } from "@/lib/api/browser";
 import { queryKeys } from "@/lib/query-keys";
+import { getCourseSlug, refreshPublicCourses } from "../lib/refresh-public-course";
 
 type Positioned = { id: string; position: number };
 
@@ -115,7 +116,13 @@ export function applyDeletedLesson(
   );
 }
 
-function refreshCourse(queryClient: QueryClient, courseId: string) {
+/** After a saved change: for the admin, and for visitors. */
+async function refreshCourse(queryClient: QueryClient, courseId: string) {
+  reloadCourse(queryClient, courseId);
+  await refreshPublicCourses(await getCourseSlug(queryClient, courseId));
+}
+
+function reloadCourse(queryClient: QueryClient, courseId: string) {
   void queryClient.invalidateQueries({ queryKey: queryKeys.admin.courseStructure(courseId) });
   void queryClient.invalidateQueries({ queryKey: queryKeys.admin.courses.detail(courseId) });
 }
@@ -137,7 +144,8 @@ function useOptimisticStructure<T>(
     },
     onError: (_error: Error, _input: T, context?: { previous: AdminCourse | undefined }) =>
       rollbackCourseStructure(queryClient, courseId, context?.previous),
-    onSettled: () => refreshCourse(queryClient, courseId),
+    onSuccess: () => refreshCourse(queryClient, courseId),
+    onSettled: () => reloadCourse(queryClient, courseId),
   };
 }
 
@@ -183,7 +191,7 @@ export function useCreateChapterMutation(courseId: string) {
       }),
     onSuccess: (chapter) => {
       applyCreatedChapter(queryClient, courseId, chapter);
-      refreshCourse(queryClient, courseId);
+      return refreshCourse(queryClient, courseId);
     },
   });
 }
@@ -199,7 +207,7 @@ export function useDeleteChapterMutation(courseId: string) {
       }),
     onSuccess: (_result, chapterId) => {
       applyDeletedChapter(queryClient, courseId, chapterId);
-      refreshCourse(queryClient, courseId);
+      return refreshCourse(queryClient, courseId);
     },
   });
 }
@@ -216,7 +224,7 @@ export function useCreateLessonMutation(courseId: string, chapterId: string) {
       }),
     onSuccess: (lesson) => {
       applyCreatedLesson(queryClient, courseId, chapterId, lesson);
-      refreshCourse(queryClient, courseId);
+      return refreshCourse(queryClient, courseId);
     },
   });
 }
@@ -233,7 +241,7 @@ export function useDeleteLessonMutation(courseId: string, chapterId: string) {
     onSuccess: (_result, lessonId) => {
       applyDeletedLesson(queryClient, courseId, chapterId, lessonId);
       queryClient.removeQueries({ queryKey: queryKeys.admin.lesson(lessonId) });
-      refreshCourse(queryClient, courseId);
+      return refreshCourse(queryClient, courseId);
     },
   });
 }
@@ -250,7 +258,7 @@ export function useUpdateLessonMutation(courseId: string, lessonId: string) {
       }),
     onSuccess: (lesson) => {
       queryClient.setQueryData(queryKeys.admin.lesson(lessonId), lesson);
-      refreshCourse(queryClient, courseId);
+      return refreshCourse(queryClient, courseId);
     },
   });
 }
