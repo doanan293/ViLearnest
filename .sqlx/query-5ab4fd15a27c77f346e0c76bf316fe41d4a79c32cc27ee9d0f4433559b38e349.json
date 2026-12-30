@@ -1,0 +1,31 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "INSERT INTO user_profile (\"userId\", \"phoneVerified\", \"dateOfBirth\", gender,\n                   \"phoneNumber\", country, province, district, ward, \"addressLine\", bio,\n                   \"facebookUrl\", \"linkedinUrl\", \"githubUrl\", \"websiteUrl\", occupation,\n                   organization, education)\n               VALUES ($1, $2, $3::date, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13, $14, $15, $16,\n                   $17, $18)\n               ON CONFLICT (\"userId\") DO UPDATE SET\n                   \"phoneVerified\" = excluded.\"phoneVerified\",\n                   \"dateOfBirth\" = excluded.\"dateOfBirth\", gender = excluded.gender,\n                   \"phoneNumber\" = excluded.\"phoneNumber\", country = excluded.country,\n                   province = excluded.province, district = excluded.district,\n                   ward = excluded.ward, \"addressLine\" = excluded.\"addressLine\",\n                   bio = excluded.bio, \"facebookUrl\" = excluded.\"facebookUrl\",\n                   \"linkedinUrl\" = excluded.\"linkedinUrl\", \"githubUrl\" = excluded.\"githubUrl\",\n                   \"websiteUrl\" = excluded.\"websiteUrl\", occupation = excluded.occupation,\n                   organization = excluded.organization, education = excluded.education",
+  "describe": {
+    "columns": [],
+    "parameters": {
+      "Left": [
+        "Text",
+        "Bool",
+        "Date",
+        "Text",
+        "Text",
+        "Text",
+        "Text",
+        "Text",
+        "Text",
+        "Text",
+        "Text",
+        "Text",
+        "Text",
+        "Text",
+        "Text",
+        "Text",
+        "Text",
+        "Text"
+      ]
+    },
+    "nullable": []
+  },
+  "hash": "5ab4fd15a27c77f346e0c76bf316fe41d4a79c32cc27ee9d0f4433559b38e349"
+}

@@ -18,10 +18,13 @@ use backend_application::{
         list_recent_courses::ListRecentCourses, reorder_chapters::ReorderChapters,
         reorder_lessons::ReorderLessons, update_course::UpdateCourse, update_lesson::UpdateLesson,
     },
+    dashboard::{get_dashboard_stats::GetDashboardStats, get_enrollment_stats::GetEnrollmentStats},
     learning::{
         complete_lesson::CompleteLesson, get_learner_course::GetLearnerCourse,
         get_lesson::GetLesson,
     },
+    profiles::{get_profile::GetProfile, list_users::ListUsers, update_profile::UpdateProfile},
+    storage::{create_upload_url::CreateUploadUrl, delete_file::DeleteFile},
 };
 use backend_domain::{
     accounts::{
@@ -29,6 +32,7 @@ use backend_domain::{
         ports::{EmailSender, SocialProvider},
     },
     ports::Clock,
+    storage::ports::FileStorage,
 };
 use backend_infra::{
     email::{
@@ -39,9 +43,12 @@ use backend_infra::{
     oauth::{OAuthApp, github::GitHub, google::Google},
     postgres::{
         PgPool, code_repository::PgCodeRepository, connect, course_reader::PgCourseReader,
-        course_writer::PgCourseWriter, learning_repository::PgLearningRepository, migrator,
-        session_repository::PgSessionRepository, user_repository::PgUserRepository,
+        course_writer::PgCourseWriter, dashboard_reader::PgDashboardReader,
+        learning_repository::PgLearningRepository, migrator,
+        profile_repository::PgProfileRepository, session_repository::PgSessionRepository,
+        storage_usage::PgStorageUsage, user_repository::PgUserRepository,
     },
+    s3::{Bucket, S3Storage},
     security::{random::RandomSecrets, scrypt_hasher::ScryptHasher},
     system::{SystemClock, UuidGenerator},
 };
@@ -68,6 +75,8 @@ pub struct Adapters {
     pub emails: Arc<dyn EmailSender>,
     /// Google and GitHub.
     pub social: SocialProviders,
+    /// Keeps files.
+    pub files: Arc<dyn FileStorage>,
     /// The time.
     pub clock: Arc<dyn Clock>,
 }
@@ -80,6 +89,12 @@ pub struct Container {
     pub courses: Courses,
     /// Learning in a course.
     pub learning: Learning,
+    /// Profiles of users.
+    pub profiles: Profiles,
+    /// Files.
+    pub storage: Storage,
+    /// Numbers for admins.
+    pub dashboard: Dashboard,
     /// The time.
     pub clock: Arc<dyn Clock>,
     /// Which web addresses are ours.
@@ -131,6 +146,7 @@ impl Container {
             pool: connect(settings.database_url.expose_secret())?,
             emails: email_sender(settings)?,
             social: social_providers(settings)?,
+            files: Arc::new(file_storage(settings)),
             clock: Arc::new(SystemClock),
         };
         Self::with(settings, adapters)
@@ -149,6 +165,9 @@ impl Container {
             clock: adapters.clock.clone(),
             courses: Courses::new(&adapters.pool),
             learning: Learning::new(&adapters.pool),
+            profiles: Profiles::new(&adapters),
+            storage: Storage::new(&adapters),
+            dashboard: Dashboard::new(&adapters),
             accounts: Accounts::new(adapters, origins.clone()),
             origins,
             web: settings.frontend_url.clone(),
@@ -166,6 +185,7 @@ impl Accounts {
             emails,
             social,
             clock,
+            ..
         } = adapters;
         let users = Arc::new(PgUserRepository::new(pool.clone()));
         let codes = Arc::new(PgCodeRepository::new(pool.clone()));
@@ -281,6 +301,75 @@ impl Learning {
             complete_lesson: CompleteLesson::new(courses, learning.clone(), learning),
         }
     }
+}
+
+/// The use cases around profiles.
+pub struct Profiles {
+    /// Shows a profile.
+    pub get_profile: GetProfile,
+    /// Edits a profile.
+    pub update_profile: UpdateProfile,
+    /// Lists all users.
+    pub list_users: ListUsers,
+}
+
+impl Profiles {
+    fn new(adapters: &Adapters) -> Self {
+        let profiles = Arc::new(PgProfileRepository::new(adapters.pool.clone()));
+        Self {
+            get_profile: GetProfile::new(profiles.clone()),
+            update_profile: UpdateProfile::new(profiles.clone(), adapters.clock.clone()),
+            list_users: ListUsers::new(profiles),
+        }
+    }
+}
+
+/// The use cases around files.
+pub struct Storage {
+    /// Lets a browser upload a file.
+    pub create_upload_url: CreateUploadUrl,
+    /// Deletes a file.
+    pub delete_file: DeleteFile,
+}
+
+impl Storage {
+    fn new(adapters: &Adapters) -> Self {
+        let files = adapters.files.clone();
+        let usage = Arc::new(PgStorageUsage::new(adapters.pool.clone()));
+        let profiles = Arc::new(PgProfileRepository::new(adapters.pool.clone()));
+        Self {
+            create_upload_url: CreateUploadUrl::new(files.clone(), Arc::new(UuidGenerator)),
+            delete_file: DeleteFile::new(files, usage, profiles),
+        }
+    }
+}
+
+/// The use cases of the dashboard.
+pub struct Dashboard {
+    /// The totals.
+    pub get_dashboard_stats: GetDashboardStats,
+    /// The chart.
+    pub get_enrollment_stats: GetEnrollmentStats,
+}
+
+impl Dashboard {
+    fn new(adapters: &Adapters) -> Self {
+        let reader = Arc::new(PgDashboardReader::new(adapters.pool.clone()));
+        Self {
+            get_dashboard_stats: GetDashboardStats::new(reader.clone()),
+            get_enrollment_stats: GetEnrollmentStats::new(reader, adapters.clock.clone()),
+        }
+    }
+}
+
+fn file_storage(settings: &Settings) -> S3Storage {
+    S3Storage::new(Bucket {
+        name: settings.aws_bucket_name.clone(),
+        region: settings.aws_region.clone(),
+        endpoint: settings.aws_endpoint_url_s3.clone(),
+        access_key_id: settings.aws_access_key_id.clone(),
+        secret_access_key: settings.aws_secret_access_key.clone(),
+    })
 }
 
 fn email_sender(settings: &Settings) -> Result<Arc<dyn EmailSender>, StartError> {

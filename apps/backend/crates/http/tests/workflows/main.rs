@@ -6,6 +6,7 @@ mod accounts;
 mod admin_access;
 mod courses;
 mod origin;
+mod profiles;
 mod rate_limit;
 mod social;
 mod support;

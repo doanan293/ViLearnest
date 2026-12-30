@@ -18,6 +18,7 @@ use backend_application::accounts::SocialProviders;
 use backend_domain::{
     accounts::{code::EmailMessage, email::Email, ports::EmailSender},
     error::AppError,
+    storage::{ports::FileStorage, upload::UploadPlan},
 };
 use backend_http::{
     container::{Adapters, Container},
@@ -34,6 +35,7 @@ use secrecy::ExposeSecret;
 use serde_json::{Value, json};
 use sqlx::PgPool;
 use tower::ServiceExt;
+use url::Url;
 
 pub(crate) const WEB: &str = "https://web.example";
 pub(crate) const SECRET: &str = "real-proxy-secret";
@@ -55,11 +57,28 @@ impl EmailSender for Inbox {
     }
 }
 
+/// Deletes nothing, but remembers what.
+#[derive(Default)]
+struct Files(Mutex<Vec<String>>);
+
+#[async_trait]
+impl FileStorage for Files {
+    async fn sign_upload(&self, plan: &UploadPlan) -> Result<Url, AppError> {
+        Url::parse(&format!("https://files.example/{}", plan.key)).map_err(AppError::internal)
+    }
+
+    async fn delete(&self, key: &str) -> Result<(), AppError> {
+        self.0.lock().unwrap().push(key.to_owned());
+        Ok(())
+    }
+}
+
 /// An API as in production, with limits and `Secure` cookies.
 pub(crate) struct Api {
     pub(crate) router: Router,
     pub(crate) pool: PgPool,
     inbox: Arc<Inbox>,
+    files: Arc<Files>,
 }
 
 impl Api {
@@ -70,10 +89,12 @@ impl Api {
     /// `provider` is the address of the server that plays Google and GitHub.
     pub(crate) fn with_provider(pool: PgPool, provider: &str) -> Self {
         let inbox = Arc::new(Inbox::default());
+        let files = Arc::new(Files::default());
         let adapters = Adapters {
             pool: pool.clone(),
             emails: inbox.clone(),
             social: providers(provider),
+            files: files.clone(),
             clock: Arc::new(SystemClock),
         };
         let router = router(Container::with(&settings(), adapters).unwrap());
@@ -81,6 +102,7 @@ impl Api {
             router,
             pool,
             inbox,
+            files,
         }
     }
 
@@ -89,6 +111,10 @@ impl Api {
             router: self.router.clone(),
             cookies: BTreeMap::new(),
         }
+    }
+
+    pub(crate) fn deleted_files(&self) -> Vec<String> {
+        self.files.0.lock().unwrap().clone()
     }
 
     /// The code in the newest mail.

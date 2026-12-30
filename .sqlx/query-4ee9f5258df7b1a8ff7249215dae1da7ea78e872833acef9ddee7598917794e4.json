@@ -1,0 +1,42 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "SELECT (SELECT count(*) FROM \"user\") AS \"signups!\",\n                      (SELECT count(DISTINCT \"userId\") FROM \"Enrollment\" WHERE status = 'Active')\n                          AS \"customers!\",\n                      (SELECT count(*) FROM \"Course\") AS \"courses!\",\n                      (SELECT count(*) FROM \"Lesson\") AS \"lessons!\"",
+  "describe": {
+    "columns": [
+      {
+        "ordinal": 0,
+        "name": "signups!",
+        "type_info": "Int8",
+        "origin": "Expression"
+      },
+      {
+        "ordinal": 1,
+        "name": "customers!",
+        "type_info": "Int8",
+        "origin": "Expression"
+      },
+      {
+        "ordinal": 2,
+        "name": "courses!",
+        "type_info": "Int8",
+        "origin": "Expression"
+      },
+      {
+        "ordinal": 3,
+        "name": "lessons!",
+        "type_info": "Int8",
+        "origin": "Expression"
+      }
+    ],
+    "parameters": {
+      "Left": []
+    },
+    "nullable": [
+      null,
+      null,
+      null,
+      null
+    ]
+  },
+  "hash": "4ee9f5258df7b1a8ff7249215dae1da7ea78e872833acef9ddee7598917794e4"
+}

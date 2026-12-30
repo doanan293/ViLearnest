@@ -4,5 +4,6 @@ pub mod email;
 pub mod http_client;
 pub mod oauth;
 pub mod postgres;
+pub mod s3;
 pub mod security;
 pub mod system;

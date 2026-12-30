@@ -1,0 +1,30 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "SELECT \"createdAt\"::date AS \"day!\", count(*) AS \"enrollments!\" FROM \"Enrollment\"\n               WHERE status = 'Active' AND \"createdAt\" >= $1::date GROUP BY 1",
+  "describe": {
+    "columns": [
+      {
+        "ordinal": 0,
+        "name": "day!",
+        "type_info": "Date",
+        "origin": "Expression"
+      },
+      {
+        "ordinal": 1,
+        "name": "enrollments!",
+        "type_info": "Int8",
+        "origin": "Expression"
+      }
+    ],
+    "parameters": {
+      "Left": [
+        "Date"
+      ]
+    },
+    "nullable": [
+      null,
+      null
+    ]
+  },
+  "hash": "e4d0100336c9a2c67a54107b706af0fcf4f89ac7017007969cce4c47d9ac37f4"
+}

@@ -2,4 +2,7 @@
 
 pub mod accounts;
 pub mod courses;
+pub mod dashboard;
 pub mod learning;
+pub mod profiles;
+pub mod storage;

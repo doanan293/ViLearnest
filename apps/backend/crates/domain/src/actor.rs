@@ -47,6 +47,19 @@ impl Actor {
             )),
         }
     }
+
+    /// Lets the user `id` and admins through.
+    ///
+    /// # Errors
+    ///
+    /// `ADMIN_REQUIRED` for everyone else.
+    pub fn require_self_or_admin(&self, id: &UserId) -> Result<(), AppError> {
+        if self.user_id == *id {
+            Ok(())
+        } else {
+            self.require_admin()
+        }
+    }
 }
 
 #[cfg(test)]

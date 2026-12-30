@@ -239,6 +239,9 @@ Rules for `/api/v1`, except the webhook:
   resource, updates return `200` with the resource, and actions with nothing to return give `204`.
 - Response names are clean: `chapters` (was `chapter`), `lessons`, `completed: boolean` on a lesson
   (was the `lessonProgess` array), `course` (was `Course`).
+- `GET /admin/dashboard/stats` returns `signups`, `customers`, `courses`, `lessons` (was `total…`).
+  `GET /admin/users` returns `phoneNumber` and `phoneVerified` on the user (was inside `profile`).
+  `dateOfBirth` is a plain date, `2000-12-31`.
 - Unknown body fields are rejected. An unknown `locale` still falls back to English.
 - The published-course list no longer returns the long description.
 

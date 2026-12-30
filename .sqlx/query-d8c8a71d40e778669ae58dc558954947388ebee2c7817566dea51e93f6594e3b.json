@@ -1,0 +1,292 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "SELECT u.id, u.name, u.email, u.image, u.role, u.\"createdAt\" AS created_at,\n                      p.\"phoneVerified\" AS \"phone_verified?\", p.\"dateOfBirth\" AS date_of_birth,\n                      p.gender, p.\"phoneNumber\" AS phone_number, p.country, p.province, p.district,\n                      p.ward, p.\"addressLine\" AS address_line, p.bio,\n                      p.\"facebookUrl\" AS facebook_url, p.\"linkedinUrl\" AS linkedin_url,\n                      p.\"githubUrl\" AS github_url, p.\"websiteUrl\" AS website_url, p.occupation,\n                      p.organization, p.education\n               FROM \"user\" u LEFT JOIN user_profile p ON p.\"userId\" = u.id WHERE u.id = $1",
+  "describe": {
+    "columns": [
+      {
+        "ordinal": 0,
+        "name": "id",
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "\"user\"",
+            "name": "id"
+          }
+        }
+      },
+      {
+        "ordinal": 1,
+        "name": "name",
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "\"user\"",
+            "name": "name"
+          }
+        }
+      },
+      {
+        "ordinal": 2,
+        "name": "email",
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "\"user\"",
+            "name": "email"
+          }
+        }
+      },
+      {
+        "ordinal": 3,
+        "name": "image",
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "\"user\"",
+            "name": "image"
+          }
+        }
+      },
+      {
+        "ordinal": 4,
+        "name": "role",
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "\"user\"",
+            "name": "role"
+          }
+        }
+      },
+      {
+        "ordinal": 5,
+        "name": "created_at",
+        "type_info": "Timestamp",
+        "origin": {
+          "Table": {
+            "table": "\"user\"",
+            "name": "createdAt"
+          }
+        }
+      },
+      {
+        "ordinal": 6,
+        "name": "phone_verified?",
+        "type_info": "Bool",
+        "origin": {
+          "Table": {
+            "table": "user_profile",
+            "name": "phoneVerified"
+          }
+        }
+      },
+      {
+        "ordinal": 7,
+        "name": "date_of_birth",
+        "type_info": "Timestamp",
+        "origin": {
+          "Table": {
+            "table": "user_profile",
+            "name": "dateOfBirth"
+          }
+        }
+      },
+      {
+        "ordinal": 8,
+        "name": "gender",
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "user_profile",
+            "name": "gender"
+          }
+        }
+      },
+      {
+        "ordinal": 9,
+        "name": "phone_number",
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "user_profile",
+            "name": "phoneNumber"
+          }
+        }
+      },
+      {
+        "ordinal": 10,
+        "name": "country",
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "user_profile",
+            "name": "country"
+          }
+        }
+      },
+      {
+        "ordinal": 11,
+        "name": "province",
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "user_profile",
+            "name": "province"
+          }
+        }
+      },
+      {
+        "ordinal": 12,
+        "name": "district",
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "user_profile",
+            "name": "district"
+          }
+        }
+      },
+      {
+        "ordinal": 13,
+        "name": "ward",
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "user_profile",
+            "name": "ward"
+          }
+        }
+      },
+      {
+        "ordinal": 14,
+        "name": "address_line",
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "user_profile",
+            "name": "addressLine"
+          }
+        }
+      },
+      {
+        "ordinal": 15,
+        "name": "bio",
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "user_profile",
+            "name": "bio"
+          }
+        }
+      },
+      {
+        "ordinal": 16,
+        "name": "facebook_url",
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "user_profile",
+            "name": "facebookUrl"
+          }
+        }
+      },
+      {
+        "ordinal": 17,
+        "name": "linkedin_url",
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "user_profile",
+            "name": "linkedinUrl"
+          }
+        }
+      },
+      {
+        "ordinal": 18,
+        "name": "github_url",
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "user_profile",
+            "name": "githubUrl"
+          }
+        }
+      },
+      {
+        "ordinal": 19,
+        "name": "website_url",
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "user_profile",
+            "name": "websiteUrl"
+          }
+        }
+      },
+      {
+        "ordinal": 20,
+        "name": "occupation",
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "user_profile",
+            "name": "occupation"
+          }
+        }
+      },
+      {
+        "ordinal": 21,
+        "name": "organization",
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "user_profile",
+            "name": "organization"
+          }
+        }
+      },
+      {
+        "ordinal": 22,
+        "name": "education",
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "user_profile",
+            "name": "education"
+          }
+        }
+      }
+    ],
+    "parameters": {
+      "Left": [
+        "Text"
+      ]
+    },
+    "nullable": [
+      false,
+      false,
+      false,
+      true,
+      true,
+      false,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true
+    ]
+  },
+  "hash": "d8c8a71d40e778669ae58dc558954947388ebee2c7817566dea51e93f6594e3b"
+}

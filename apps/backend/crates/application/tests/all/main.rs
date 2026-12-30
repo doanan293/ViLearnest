@@ -4,5 +4,8 @@
 
 mod accounts;
 mod courses;
+mod dashboard;
 mod fakes;
 mod learning;
+mod profiles;
+mod storage;

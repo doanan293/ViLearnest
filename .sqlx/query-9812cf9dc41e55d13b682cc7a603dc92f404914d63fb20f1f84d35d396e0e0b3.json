@@ -1,0 +1,23 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "SELECT EXISTS (SELECT FROM \"Course\" WHERE \"fileKey\" = $1)\n                   OR EXISTS (SELECT FROM \"Lesson\" WHERE \"thumbnailKey\" = $1 OR \"videoKey\" = $1)\n                   AS \"is_used!\"",
+  "describe": {
+    "columns": [
+      {
+        "ordinal": 0,
+        "name": "is_used!",
+        "type_info": "Bool",
+        "origin": "Expression"
+      }
+    ],
+    "parameters": {
+      "Left": [
+        "Text"
+      ]
+    },
+    "nullable": [
+      null
+    ]
+  },
+  "hash": "9812cf9dc41e55d13b682cc7a603dc92f404914d63fb20f1f84d35d396e0e0b3"
+}

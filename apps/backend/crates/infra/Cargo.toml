@@ -32,6 +32,7 @@ tracing = "0.1.45"
 unicode-normalization = "0.1.26"
 url = "2.5.9"
 uuid = { version = "1.30.0", features = ["v4"] }
+aws-sdk-s3 = { version = "1.168.0", default-features = false, features = ["rt-tokio", "default-https-client"] }
 
 [dev-dependencies]
-tokio = { version = "1.55.1", features = ["macros", "rt-multi-thread"] }
+tokio = { version = "1.55.1", features = ["io-util", "macros", "net", "rt-multi-thread"] }

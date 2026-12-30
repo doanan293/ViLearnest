@@ -10,7 +10,7 @@ use axum::{
     routing::{get, post},
 };
 use axum_extra::extract::cookie::CookieJar;
-use backend_domain::{accounts::code::CodePurpose, accounts::user::User, actor::Role};
+use backend_domain::{accounts::code::CodePurpose, accounts::user::User};
 use secrecy::SecretString;
 use serde::{Deserialize, Serialize};
 
@@ -19,7 +19,7 @@ use crate::{
     extract::json::ValidJson,
     problem::HttpResult,
     rate_limit::limit_requests,
-    routes::social::start_social,
+    routes::{profile::role_name, social::start_social},
     session::{CurrentSession, sign_in},
 };
 
@@ -218,10 +218,7 @@ impl From<User> for SessionUser {
             name: user.name,
             email: user.email.to_string(),
             image: user.image,
-            role: match user.role {
-                Role::Admin => "admin",
-                Role::User => "user",
-            },
+            role: role_name(user.role),
         }
     }
 }

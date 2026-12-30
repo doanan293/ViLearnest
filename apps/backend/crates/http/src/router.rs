@@ -19,7 +19,10 @@ use crate::{
     container::Container,
     origin::check_origin,
     problem::{method_not_allowed, route_not_found},
-    routes::{accounts, admin_courses, courses, lessons, social},
+    routes::{
+        accounts, admin_courses, admin_dashboard, admin_users, courses, lessons, profile, social,
+        storage,
+    },
 };
 
 /// Every route of the API.
@@ -29,7 +32,11 @@ pub fn router(container: Container) -> Router {
         .nest("/api/v1/auth", accounts::routes(&app))
         .nest("/api/v1/courses", courses::routes())
         .nest("/api/v1/lessons", lessons::routes())
+        .nest("/api/v1/profile", profile::routes())
+        .nest("/api/v1/storage", storage::routes())
         .nest("/api/v1/admin", admin_courses::routes())
+        .nest("/api/v1/admin/users", admin_users::routes())
+        .nest("/api/v1/admin/dashboard", admin_dashboard::routes())
         .merge(social::callback_routes())
         .layer(from_fn_with_state(app.clone(), check_origin));
     Router::new()

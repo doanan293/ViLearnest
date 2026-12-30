@@ -28,6 +28,11 @@ fn endpoints() -> Vec<(Method, &'static str, Value)> {
         (Method::PUT, "/chapters/x/lessons/order", order),
         (Method::GET, "/lessons/x", Value::Null),
         (Method::PUT, "/lessons/x", name),
+        (Method::GET, "/users", Value::Null),
+        (Method::GET, "/users/x/profile", Value::Null),
+        (Method::PUT, "/users/x/profile", json!({ "name": "A" })),
+        (Method::GET, "/dashboard/stats", Value::Null),
+        (Method::GET, "/dashboard/enrollment-stats", Value::Null),
         (Method::DELETE, "/lessons/x", Value::Null),
     ]
 }

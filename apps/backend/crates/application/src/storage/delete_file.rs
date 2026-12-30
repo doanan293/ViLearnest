@@ -1,0 +1,61 @@
+//! Deletes a file.
+
+use std::sync::Arc;
+
+use backend_domain::{
+    actor::Actor,
+    error::AppError,
+    profiles::ports::ProfileRepository,
+    storage::{
+        access::{file_not_yours, is_legacy_upload, is_own_avatar},
+        ports::{FileStorage, StorageUsage},
+    },
+};
+
+/// Deletes files.
+pub struct DeleteFile {
+    files: Arc<dyn FileStorage>,
+    usage: Arc<dyn StorageUsage>,
+    profiles: Arc<dyn ProfileRepository>,
+}
+
+impl DeleteFile {
+    /// Needs the storage, where files are used, and the stored profiles.
+    pub fn new(
+        files: Arc<dyn FileStorage>,
+        usage: Arc<dyn StorageUsage>,
+        profiles: Arc<dyn ProfileRepository>,
+    ) -> Self {
+        Self {
+            files,
+            usage,
+            profiles,
+        }
+    }
+
+    /// Deletes the file. Admins may delete any.
+    ///
+    /// # Errors
+    ///
+    /// `FILE_NOT_YOURS`.
+    pub async fn execute(&self, actor: &Actor, key: &str) -> Result<(), AppError> {
+        let is_allowed = actor.require_admin().is_ok()
+            || is_own_avatar(key, &actor.user_id)
+            || self.is_own_legacy_picture(actor, key).await?;
+        if is_allowed {
+            self.files.delete(key).await
+        } else {
+            Err(file_not_yours())
+        }
+    }
+
+    /// Old pictures lie in one folder with old course files, so the name alone says nothing.
+    async fn is_own_legacy_picture(&self, actor: &Actor, key: &str) -> Result<bool, AppError> {
+        if !is_legacy_upload(key) {
+            return Ok(false);
+        }
+        let user = self.profiles.find(&actor.user_id).await?;
+        let is_current = user.is_some_and(|user| user.image.as_deref() == Some(key));
+        Ok(is_current && !self.usage.is_used_by_course_or_lesson(key).await?)
+    }
+}

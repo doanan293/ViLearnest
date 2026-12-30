@@ -3,10 +3,13 @@
 pub mod code_repository;
 pub mod course_reader;
 pub mod course_writer;
+pub mod dashboard_reader;
 pub mod learning_repository;
 pub mod migrator;
+pub mod profile_repository;
 mod rows;
 pub mod session_repository;
+pub mod storage_usage;
 pub mod user_repository;
 
 pub use sqlx::PgPool;
