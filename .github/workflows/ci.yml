@@ -28,7 +28,7 @@ jobs:
       - run: npm ci
       - run: npm run verify
 
-  integration:
+  backend:
     runs-on: ubuntu-24.04
     timeout-minutes: 20
     services: &postgres
@@ -44,22 +44,6 @@ jobs:
       DATABASE_URL: postgres://postgres:local@localhost:5432/vilearnest_test
       TEST_DATABASE_URL: postgres://postgres:local@localhost:5432/vilearnest_test
       STRIPE_WEBHOOK_SECRET: whsec_test
-    steps:
-      - uses: actions/checkout@v7
-      - uses: actions/setup-node@v7
-        with:
-          node-version-file: .nvmrc
-          cache: npm
-      - run: npm ci
-      - run: npx drizzle-kit migrate
-        working-directory: backend
-      - run: npm run test:integration
-
-  backend:
-    runs-on: ubuntu-24.04
-    timeout-minutes: 20
-    services: *postgres
-    env: *test-env
     steps:
       - uses: actions/checkout@v7
       - run: rustup show active-toolchain || rustup toolchain install

@@ -1,71 +1,38 @@
 # ViLearnest - Enterprise-Grade Learning Management System
 
-[![Framework](https://img.shields.io/badge/Framework-Next.js%2016%20%7C%20Fastify%20v5-black?logo=next.js&style=flat-square)](https://nextjs.org)
-[![Runtime](https://img.shields.io/badge/Runtime-Node.js-green?logo=node.js&style=flat-square)](https://nodejs.org)
-[![Database](https://img.shields.io/badge/Database-PostgreSQL%20%7C%20Drizzle-blue?logo=postgresql&style=flat-square)](https://drizzle.team)
-[![Authentication](https://img.shields.io/badge/Auth-Better--Auth%20v1-orange?style=flat-square)](https://better-auth.com)
-[![Security](https://img.shields.io/badge/Security-Arcjet%20Shield-purple?style=flat-square)](https://arcjet.com)
+[![Framework](https://img.shields.io/badge/Framework-Next.js%2016%20%7C%20Axum-black?logo=next.js&style=flat-square)](https://nextjs.org)
+[![API](https://img.shields.io/badge/API-Rust-orange?logo=rust&style=flat-square)](https://www.rust-lang.org)
+[![Database](https://img.shields.io/badge/Database-PostgreSQL-blue?logo=postgresql&style=flat-square)](https://www.postgresql.org)
 [![Styling](https://img.shields.io/badge/Styling-Tailwind%20CSS%20v4-blueviolet?logo=tailwindcss&style=flat-square)](https://tailwindcss.com)
 [![Payments](https://img.shields.io/badge/Payments-Stripe-635bff?logo=stripe&style=flat-square)](https://stripe.com)
 [![Linter](https://img.shields.io/badge/Linter-Biome-yellow?style=flat-square)](https://biomejs.dev)
 [![Test](https://img.shields.io/badge/Test-Jest-red?logo=jest&style=flat-square)](https://jestjs.io)
 
-A robust, modern, and highly scalable **Learning Management System (LMS)** designed with visually stunning layouts, premium performance, and enterprise-grade security. Structured as a monorepo utilizing **npm workspaces**, it separates concerns between a high-performance **Fastify v5 backend API** and a cutting-edge **Next.js 16 (React 19) frontend client**, both protected by **Better-Auth v1** and **Arcjet**.
+A **Learning Management System (LMS)**: a **Next.js 16 (React 19)** web app and one **Rust (Axum)** API, in one repository.
 
 ---
 
-## 🏗️ System Architecture & Data Flows
+## 🏗️ System Architecture
 
-### 🗺️ Infrastructure & Client-Server Communication
-The system is divided into two main service layers interacting over secure HTTP channels, ensuring complete isolation and scalability.
+The browser only knows the web app. The web app passes `/api` on to the Rust API, so the session cookie belongs to one domain.
 
 ```mermaid
 graph TD
-    subgraph ClientLayer ["Client Layer (Next.js Frontend)"]
-        UI["Client Components"] -->|Client-side requests| AC["api client (lib/api.ts)"]
-        SC["Server Components"] -->|Prefetch/Render calls| SAC["server client (lib/server-api-client.ts)"]
-    end
-
-    subgraph RouterLayer ["API Route Layer (Fastify Backend)"]
-        AC -->|"JSON over HTTP (credentials: include)"| FR["Fastify Routes (port 5000)"]
-        SAC -->|"JSON over HTTP (forward cookies)"| FR
-    end
-
-    subgraph SecurityAuth ["Security & Authentication"]
-        FR -->|Session validation| BA["Better-Auth Engine (GitHub social)"]
-        FR -->|Security Shield & Rate Limit| AJ["Arcjet Node Shield"]
-    end
-
-    subgraph DatabaseLayer ["Database & Storage Services"]
-        FR -->|Query Builder| DR["Drizzle ORM"]
-        DR -->|Read/Write| DB[("PostgreSQL Database")]
-        FR -->|Course Billing| Stripe["Stripe API"]
-        FR -->|Presigned Media Uploads| S3["AWS S3 / Cloudflare R2"]
-    end
+    UI["Client Components"] -->|"/api, typed client"| P["Next.js proxy"]
+    P -->|signed visitor address| API["Rust API (Axum, port 5000)"]
+    SC["Server Components"] -->|cookie passed on| API
+    API -->|SQLx| DB[("PostgreSQL")]
+    API --> Stripe["Stripe"]
+    API -->|presigned uploads| S3["S3-compatible storage"]
+    API --> Mail["Resend"]
+    API --> OAuth["Google, GitHub"]
 ```
 
-### ⚡ Server-Side SSR Hydration Sequence Flow
-For high search-engine indexing (SEO) and zero-delay initial loads, data prefetching is executed on the server by proxying requests to the Fastify API before transferring dehydrated states to the client cache:
+The API follows Clean Architecture, one crate per layer, so that the compiler refuses a dependency in the wrong direction:
 
-```mermaid
-sequenceDiagram
-    autonumber
-    actor User
-    participant SC as Next.js Server Component
-    participant SAC as server-api-client (Next.js)
-    participant FS as Fastify Server (API)
-    participant DB as PostgreSQL (via Drizzle)
-    participant CC as Browser Client (Hydrated)
-
-    User->>SC: Request URL (e.g. /dashboard/courses)
-    SC->>SAC: Request data (getServerApiClient)
-    SAC->>FS: GET /api/v1/courses (cookie header attached)
-    FS->>DB: Query courses
-    DB-->>FS: Return rows
-    FS-->>SAC: Return JSON response
-    SAC-->>SC: Return typed data
-    SC-->>User: Fully rendered HTML + initial hydration state
-    User->>CC: Page interactive instantly (Zero initial client fetch!)
+```
+http ──► application ──► domain
+  └────► infra ────────► domain
 ```
 
 ---
@@ -95,28 +62,27 @@ sequenceDiagram
 | **Frontend Framework** | Next.js 16 (App Router), React 19, TypeScript | Server Components, SEO optimization, client-side routing. |
 | **Frontend Styling** | Tailwind CSS v4, PostCSS | Modern utility styling and responsive components. |
 | **Frontend UI/UX** | shadcn/ui, Radix UI, `@dnd-kit`, TipTap | Accessible widgets, drag-and-drop course builder, rich-text editor. |
-| **Backend Engine** | Fastify v5 framework, tsx, Node.js runtime | High-performance API server. |
-| **Backend Database** | Drizzle ORM, Postgres.js, PostgreSQL | Type-safe queries and database schema migrations. |
-| **Authentication** | Better-Auth v1 (drizzleAdapter, Social GitHub) | Secure session management, role policies (`admin`), OAuth. |
-| **Security Layer** | Arcjet Node Shield | Bot protection, rate limiting, and route authorization. |
-| **Third-Party APIs** | Stripe API, AWS S3 / Cloudflare R2 SDK | Dynamic billing checkout and secure media uploads. |
-| **Monorepo / Tooling** | npm workspaces, Biome 2.4, Jest 30 | Mono-repository configuration, code linting/formatting, test runner. |
+| **API** | Rust, Axum, utoipa | One server; its OpenAPI document gives the web its types. |
+| **Database** | PostgreSQL, SQLx | SQL that is checked against the real schema when compiling. |
+| **Sign-in** | Password, emailed codes, Google and GitHub | Sessions in the database, one locked-down cookie, limited attempts. |
+| **Providers** | Stripe, S3-compatible storage, Resend | Payments, media uploads, email. |
+| **Tooling** | npm workspaces, Cargo workspace, Biome, Clippy, Jest, nextest, Playwright, Bruno | Formatting, rules and tests. |
 
 ---
 
 ## 🚀 Getting Started
 
 ### 📋 Prerequisites
-Ensure you have the following installed:
-*   [Node.js runtime](https://nodejs.org) (v20 or higher) and npm
-*   [PostgreSQL Database](https://www.postgresql.org/) (running locally, e.g. in Docker, or a cloud instance like Neon/Supabase)
+*   Node 24 and [rustup](https://rustup.rs): it reads the Rust version from the repository
+*   Docker, for a local PostgreSQL
+*   For the checks: `cargo-nextest`, `cargo-deny` and [gitleaks](https://github.com/gitleaks/gitleaks)
 *   [Stripe CLI](https://docs.stripe.com/stripe-cli) (for testing payments locally)
 
-External services to provision (keys go into the `.env` files below):
+Locally the API only needs PostgreSQL. These services make the rest work (keys go into the `.env` files below):
 *   **PostgreSQL**: an app database, plus an isolated `*_test` database for integration, Bruno and browser tests.
 *   **S3-compatible storage** (AWS S3, Cloudflare R2, Tigris, ...): one bucket and an access key pair, with CORS as shown in [S3 Storage Bucket Policy](#-s3-storage-bucket-policy).
 *   **Stripe** (test mode): secret key and webhook signing secret.
-*   **Resend**: API key and a verified sender (optional locally; emails are logged when the key is empty).
+*   **Resend**: API key and a verified sender (emails are written to the log when the key is empty).
 *   **OAuth apps**: GitHub OAuth app and Google OAuth client, with callbacks `<API_BASE_URL>/api/auth/callback/github` and `.../google`.
 
 ### 💻 Step-by-Step Installation
@@ -128,8 +94,7 @@ External services to provision (keys go into the `.env` files below):
     ```
 
 2.  **Install Dependencies:**
-    One lockfile at the root covers both npm workspaces:
-    ```bash
+        ```bash
     npm ci
     ```
 
@@ -140,44 +105,33 @@ External services to provision (keys go into the `.env` files below):
     cp apps/web/.env.example apps/web/.env
     ```
 
-4.  **Database Migration & Schema Sync:**
-    From the root, generate and run database migrations using Drizzle:
+4.  **Start and Migrate the Database:**
     ```bash
-    # Generate migrations based on schema.ts changes
-    npm run db:generate
-
-    # Push and apply migrations to your PostgreSQL database
-    npm run db:migrate
+    docker compose up -d database
+    DATABASE_URL=postgres://postgres:local@localhost:5432/vilearnest cargo run --bin migrate
     ```
-
-    > [!TIP]
-    > To explore database records visually, use Drizzle Kit Studio commands inside the backend directory (`npx drizzle-kit studio`).
+    Put the same address into `apps/backend/.env`.
 
 5.  **Set Up Local Stripe Webhooks:**
     To receive payment confirmation events on your local machine, run the Stripe CLI listening daemon:
     ```bash
     stripe listen --forward-to localhost:5000/api/v1/webhooks/stripe
     ```
-    Copy the outputted webhook signature secret (starts with `whsec_`) and insert it into your backend `.env` as `STRIPE_WEBHOOK_SECRET`.
+    Copy the outputted webhook signature secret (starts with `whsec_`) and insert it into `apps/backend/.env` as `STRIPE_WEBHOOK_SECRET`.
 
-6.  **Verify Quality Check & Test Suite:**
-    Ensure linting, formatting, and Jest test suites compile and pass successfully:
+6.  **Run Every Check:**
     ```bash
-    # Format and check quality using Biome
-    npm run check
-
-    # Run unified test suites (unit tests; no database or external service needed)
-    npm run test
+    npm run verify
     ```
-    Integration, Bruno and browser suites need services; see [Test ownership and browser verification](#test-ownership-and-browser-verification).
+    Tests that need a database are under [Test ownership and browser verification](#test-ownership-and-browser-verification).
 
 7.  **Run Development Servers:**
-    Spin up the dev environment concurrently for both workspaces:
+    This starts the API and the web app:
     ```bash
     npm run dev
     ```
 
-    Open the web app at [http://localhost:3000](http://localhost:3000) (Next.js) and check Fastify backend routing at [http://localhost:5000](http://localhost:5000).
+    Open the web app at [http://localhost:3000](http://localhost:3000). The API describes itself at [http://localhost:5000/docs](http://localhost:5000/docs).
 
 8.  **Sample Courses (optional):**
     The sample course media (`sample-courses/`, `apps/backend/sample-courses/`) is too large for git and is ignored. It will be restored from a private Kaggle dataset; until then, regenerate it with `npm run sample-courses:prepare` (needs `yt-dlp`; `ffmpeg` for full downloads), then load it with `cargo run --bin import_courses -- --help`.
@@ -187,65 +141,29 @@ The final report (`report.docx`) and slide decks (`*.pptx`) are not tracked in g
 
 ---
 
-## 🛠️ Type-Safe Development Workflow
+## 🛠️ Adding a Feature
 
-To implement new features or modify existing API endpoints, follow this consistent workflow:
-
-1. **Schema Design:** Modify Drizzle schemas in `backend/src/db/schema.ts` and apply database updates (`npm run db:generate` & `npm run db:migrate`).
-2. **Implement Repository & Service Layers:**
-   - Define database operations inside `backend/src/db/repository/` (e.g. `courseRepository.ts`).
-   - Define high-level business logic, SQS queue operations, or external services integrations inside `backend/src/services/` (e.g. `courseService.ts`).
-3. **Implement Controller & Lean Route:**
-   - Create request/response handlers in `backend/src/controllers/api/v1/` (e.g. `courseController.ts`) to manage HTTP inputs and error responses.
-   - Register endpoints in `backend/src/routes/api/v1/` passing controller functions as handlers.
-4. **Frontend API Configuration:**
-   - For Client Components: Add the endpoint interface/fetch wrapper under `apps/web/lib/api.ts`.
-   - For Server Components: Add the endpoint proxy/fetch mapper under `apps/web/lib/server-api-client.ts` (if Server Components pre-fetching is required).
-5. **Client Consumption:** Call the handlers in your UI components:
-   ```typescript
-   import { api } from "@/lib/api";
-
-   const handleEnroll = async () => {
-     const res = await api.courses.enroll(courseId);
-     if (res.checkoutUrl) window.location.href = res.checkoutUrl;
-   };
-   ```
+1. **Rules:** entities, rules and ports in `apps/backend/crates/domain/src/<feature>/`.
+2. **Use case:** one struct with `execute` in `crates/application/src/<feature>/`, tested with a fake.
+3. **Adapters:** SQL and providers in `crates/infra/src/`; a schema change is a new file in `apps/backend/migrations/`.
+4. **Route:** in `crates/http/src/routes/`, built in `container.rs`.
+5. **Types for the web:** `npm run openapi`, then `npm run openapi:types`.
+6. **Web:** the feature in `apps/web/src/features/<feature>/`, calling the API with `browserApi` or `loadForPage`.
 
 ---
 
 ## 📂 Project Structure
 
 ```
-├── backend/                    # Fastify API Server
-│   ├── drizzle/                # Database migrations
-│   ├── src/
-│   │   ├── config/             # Environment validators
-│   │   ├── controllers/        # Request/Response validation & HTTP orchestrators
-│   │   │   └── api/v1/         # Versioned controller handlers
-│   │   ├── db/
-│   │   │   ├── repository/     # Data Access layer (SQL builders)
-│   │   │   │   └── courseRepository.ts
-│   │   │   ├── schema.ts       # Drizzle database schemas
-│   │   │   └── index.ts        # DB connection & repo exports
-│   │   ├── plugins/            # Fastify custom plugins
-│   │   ├── routes/             # Lean HTTP route declarations invoking controllers
-│   │   │   └── api/v1/
-│   │   ├── services/           # Business Logic layer
-│   │   │   ├── courseService.ts
-│   │   │   └── storageService.ts
-│   │   ├── build-app.ts        # Fastify application configurations
-│   │   └── auth.ts             # Better-Auth backend adapter
-│   ├── tests/                  # Backend Jest test cases
-│   └── package.json
-├── apps/web/                   # Next.js 16 Web App
-│   ├── app/                    # Next.js App Router (dashboard, public pages)
-│   ├── components/             # Reusable UI widgets and custom wrappers
-│   ├── hooks/                  # Client React hooks
-│   ├── lib/                    # API clients (api.ts & server-api-client.ts)
-│   ├── tests/                  # Frontend Jest test suites
-│   └── package.json
-├── docs/                       # Project specs and plans
-└── package.json                # Root package for workspace coordination
+├── apps/
+│   ├── backend/                # The Rust API
+│   │   ├── crates/{domain,application,infra,http}/
+│   │   └── migrations/
+│   └── web/                    # The Next.js web app
+│       └── src/{app,features,components,hooks,lib,messages}/
+├── packages/                   # Shared TypeScript: API client, compiler settings, checks, test data
+├── bruno/                      # HTTP tests of the running API
+└── docs/                       # Engineering guide, specs, plans, test notes
 ```
 
 ---
@@ -274,15 +192,14 @@ Ensure your S3 bucket (or Cloudflare R2 bucket) has appropriate CORS (Cross-Orig
 
 ### 🌐 Deploying to Production
 1.  **Frontend (Next.js)**: Connect your GitHub repository to [Vercel](https://vercel.com). Configure all environment variables and build using `npm run build`.
-2.  **Backend (Fastify)**: Deploy the backend server to Render, Heroku, Fly.io, or any VPS solution. Make sure it points to the production database and CORS allows requests from the frontend domain.
-3.  Ensure `API_BASE_URL` is set to the public backend URL, and the frontend's `PUBLIC_API_URL` / `INTERNAL_API_URL` point to the production API domain.
+2.  **API**: `apps/backend/Dockerfile` builds one image with the server and `migrate`. Run it on any host for containers, with the variables of `apps/backend/.env.example`; migrate first, with the direct address of the database.
+3.  Set `API_BASE_URL` and the web's `PUBLIC_API_URL` to the address of the web app, `INTERNAL_API_URL` to the address of the API, and the same `PROXY_SHARED_SECRET` in both.
 
 ---
 
 ## 🤝 Contributing
 
-Setup needs Node 24, [rustup](https://rustup.rs), `cargo-nextest`, `cargo-deny` and
-[gitleaks](https://github.com/gitleaks/gitleaks). The rules are in [AGENTS.md](AGENTS.md) and the
+The rules are in [AGENTS.md](AGENTS.md) and the
 [engineering guide](docs/engineering-guide.md).
 
 ---
@@ -300,13 +217,13 @@ recover interrupted runs; earlier results are in [the verification record](docs/
 
 ## Test ownership and browser verification
 
-The testing stack is **Jest + Playwright Test + Bruno**. Jest checks product logic, UI and PostgreSQL regressions. Playwright checks browser journeys against the real web app and Rust API. Bruno checks HTTP workflows on a running API; its Jest tests check the tooling itself.
+The testing stack is **nextest + Jest + Playwright + Bruno**. `cargo nextest` checks the API, Jest checks the web and the tools. Playwright checks browser journeys against the real web app and Rust API. Bruno checks HTTP workflows on a running API; its Jest tests check the tooling itself.
 
 [AGENTS.md](AGENTS.md) has the folder map and [the engineering guide](docs/engineering-guide.md) the rules. `packages/test-support` makes and deletes the rows that Bruno and Playwright use.
 
 ```sh
 npm run verify
-npm run test:integration
+npm run test:backend:db
 npm run test:bruno:integration
 npm run test:e2e:install
 npm run test:e2e

@@ -13,8 +13,8 @@ describe("environment examples", () => {
     expect(check("src/a.ts", "process.env.SECRET")).toEqual([
       ".env.example: add SECRET, read by src/a.ts",
     ]);
-    expect(check("src/lib/env.ts", "  server: {\n    ARCJET_KEY: z.string(),\n")).toEqual([
-      ".env.example: add ARCJET_KEY, read by src/lib/env.ts",
+    expect(check("src/lib/env.ts", "  server: {\n    EXAMPLE_KEY: z.string(),\n")).toEqual([
+      ".env.example: add EXAMPLE_KEY, read by src/lib/env.ts",
     ]);
   });
 

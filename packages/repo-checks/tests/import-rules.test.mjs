@@ -19,7 +19,7 @@ beforeEach(async () => {
     "apps/web/src/features/courses/lib/value.ts": VALUE,
     "apps/web/src/app/data.ts": VALUE,
     "apps/web/tests/helper.ts": VALUE,
-    "backend/src/value.ts": VALUE,
+    "apps/backend/scripts/value.ts": VALUE,
     "bruno/tooling/value.ts": VALUE,
   });
 });
@@ -40,7 +40,7 @@ it.each([
   ["shared-below-features", "apps/web/src/components/ui/a.ts", "@/features/courses"],
   ["features-below-app", "apps/web/src/features/users/a.ts", "@/app/data"],
   ["no-tests-in-product", "apps/web/src/a.ts", "../tests/helper"],
-  ["workspace-boundary", "apps/web/src/a.ts", "../../../backend/src/value"],
+  ["workspace-boundary", "apps/web/src/a.ts", "../../backend/scripts/value"],
   ["workspace-boundary", "apps/web/src/a.ts", "../../../bruno/tooling/value"],
   ["declared-packages", "apps/web/src/a.ts", "zod"],
   ["no-dev-packages", "apps/web/src/a.ts", "jest"],

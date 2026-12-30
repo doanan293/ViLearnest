@@ -4,7 +4,6 @@ pre-commit:
   jobs:
     - name: biome
       glob: "*.{js,mjs,cjs,ts,tsx,json,css}"
-      exclude: ["backend/**"]
       run: npx biome check --no-errors-on-unmatched --diagnostic-level=error {staged_files}
     - name: rustfmt
       glob: "*.rs"

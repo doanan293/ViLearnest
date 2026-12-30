@@ -34,7 +34,6 @@ __pycache__/
 
 # Large sample course media (restored from a private Kaggle dataset)
 /sample-courses/
-/backend/sample-courses/
 /apps/backend/sample-courses/
 
 # Final report and slides (published as a GitHub Release, see README)

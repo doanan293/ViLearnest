@@ -12,8 +12,8 @@ import { checkStatements } from "./statement-rules.mjs";
 
 const ROOT = resolve(import.meta.dirname, "../../..");
 const SOURCE = /\.(?:rs|[cm]?[jt]sx?)$/;
-// `backend/` is deleted when the Rust API replaces it. The rule tests contain bad examples.
-const SKIPPED = /^(?:backend|\.agents|\.claude|packages\/repo-checks\/tests)\//;
+// The rule tests contain bad examples.
+const SKIPPED = /^(?:\.agents|\.claude|packages\/repo-checks\/tests)\//;
 const MAX_OUTPUT = 64 * 1024 * 1024;
 
 const read = (path) => readFileSync(join(ROOT, path), "utf8");
