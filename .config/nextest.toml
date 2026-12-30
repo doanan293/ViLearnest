@@ -1,6 +1,6 @@
 # `cargo nextest run` needs no database. `--profile integration` runs the tests that do.
 [profile.default]
-default-filter = "not ((package(api-infra) and kind(test)) or binary(workflows))"
+default-filter = "not ((package(backend-infra) and kind(test)) or binary(workflows))"
 
 [profile.integration]
-default-filter = "(package(api-infra) and kind(test)) or binary(workflows)"
+default-filter = "(package(backend-infra) and kind(test)) or binary(workflows)"

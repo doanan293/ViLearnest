@@ -1,0 +1,41 @@
+[package]
+name = "backend-http"
+description = "HTTP server of the ViLearnest API"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+publish.workspace = true
+default-run = "backend-http"
+
+[lints]
+workspace = true
+
+[dependencies]
+backend-application = { version = "0.1.0", path = "../application" }
+backend-domain = { version = "0.1.0", path = "../domain" }
+backend-infra = { version = "0.1.0", path = "../infra" }
+axum = "0.8.9"
+axum-extra = { version = "0.12.7", features = ["cookie"] }
+figment = { version = "0.11.0", features = ["env"] }
+governor = { version = "0.10.4", default-features = false, features = ["std"] }
+hex = "0.4.3"
+hmac = "0.13.0"
+secrecy = { version = "0.10.3", features = ["serde"] }
+serde = { version = "1", features = ["derive"] }
+sha2 = "0.11.3"
+thiserror = "2.0.27"
+time = "0.3.55"
+tokio = { version = "1.55.1", features = ["macros", "rt-multi-thread", "net", "signal", "time"] }
+tower-http = { version = "0.7.1", features = ["cors", "trace"] }
+tracing = "0.1.45"
+tracing-subscriber = { version = "0.3.24", features = ["json", "env-filter"] }
+url = { version = "2.5.9", features = ["serde"] }
+
+[dev-dependencies]
+async-trait = "0.1.95"
+base64 = "0.22.1"
+http-body-util = "0.1.5"
+serde_json = "1.0.157"
+sqlx = { version = "0.9.1", default-features = false, features = ["runtime-tokio", "postgres", "macros", "migrate"] }
+tower = { version = "0.5", features = ["util"] }

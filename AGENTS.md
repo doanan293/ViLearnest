@@ -8,12 +8,12 @@ Learning platform: a Next.js web app, a Rust API, and later a React Native app, 
 
 | Folder | What it is |
 |---|---|
-| `services/api/` | The API: Rust, Axum, Clean Architecture, one crate per layer |
+| `apps/backend/` | The one backend, a monolith: Rust, Axum, Clean Architecture, one crate per layer |
 | `apps/web/` | The web app: Next.js, organised by feature |
 | `packages/` | Shared TypeScript: compiler settings, repository checks |
 | `bruno/` | HTTP tests of the running API |
 | `docs/` | Engineering guide, specs, plans, test notes |
-| `backend/` | The old Fastify API. Frozen: it is deleted when `services/api` replaces it |
+| `backend/` | The old Fastify API. Frozen: it is deleted when `apps/backend` replaces it |
 
 ## Commands
 
@@ -21,7 +21,7 @@ Learning platform: a Next.js web app, a Rust API, and later a React Native app, 
 - `npm run verify`: every static check and unit test for both languages
 - `npm run check:fix`: format and apply safe fixes
 - `npm run dev`: start the web and the old API
-- `npm run test:api:db`, `test:integration`, `test:e2e`, `test:api:core`: need a database, see `docs/testing/`
+- `npm run test:backend:db`, `test:integration`, `test:e2e`, `test:api:core`: need a database, see `docs/testing/`
 
 ## Workflow
 

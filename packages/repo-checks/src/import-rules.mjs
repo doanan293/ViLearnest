@@ -14,7 +14,7 @@ const forbidden = [
   {
     name: "workspace-boundary",
     from: { path: `^(?:${WEB}|packages)/` },
-    to: { path: "^(?:backend|bruno|services)/" },
+    to: { path: "^(?:backend|apps/backend|bruno)/" },
   },
   { name: "packages-below-apps", from: { path: "^packages/" }, to: { path: `^${WEB}/` } },
   { name: "no-tests-in-product", from: { path: SRC, pathNot: TESTS }, to: { path: TESTS } },

@@ -3,7 +3,7 @@
 const TS_ESCAPE = /(?:\/\/|\/\*)\s*(biome-ignore|@ts-ignore|@ts-nocheck|@ts-expect-error)/;
 const RUST_ESCAPE = /^\s*#!?\[(?:cfg_attr\(.*)?(?:allow|expect)\(/;
 const RUST_STATIC = /^\s*(?:pub(?:\([^)]*\))?\s+)?static\s/;
-const CRATE_FILE = /^services\/([^/]+)\/crates\/([^/]+)\/src\/(?:([^/]+)\/)?/;
+const CRATE_FILE = /^apps\/([^/]+)\/crates\/([^/]+)\/src\/(?:([^/]+)\/)?/;
 const TEST_FILE = /(?:^|\/)tests\/|\.(?:test|spec)\.[cm]?[jt]sx?$/;
 const JSDOC_EXPORT = /^export (?:default )?(?:async )?(?:function|class)\b/;
 const NEEDS_JSDOC =
@@ -11,7 +11,7 @@ const NEEDS_JSDOC =
 /** A `//` comment that ends like a statement: `;`, or a keyword line that opens a block. */
 const COMMENTED_CODE =
   /^\s*\/\/(?!\/)\s*(?:(?:import|export|const|let|return|use|pub|await)\b.*;|[\w.$]+\(.*\)\??;|(?:if|for|while|fn|function|match)\b.*\{)\s*$/;
-const USE_CASE_FILE = /^services\/[^/]+\/crates\/application\/src\/[^/]+\/(?!mod\.rs$)[^/]+\.rs$/;
+const USE_CASE_FILE = /^apps\/[^/]+\/crates\/application\/src\/[^/]+\/(?!mod\.rs$)[^/]+\.rs$/;
 const RULE_LAYERS = new Set(["domain", "application"]);
 /** Numbers that need no name. */
 const PLAIN_NUMBERS = new Set(["0", "1", "2"]);

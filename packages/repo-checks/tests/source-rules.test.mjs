@@ -1,7 +1,7 @@
 import { describe, expect, it } from "@jest/globals";
 import { checkSource } from "../src/source-rules.mjs";
 
-const CRATES = "services/api/crates";
+const CRATES = "apps/backend/crates";
 
 function rulesFor(path, text) {
   return checkSource([{ path, text }]).map((violation) => violation.rule);
@@ -57,7 +57,7 @@ describe("Rust layers", () => {
   });
 
   it("lets only container.rs use infra", () => {
-    const text = "use api_infra::postgres::Courses;";
+    const text = "use backend_infra::postgres::Courses;";
     expect(rulesFor(`${CRATES}/http/src/routes/courses.rs`, text)).toEqual(["composition-root"]);
     expect(rulesFor(`${CRATES}/http/src/container.rs`, text)).toEqual([]);
   });

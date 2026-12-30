@@ -47,10 +47,10 @@ function sourceProblems(sources) {
 
 function settingsProblems(sources) {
   const isWeb = ({ path }) => /^apps\/web\/(?:src\/|next\.config)/.test(path);
-  const isApi = ({ path }) => path === "services/api/crates/http/src/settings.rs";
+  const isApi = ({ path }) => path === "apps/backend/crates/http/src/settings.rs";
   return [
     ["apps/web/.env.example", isWeb],
-    ["services/api/.env.example", isApi],
+    ["apps/backend/.env.example", isApi],
   ].flatMap(([examplePath, isReader]) =>
     checkEnvExample({ examplePath, example: read(examplePath), sources: sources.filter(isReader) }),
   );
@@ -61,7 +61,7 @@ function crateProblems() {
     run("cargo", ["metadata", "--no-deps", "--format-version=1", "--locked"]),
   );
   const crates = metadata.packages.map(({ name, manifest_path: manifest, dependencies }) => {
-    const [, service, layer] = /services\/([^/]+)\/crates\/([^/]+)\//.exec(manifest) ?? [];
+    const [, service, layer] = /apps\/([^/]+)\/crates\/([^/]+)\//.exec(manifest) ?? [];
     return {
       name,
       service,

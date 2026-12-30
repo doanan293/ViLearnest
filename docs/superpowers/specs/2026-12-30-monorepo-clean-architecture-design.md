@@ -18,7 +18,7 @@ React Native app will join this repository later.
 ## Goals
 
 - The API is 100% Rust, including sign-in, in Clean Architecture. No Node process serves the API.
-- One monorepo that can take a mobile app and more services without another restructure.
+- One monorepo with one web app, one backend and room for one mobile app.
 - Every layer rule and most code rules fail a command, so an agent sees its mistake.
 - One source of truth for API types: the Rust code, from which web and mobile types are generated.
 - A thorough refactor: Bruno, web and the API contract change wherever that gives a better result.
@@ -55,11 +55,10 @@ React Native app will join this repository later.
 ```
 apps/
   web/                    # Next.js, was frontend/
-  mobile/                 # later, not created now
-services/
-  api/                    # Rust, replaces backend/
+  mobile/                 # React Native, later, not created now
+  backend/                # Rust, replaces the old backend/
     crates/{domain,application,infra,http}/
-    migrations/  .sqlx/  Dockerfile  openapi.json
+    migrations/  .env.example  Dockerfile  openapi.json
 packages/
   api-client/             # TypeScript types generated from openapi.json, and a typed fetch client
   test-support/           # TypeScript fixtures for browser and HTTP tests
@@ -67,16 +66,21 @@ packages/
   tsconfig/               # shared strict compiler settings
 bruno/                    # HTTP collections and tooling
 docs/                     # engineering-guide.md, testing/, report/, presentation/
-Cargo.toml  Cargo.lock  rust-toolchain.toml  rustfmt.toml  clippy.toml  deny.toml
+Cargo.toml  Cargo.lock  .sqlx/  rust-toolchain.toml  rustfmt.toml  clippy.toml  deny.toml
 AGENTS.md  CLAUDE.md  biome.json  lefthook.yml  .dependency-cruiser.cjs
 ```
 
-One Cargo workspace covers `services/*/crates/*`; npm workspaces cover `apps/*`, `packages/*` and
-`bruno`. The package manager stays npm (owner's decision). The Rust toolchain version is pinned.
-Files that move use `git mv`, in commits that contain only the move and path fixes. `backend/` stays
-where it is, unchanged, until the Rust API replaces it; then it is deleted.
+There is one web app, one mobile app and one backend (owner's decision). The backend is a monolith:
+one program, one database, one deployment. Courses, payments and accounts are modules inside its
+crates, not services of their own.
 
-## API: `services/api`
+One Cargo workspace covers `apps/*/crates/*`; npm workspaces cover `apps/*`, `packages/*` and
+`bruno`. The package manager stays npm (owner's decision). The Rust toolchain version is pinned.
+Files that move use `git mv`, in commits that contain only the move and path fixes. The old
+`backend/` at the root stays where it is, unchanged, until `apps/backend` replaces it; then it is
+deleted.
+
+## API: `apps/backend`
 
 ```
 http ──► application ──► domain
@@ -375,7 +379,7 @@ Written first, before any feature code (owner's request).
 `AGENTS.md` is a short overview, about 40 lines (owner's request): what the repository is, a map of the folders,
 the commands to run before finishing, git rules, and a link to `docs/engineering-guide.md`.
 `CLAUDE.md` contains only `@AGENTS.md`. The guide holds the rules; each ends with the check that
-enforces it, or `[review]`, and a test verifies that every named check exists. `services/api`,
+enforces it, or `[review]`, and a test verifies that every named check exists. `apps/backend`,
 `apps/web` and `packages` each have a few local rules in their own `AGENTS.md`. `AGENTS.md` and the
 guide together stay under 250 lines.
 

@@ -19,7 +19,7 @@
       "!**/*.md",
       "!**/*.svg",
       "!backend",
-      "!services/api/openapi.json",
+      "!apps/backend/openapi.json",
       "!.sqlx",
       "!target"
     ]

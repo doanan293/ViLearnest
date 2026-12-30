@@ -27,88 +27,6 @@ dependencies = [
 ]
 
 [[package]]
-name = "api-application"
-version = "0.1.0"
-dependencies = [
- "api-domain",
- "async-trait",
- "secrecy",
- "time",
- "tokio",
- "url",
-]
-
-[[package]]
-name = "api-domain"
-version = "0.1.0"
-dependencies = [
- "async-trait",
- "secrecy",
- "serde_json",
- "thiserror 2.0.27",
- "time",
- "url",
-]
-
-[[package]]
-name = "api-http"
-version = "0.1.0"
-dependencies = [
- "api-application",
- "api-domain",
- "api-infra",
- "async-trait",
- "axum",
- "axum-extra",
- "base64 0.22.1",
- "figment",
- "governor",
- "hex",
- "hmac",
- "http-body-util",
- "secrecy",
- "serde",
- "serde_json",
- "sha2 0.11.3",
- "sqlx",
- "thiserror 2.0.27",
- "time",
- "tokio",
- "tower",
- "tower-http",
- "tracing",
- "tracing-subscriber",
- "url",
-]
-
-[[package]]
-name = "api-infra"
-version = "0.1.0"
-dependencies = [
- "api-domain",
- "async-trait",
- "hex",
- "http",
- "lettre",
- "oauth2",
- "rand 0.10.5",
- "reqwest",
- "scrypt",
- "secrecy",
- "serde",
- "sha2 0.11.3",
- "sqlx",
- "subtle",
- "thiserror 2.0.27",
- "time",
- "tokio",
- "tracing",
- "unicode-normalization",
- "url",
- "uuid",
-]
-
-[[package]]
 name = "async-trait"
 version = "0.1.95"
 source = "registry+https://github.com/rust-lang/crates.io-index"
@@ -243,6 +161,88 @@ dependencies = [
  "tower-layer",
  "tower-service",
  "tracing",
+]
+
+[[package]]
+name = "backend-application"
+version = "0.1.0"
+dependencies = [
+ "async-trait",
+ "backend-domain",
+ "secrecy",
+ "time",
+ "tokio",
+ "url",
+]
+
+[[package]]
+name = "backend-domain"
+version = "0.1.0"
+dependencies = [
+ "async-trait",
+ "secrecy",
+ "serde_json",
+ "thiserror 2.0.27",
+ "time",
+ "url",
+]
+
+[[package]]
+name = "backend-http"
+version = "0.1.0"
+dependencies = [
+ "async-trait",
+ "axum",
+ "axum-extra",
+ "backend-application",
+ "backend-domain",
+ "backend-infra",
+ "base64 0.22.1",
+ "figment",
+ "governor",
+ "hex",
+ "hmac",
+ "http-body-util",
+ "secrecy",
+ "serde",
+ "serde_json",
+ "sha2 0.11.3",
+ "sqlx",
+ "thiserror 2.0.27",
+ "time",
+ "tokio",
+ "tower",
+ "tower-http",
+ "tracing",
+ "tracing-subscriber",
+ "url",
+]
+
+[[package]]
+name = "backend-infra"
+version = "0.1.0"
+dependencies = [
+ "async-trait",
+ "backend-domain",
+ "hex",
+ "http",
+ "lettre",
+ "oauth2",
+ "rand 0.10.5",
+ "reqwest",
+ "scrypt",
+ "secrecy",
+ "serde",
+ "sha2 0.11.3",
+ "sqlx",
+ "subtle",
+ "thiserror 2.0.27",
+ "time",
+ "tokio",
+ "tracing",
+ "unicode-normalization",
+ "url",
+ "uuid",
 ]
 
 [[package]]

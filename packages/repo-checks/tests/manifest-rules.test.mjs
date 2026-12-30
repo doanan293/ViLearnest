@@ -2,19 +2,25 @@ import { describe, expect, it } from "@jest/globals";
 import { checkCrates, checkVersions } from "../src/manifest-rules.mjs";
 
 function crate(layer, dependencies, lints = true) {
-  return { name: `api-${layer}`, layer, service: "api", dependencies, inheritsLints: lints };
+  return {
+    name: `backend-${layer}`,
+    layer,
+    service: "backend",
+    dependencies,
+    inheritsLints: lints,
+  };
 }
 
 describe("checkCrates", () => {
   it.each([
     ["domain", "sqlx"],
     ["domain", "tokio"],
-    ["domain", "api-infra"],
+    ["domain", "backend-infra"],
     ["application", "axum"],
     ["application", "sqlx"],
-    ["application", "api-infra"],
+    ["application", "backend-infra"],
     ["infra", "axum"],
-    ["infra", "api-application"],
+    ["infra", "backend-application"],
     ["http", "sqlx"],
     ["http", "reqwest"],
   ])("rejects %s depending on %s", (layer, dependency) => {
@@ -24,9 +30,15 @@ describe("checkCrates", () => {
   it("allows the layers to point inward", () => {
     const crates = [
       crate("domain", ["thiserror"]),
-      crate("application", ["api-domain"]),
-      crate("infra", ["api-domain", "sqlx"]),
-      crate("http", ["api-domain", "api-application", "api-infra", "axum", "tower-http"]),
+      crate("application", ["backend-domain"]),
+      crate("infra", ["backend-domain", "sqlx"]),
+      crate("http", [
+        "backend-domain",
+        "backend-application",
+        "backend-infra",
+        "axum",
+        "tower-http",
+      ]),
     ];
     expect(checkCrates(crates)).toEqual([]);
   });

@@ -4,7 +4,7 @@
 
 **Goal:** Replace the Fastify backend with a Rust API in Clean Architecture, move the web to a feature-based app on a generated API client, and enforce the repository's rules with commands.
 
-**Architecture:** Rules and checks come first. The Rust API is then built feature by feature in `services/api`, one crate per layer, beside the untouched `backend/`. Bruno, then the web and E2E, switch to it, and `backend/` is deleted. Web structure and caching follow. The owner runs production steps.
+**Architecture:** Rules and checks come first. The Rust API is then built feature by feature in `apps/backend`, one crate per layer, beside the untouched old `backend/` at the root. Bruno, then the web and E2E, switch to it, and `backend/` is deleted. Web structure and caching follow. The owner runs production steps.
 
 **Tech Stack:** Rust 1.101 (edition 2024), Axum 0.8, Tokio, SQLx 0.9, utoipa, PostgreSQL 17, Next.js 16.5, React 19.3, TypeScript 7.1+, TanStack Query, Jest 30, Playwright, Bruno, Clippy, Biome, dependency-cruiser, Knip, cargo-deny, Lefthook, gitleaks.
 
@@ -23,9 +23,10 @@
 - `Course.price` is whole dollars. All other money in the domain is integer cents, `amount_minor`.
 - Upload limits: images 5 MB (`5 * 1024 * 1024`), course videos 5000 MB (`5000 * 1024 * 1024`).
 - npm versions are exact; `@types/node` stays on major 24. `Cargo.lock` is committed.
-- `backend/` changes only where the tests need it, until Task 14 deletes it.
+- One web app, one mobile app later, one backend: `apps/{web,mobile,backend}`. The backend is a monolith; a feature is a module, never a service of its own.
+- `backend/` (the old one, at the root) changes only where the tests need it, until Task 14 deletes it.
 
-Crates are `api-domain`, `api-application`, `api-infra`, `api-http`; paths like `domain/src/x.rs` below are under `services/api/crates/`. Ports are `#[async_trait]` traits, `Send + Sync`, held as `Arc<dyn Port>`. Every use case is a struct with `new(ports…)` and `async fn execute(&self, …)`. Ids are newtypes over `String` (`UserId`, `CourseId`, `ChapterId`, `LessonId`, `EnrollmentId`). Times are `time::OffsetDateTime`; database timestamps have no zone and hold UTC.
+Crates are `backend-domain`, `backend-application`, `backend-infra`, `backend-http`; paths like `domain/src/x.rs` below are under `apps/backend/crates/`. Ports are `#[async_trait]` traits, `Send + Sync`, held as `Arc<dyn Port>`. Every use case is a struct with `new(ports…)` and `async fn execute(&self, …)`. Ids are newtypes over `String` (`UserId`, `CourseId`, `ChapterId`, `LessonId`, `EnrollmentId`). Times are `time::OffsetDateTime`; database timestamps have no zone and hold UTC.
 
 "All suites" means: `npm run verify`, Rust integration tests, E2E and Bruno `core`. Suites that share a database run one after another; the rest run at the same time in at most two waves.
 
@@ -46,14 +47,14 @@ Baseline and safety tests; dependencies declared per workspace; Jest through SWC
 ### Task 1: Rules, hooks and CI
 
 **Files:**
-- Create: `packages/repo-checks/src/{source-rules,manifest-rules,import-rules,guide-rules,legacy-rules,run}.mjs`, `packages/repo-checks/legacy-imports.json`, `docs/engineering-guide.md`, `CLAUDE.md`, `{services/api,frontend,packages}/{AGENTS,CLAUDE}.md`, `knip.json`, `lefthook.yml`, `commitlint.config.mjs`, `.gitleaks.toml`, `.github/{workflows/ci.yml,pull_request_template.md,CONTRIBUTING.md,dependabot.yml}`
+- Create: `packages/repo-checks/src/{source-rules,manifest-rules,import-rules,guide-rules,legacy-rules,run}.mjs`, `packages/repo-checks/legacy-imports.json`, `docs/engineering-guide.md`, `CLAUDE.md`, `{apps/backend,frontend,packages}/{AGENTS,CLAUDE}.md`, `knip.json`, `lefthook.yml`, `commitlint.config.mjs`, `.gitleaks.toml`, `.github/{workflows/ci.yml,pull_request_template.md,CONTRIBUTING.md,dependabot.yml}`
 - Modify: `AGENTS.md`, `biome.json`, root `package.json`, `README.md`
 - Test: `packages/repo-checks/tests/*.test.mjs` (written, failing)
 
 **Interfaces:**
 - Produces: `npm run verify`; `checkSource(files: { path, text }[])`, `checkCrates(crates)`, `checkVersions(manifests)`, `checkGuide({ agents, guide })`, each returning a list of violations; `findImportViolations(root, folders): Promise<{ rule, from, to }[]>`; `compareWithLegacy(found: string[], listed: string[]): string[]`.
 
-- [ ] **Step 1:** Implement the five modules until `npm test --workspace=@vilearnest/repo-checks` passes. Crate rules: `domain` may use only `async-trait`, `secrecy`, `serde_json`, `thiserror`, `time`, `url`, `uuid`; `application` those plus `api-domain`; `infra` never `axum`, `api-application` or `api-http`; `http` never `sqlx`, `reqwest`, `aws-*` or `lettre`; every crate inherits the workspace lints. Source rules also cover: a use case file without a struct and `execute`; a number other than 0, 1 and 2 outside a `const` in `domain` and `application` (tests, attributes, strings and comments left out); an exported function or class in `packages/*/src` or the web's `lib/` and `hooks/` without JSDoc; commented-out code; a variable missing from `.env.example`; a file over 2 MB. Import rules use dependency-cruiser with `tsPreCompilationDeps`.
+- [ ] **Step 1:** Implement the five modules until `npm test --workspace=@vilearnest/repo-checks` passes. Crate rules: `domain` may use only `async-trait`, `secrecy`, `serde_json`, `thiserror`, `time`, `url`, `uuid`; `application` those plus `backend-domain`; `infra` never `axum`, `backend-application` or `backend-http`; `http` never `sqlx`, `reqwest`, `aws-*` or `lettre`; every crate inherits the workspace lints. Source rules also cover: a use case file without a struct and `execute`; a number other than 0, 1 and 2 outside a `const` in `domain` and `application` (tests, attributes, strings and comments left out); an exported function or class in `packages/*/src` or the web's `lib/` and `hooks/` without JSDoc; commented-out code; a variable missing from `.env.example`; a file over 2 MB. Import rules use dependency-cruiser with `tsPreCompilationDeps`.
 - [ ] **Step 2:** Three lists hold today's violations in `frontend/` and `bruno/`: `biome.json` overrides at level `warn` (one rule, exact files) and `packages/repo-checks/legacy-imports.json` (forbidden import, both files) and `legacy-jsdoc.json` (files). Limits: 50 statements per function (`statement-rules.mjs` for Rust, Biome for TypeScript); in `clippy.toml`: complexity 10, nesting 4, 6 parameters, one `bool` parameter; in `biome.json`: 80 lines in `.tsx`, complexity 10, 4 parameters. `run.mjs` fails on a new violation and on an entry that is no longer needed. `backend/` is excluded from every check.
 - [ ] **Step 3:** Write `AGENTS.md` (about 40 lines: what the repository is, folder map, commands, git rules, link to the guide) and `docs/engineering-guide.md` (reuse before writing; layers; classes and ports; errors; settings; SQL; web features; naming; tests; security). Every rule ends with `[check]` or `[review]`; together at most 250 lines. Each `CLAUDE.md` is only `@AGENTS.md`.
 - [ ] **Step 4:** `lefthook.yml`: pre-commit runs Biome and `rustfmt --check` on staged files, `gitleaks git --pre-commit --staged`, Hadolint on Dockerfiles, and import rules; commit-msg runs commitlint; pre-push runs Clippy, type checks and unit tests. `prepare` installs it. Prove that a commit with subject `bad message`, a staged fake private key, and a badly formatted Rust file are each refused.
@@ -80,7 +81,7 @@ Baseline and safety tests; dependencies declared per workspace; Jest through SWC
 ### Task 4: API foundation and hosting
 
 **Files:**
-- Create: `domain/src/{lib,error,locale,actor}.rs`, `infra/src/postgres/{mod,migrator}.rs`, `http/src/{settings,container,problem,router}.rs`, `http/src/extract/json.rs`, `http/src/bin/migrate.rs`, `services/api/migrations/0001_baseline.sql`, `services/api/expected-schema.txt`, `services/api/Dockerfile`, `services/api/.env.example`, `docker-compose.yml`
+- Create: `domain/src/{lib,error,locale,actor}.rs`, `infra/src/postgres/{mod,migrator}.rs`, `http/src/{settings,container,problem,router}.rs`, `http/src/extract/json.rs`, `http/src/bin/migrate.rs`, `apps/backend/migrations/0001_baseline.sql`, `apps/backend/expected-schema.txt`, `apps/backend/Dockerfile`, `apps/backend/.env.example`, `docker-compose.yml`
 - Test: unit tests beside the code, `infra/tests/migrator.rs`, `http/tests/{problem,health}.rs`
 
 **Interfaces:**
@@ -133,7 +134,7 @@ Baseline and safety tests; dependencies declared per workspace; Jest through SWC
 
 - [ ] **Step 1:** Failing tests. Cookie: `HttpOnly`, `Path=/`, `SameSite=Lax`, and `Secure` in production; a new id at every sign-in; sign-out ends the session in the database. Origin: a `POST` with a cookie and a foreign or missing `Origin` is 403 `ORIGIN_NOT_ALLOWED`; the webhook is exempt. Rate limit: the eleventh auth request from one address is 429; `GET /auth/session` is never limited; the forwarded address is used only with a valid HMAC made with `PROXY_SHARED_SECRET` over address and time, at most 60 seconds old.
 - [ ] **Step 2:** Failing social tests with a local fake provider: wrong or reused `state` is refused; the state belongs to the browser that started; a return address outside the trusted origins is refused; a new verified email creates a user; an unverified email never links; linking to a user whose own email was unverified removes the old password and links first; existing `account` rows still sign in; a denied consent returns to the login page with an error.
-- [ ] **Step 3:** Implement. `tower-sessions` manages the cookie, with a store over `SessionRepository`. If its data model cannot keep the user id and only a hashed id, use `axum-extra` cookies instead and record why in the guide.
+- [ ] **Step 3:** Implement. `axum-extra` cookies hold the token, over `SessionRepository`. (`tower-sessions` cannot keep a user id and only a hashed id.)
 - [ ] **Step 4:** `npm run verify` and integration pass. Commit `feat(api): serve sign-in over HTTP`.
 
 ### Task 7: Courses and learning
@@ -191,8 +192,8 @@ Baseline and safety tests; dependencies declared per workspace; Jest through SWC
 ### Task 10: OpenAPI document and import tools
 
 **Files:**
-- Create: `http/src/bin/{export_openapi,import_courses,apply_course_translations}.rs`, `services/api/openapi.json`, `application/src/imports/`, `docs/testing/rust-test-map.md`
-- Move: `backend/scripts/{course-translations.json,prepare-youtube-sample-courses.mjs}` to `services/api/scripts/`
+- Create: `http/src/bin/{export_openapi,import_courses,apply_course_translations}.rs`, `apps/backend/openapi.json`, `application/src/imports/`, `docs/testing/rust-test-map.md`
+- Move: `backend/scripts/{course-translations.json,prepare-youtube-sample-courses.mjs}` to `apps/backend/scripts/`
 
 - [ ] **Step 1:** Failing tests: every route has an operation id, a success schema and its error statuses; the problem `code` is an enum listing every code used in the code; `openapi.json` equals the exported document (`cargo run --bin export_openapi -- --check`, part of `verify`). Keep `/openapi.json` and `/docs`.
 - [ ] **Step 2:** Port both import tools with the cases of `import-courses.test.ts` and `apply-course-translations.test.ts`. Add: replacing a course that has any enrollment is refused and changes nothing. They read settings like the server and need `--database-host <host>` to match before writing.
@@ -204,7 +205,7 @@ Baseline and safety tests; dependencies declared per workspace; Jest through SWC
 - Create: `packages/api-client/{package.json,tsconfig.json,jest.config.mjs}`, `packages/api-client/src/{index,client,errors,schema.gen}.ts`, `packages/api-client/tests/client.test.ts`
 
 **Interfaces:**
-- Consumes: `services/api/openapi.json`.
+- Consumes: `apps/backend/openapi.json`.
 - Produces: `createApiClient(options: { baseUrl: string; fetch?: typeof fetch; getHeaders?: () => HeadersInit | Promise<HeadersInit>; credentials?: RequestCredentials }): ApiClient`, the `openapi-fetch` client whose calls return the data or throw; `class ApiError extends Error { status: number; code: ProblemCode | "NETWORK_ERROR" | "UNKNOWN_ERROR"; detail: string }`; type names re-exported for the web (`CourseSummary`, `CourseDetail`, `CourseOutline`, `Profile`, `Session`, …).
 
 - [ ] **Step 1:** Failing tests with a fake `fetch`: path values are URL-encoded; 204 resolves to `undefined`; a problem body becomes `ApiError` with its code; an HTML 502 page becomes `UNKNOWN_ERROR` with status 502; a rejected fetch becomes `NETWORK_ERROR`; an abort stays an abort; `credentials` and `getHeaders` are passed through.
@@ -322,7 +323,7 @@ Baseline and safety tests; dependencies declared per workspace; Jest through SWC
 ### Task 21: Release 2, drop old data (starts only when the owner confirms release 1 is healthy)
 
 **Files:**
-- Create: `services/api/migrations/{0003_amount_minor,0004_drop_old_columns}.sql`, `infra/tests/amount_minor.rs`
+- Create: `apps/backend/migrations/{0003_amount_minor,0004_drop_old_columns}.sql`, `infra/tests/amount_minor.rs`
 - Modify: `infra/src/postgres/enrollment.rs`, `domain/src/enrollments/money.rs`
 
 - [ ] **Step 1:** Failing migration test: rows `(99, Pending, null)`, `(99, Pending, 5000)`, `(9900, Active, null)` and `(99, Cancelled, null)` all end with `amountMinor` 9900; the column becomes `NOT NULL`; `amount` becomes nullable.

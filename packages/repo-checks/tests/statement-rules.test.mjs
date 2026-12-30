@@ -1,7 +1,7 @@
 import { describe, expect, it } from "@jest/globals";
 import { checkStatements } from "../src/statement-rules.mjs";
 
-const PATH = "services/api/crates/domain/src/a.rs";
+const PATH = "apps/backend/crates/domain/src/a.rs";
 const check = (text) => checkStatements([{ path: PATH, text }]);
 const repeat = (count, text) => Array.from({ length: count }, () => text).join("\n");
 const fn = (body) => `fn busy() {\n${body}\n}`;

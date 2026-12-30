@@ -15,7 +15,7 @@ services:
   migrate:
     build: &build
       context: .
-      dockerfile: services/api/Dockerfile
+      dockerfile: apps/backend/Dockerfile
     command: ["migrate"]
     environment: &environment
       APP_ENV: development
@@ -23,7 +23,7 @@ services:
     depends_on:
       database: { condition: service_healthy }
 
-  api:
+  backend:
     build: *build
     environment: *environment
     ports: ["127.0.0.1:5000:5000"]

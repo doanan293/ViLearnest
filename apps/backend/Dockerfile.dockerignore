@@ -1,0 +1,11 @@
+# Only what the Rust build reads. Secrets never reach an image.
+*
+!Cargo.toml
+!Cargo.lock
+!.cargo
+!.sqlx
+!apps/backend/crates
+!apps/backend/migrations
+!apps/backend/expected-schema.txt
+**/.env
+**/.env.*
