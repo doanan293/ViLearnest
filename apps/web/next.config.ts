@@ -7,9 +7,8 @@ const withNextIntl = createNextIntlPlugin("./src/i18n/request.ts");
 const storage = new URL(process.env.NEXT_PUBLIC_STORAGE_URL || "http://localhost:9000/mock-bucket");
 
 const nextConfig: NextConfig = {
-  env: {
-    PUBLIC_API_URL: process.env.PUBLIC_API_URL || "http://localhost:5000",
-  },
+  // Without a value `env.ts` decides: a default for local work, an error in production.
+  env: process.env.PUBLIC_API_URL ? { PUBLIC_API_URL: process.env.PUBLIC_API_URL } : {},
   // The API client is TypeScript source.
   transpilePackages: ["@vilearnest/api-client"],
   cacheComponents: true,

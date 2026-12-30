@@ -39,8 +39,8 @@ impl SendCode {
         }
     }
 
-    /// Sends a new code, which replaces the earlier one. An unknown address gets the same answer,
-    /// but no mail.
+    /// Sends a new code, which replaces the earlier one. An unknown address, or one that got a code
+    /// a moment ago, gets the same answer, but no mail.
     ///
     /// # Errors
     ///
@@ -55,9 +55,17 @@ impl SendCode {
             code_hash: self.secrets.digest(&code),
             expires_at: StoredCode::end_from(self.clock.now()),
         };
-        self.codes.save(&email, purpose, &stored).await?;
-        self.sender
-            .send(&email, &EmailMessage::with_code(purpose, &code))
-            .await
+        if !self.codes.save(&email, purpose, &stored).await? {
+            return Ok(());
+        }
+        let message = EmailMessage::with_code(purpose, &code);
+        let sent = self.sender.send(&email, &message).await;
+        if sent.is_err() {
+            // Nobody got this code, so the next request need not wait.
+            self.codes
+                .consume(&email, purpose, &stored.code_hash)
+                .await?;
+        }
+        sent
     }
 }

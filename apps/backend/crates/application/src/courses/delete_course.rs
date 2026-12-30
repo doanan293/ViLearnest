@@ -24,7 +24,7 @@ impl DeleteCourse {
     ///
     /// # Errors
     ///
-    /// `ADMIN_REQUIRED` or `COURSE_NOT_FOUND`.
+    /// `ADMIN_REQUIRED`, `COURSE_NOT_FOUND` or `COURSE_HAS_ENROLLMENTS`.
     pub async fn execute(&self, actor: &Actor, id: &CourseId) -> Result<(), AppError> {
         actor.require_admin()?;
         if self.writer.delete(id).await? {

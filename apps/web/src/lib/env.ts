@@ -11,7 +11,7 @@ const storageUrl = z.url().transform((address) => address.replace(/\/+$/, ""));
 
 export const env = createEnv({
   server: {
-    INTERNAL_API_URL: z.url().optional(),
+    INTERNAL_API_URL: isProduction ? z.url() : z.url().optional(),
     PROXY_SHARED_SECRET: isProduction ? secret : secret.default(DEVELOPMENT_PROXY_SECRET),
   },
   client: {
@@ -19,7 +19,7 @@ export const env = createEnv({
   },
   // `next.config.ts` puts it into the browser's code.
   shared: {
-    PUBLIC_API_URL: z.url().default("http://localhost:5000"),
+    PUBLIC_API_URL: isProduction ? z.url() : z.url().default("http://localhost:5000"),
   },
   experimental__runtimeEnv: {
     NEXT_PUBLIC_STORAGE_URL: process.env.NEXT_PUBLIC_STORAGE_URL,

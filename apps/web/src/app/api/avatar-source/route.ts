@@ -1,6 +1,9 @@
 import { NextResponse } from "next/server";
 import { isStorageUrl } from "@/lib/storage-url";
 
+/** Pictures only. An SVG can hold a script, which would run here as if it were ours. */
+const IMAGE_TYPES = new Set(["image/avif", "image/gif", "image/jpeg", "image/png", "image/webp"]);
+
 export async function GET(request: Request) {
   const sourceUrl = new URL(request.url).searchParams.get("url");
   if (!sourceUrl) {
@@ -23,8 +26,9 @@ export async function GET(request: Request) {
     return new NextResponse("Could not load avatar", { status: 502 });
   }
 
-  const contentType = response.headers.get("content-type") ?? "";
-  if (!contentType.startsWith("image/")) {
+  const contentType =
+    response.headers.get("content-type")?.split(";")[0]?.trim().toLowerCase() ?? "";
+  if (!IMAGE_TYPES.has(contentType)) {
     return new NextResponse("Avatar URL did not return an image", { status: 502 });
   }
 
@@ -32,6 +36,7 @@ export async function GET(request: Request) {
     headers: {
       "Cache-Control": "private, max-age=300",
       "Content-Type": contentType,
+      "X-Content-Type-Options": "nosniff",
     },
   });
 }

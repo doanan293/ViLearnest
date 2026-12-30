@@ -1,6 +1,6 @@
 {
   "db_name": "PostgreSQL",
-  "query": "SELECT status::text AS \"status!\", \"checkoutId\" AS checkout_id FROM \"Enrollment\"\n               WHERE id = $1 AND \"userId\" = $2 AND \"courseId\" = $3 FOR UPDATE",
+  "query": "SELECT status::text AS \"status!\", \"checkoutId\" AS checkout_id, amount FROM \"Enrollment\"\n               WHERE id = $1 AND \"userId\" = $2 AND \"courseId\" = $3 FOR UPDATE",
   "describe": {
     "columns": [
       {
@@ -19,6 +19,17 @@
             "name": "checkoutId"
           }
         }
+      },
+      {
+        "ordinal": 2,
+        "name": "amount",
+        "type_info": "Int4",
+        "origin": {
+          "Table": {
+            "table": "\"Enrollment\"",
+            "name": "amount"
+          }
+        }
       }
     ],
     "parameters": {
@@ -30,8 +41,9 @@
     },
     "nullable": [
       null,
-      true
+      true,
+      false
     ]
   },
-  "hash": "8ddf98fcd3396970a7da4d1fdffa9085bb173acd1f68ac6abe8d95269b7d145f"
+  "hash": "7d8d540ccb19ae89a149b6dd609c12d731b037962d389db955ffbe0bb1cdb0e8"
 }

@@ -1,0 +1,20 @@
+meta {
+  name: ADMIN-enrolled course is kept
+  type: http
+  seq: 25
+}
+
+delete {
+  url: {{baseUrl}}/api/v1/admin/courses/{{activeCourseId}}
+}
+
+vars:pre-request {
+  actor: admin
+}
+
+tests {
+  test("refuses to delete a course that a learner has", function() {
+    expect(res.status).to.equal(409);
+    expect(res.body).to.have.property("code", "COURSE_HAS_ENROLLMENTS");
+  });
+}

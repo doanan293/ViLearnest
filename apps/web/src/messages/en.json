@@ -59,6 +59,7 @@
       "title": "Please check your email",
       "description": "We have sent a verification code to your email address. Please open the email and paste the code below.",
       "hint": "Enter the 6-digit code sent to your email",
+      "password": "The password you signed up with",
       "submit": "Verify Email"
     },
     "forgotPassword": {
@@ -339,7 +340,6 @@
     "signedIn": "Signed in successfully!",
     "accountCreated": "Account created! We've sent a verification code to your email.",
     "emailVerified": "Email verified",
-    "emailVerifiedSignIn": "Email verified successfully! Please sign in.",
     "resetCodeSent": "If this email has an account, we've sent a reset code.",
     "passwordReset": "Password reset successfully. Please sign in.",
     "courseCreated": "Course created",
@@ -462,6 +462,7 @@
     "required": "This is required",
     "titleRequired": "Enter a title in English or Vietnamese",
     "fileRequired": "File is required",
+    "wholeNumber": "Enter a whole number",
     "price": "Price must be a positive number",
     "hoursMin": "Duration must be at least {limit} hour",
     "hoursMax": "Duration must be at most {limit} hours",

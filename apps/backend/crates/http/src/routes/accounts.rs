@@ -124,20 +124,31 @@ struct CodeBody {
     code: SecretString,
 }
 
+#[derive(Deserialize, ToSchema)]
+#[serde(deny_unknown_fields)]
+struct VerifyEmailBody {
+    email: String,
+    #[schema(value_type = String)]
+    code: SecretString,
+    /// The one from the sign-up.
+    #[schema(value_type = String)]
+    password: SecretString,
+}
+
 #[utoipa::path(
     post,
     path = "/verify-email",
-    request_body = CodeBody,
+    request_body = VerifyEmailBody,
     responses((status = NO_CONTENT)),
     security(())
 )]
 async fn verify_email(
     State(app): App,
-    ValidJson(body): ValidJson<CodeBody>,
+    ValidJson(body): ValidJson<VerifyEmailBody>,
 ) -> HttpResult<StatusCode> {
     app.accounts
         .verify_email
-        .execute(&body.email, &body.code)
+        .execute(&body.email, &body.code, body.password)
         .await?;
     Ok(StatusCode::NO_CONTENT)
 }

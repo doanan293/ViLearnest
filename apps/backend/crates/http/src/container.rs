@@ -8,11 +8,12 @@ use std::{
 
 use backend_application::{
     accounts::{
-        CodeChecker, SessionStarter, SocialProviders, check_email_exists::CheckEmailExists,
-        finish_social_sign_in::FinishSocialSignIn, get_session::GetSession,
-        reset_password::ResetPassword, send_code::SendCode, sign_in_with_code::SignInWithCode,
-        sign_in_with_password::SignInWithPassword, sign_out::SignOut, sign_up::SignUp,
-        start_social_sign_in::StartSocialSignIn, verify_email::VerifyEmail,
+        CodeChecker, PasswordChecker, SessionStarter, SocialProviders,
+        check_email_exists::CheckEmailExists, finish_social_sign_in::FinishSocialSignIn,
+        get_session::GetSession, reset_password::ResetPassword, send_code::SendCode,
+        sign_in_with_code::SignInWithCode, sign_in_with_password::SignInWithPassword,
+        sign_out::SignOut, sign_up::SignUp, start_social_sign_in::StartSocialSignIn,
+        verify_email::VerifyEmail,
     },
     courses::{
         create_chapter::CreateChapter, create_course::CreateCourse, create_lesson::CreateLesson,
@@ -221,17 +222,14 @@ impl Accounts {
         let secrets = Arc::new(RandomSecrets);
         let hasher = Arc::new(ScryptHasher::new());
         let ids = Arc::new(UuidGenerator);
+        let passwords = PasswordChecker::new(users.clone(), hasher.clone());
         let checker = CodeChecker::new(codes.clone(), secrets.clone(), clock.clone());
         let starter = SessionStarter::new(sessions.clone(), secrets.clone(), clock.clone());
         Self {
             sign_up: SignUp::new(users.clone(), hasher.clone(), ids.clone()),
             send_code: SendCode::new(users.clone(), codes, secrets.clone(), emails, clock.clone()),
-            verify_email: VerifyEmail::new(users.clone(), checker.clone()),
-            sign_in_with_password: SignInWithPassword::new(
-                users.clone(),
-                hasher.clone(),
-                starter.clone(),
-            ),
+            verify_email: VerifyEmail::new(users.clone(), passwords.clone(), checker.clone()),
+            sign_in_with_password: SignInWithPassword::new(passwords, starter.clone()),
             sign_in_with_code: SignInWithCode::new(users.clone(), checker.clone(), starter.clone()),
             start_social_sign_in: StartSocialSignIn::new(social.clone(), secrets.clone(), origins),
             finish_social_sign_in: FinishSocialSignIn::new(social, users.clone(), ids, starter),

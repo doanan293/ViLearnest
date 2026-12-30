@@ -1,4 +1,5 @@
 import { spawn, spawnSync } from "node:child_process";
+import { rmSync } from "node:fs";
 import { createRequire } from "node:module";
 import { dirname, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
@@ -69,6 +70,8 @@ async function main() {
   } else if (name === "web") {
     const next = createRequire(import.meta.url).resolve("next/dist/bin/next");
     const cwd = resolve(root, "apps/web");
+    // A build with other settings leaves modules here that lack `EXPOSE_TESTING_API`.
+    rmSync(resolve(cwd, ".next/cache/webpack"), { recursive: true, force: true });
     if (await run(process.execPath, [next, "build", "--webpack"], cwd, servers.web)) {
       await run(
         process.execPath,

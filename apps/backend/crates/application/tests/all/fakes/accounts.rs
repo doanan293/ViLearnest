@@ -11,7 +11,7 @@ use std::{
 use async_trait::async_trait;
 use backend_domain::{
     accounts::{
-        code::{CodePurpose, EmailMessage, MAX_ATTEMPTS, StoredCode},
+        code::{CodePurpose, EmailMessage, MAX_ATTEMPTS, RESEND_WAIT, StoredCode},
         email::Email,
         password::Password,
         ports::{
@@ -189,10 +189,16 @@ impl CodeRepository for FakeAccounts {
         email: &Email,
         purpose: CodePurpose,
         code: &StoredCode,
-    ) -> Result<(), AppError> {
+    ) -> Result<bool, AppError> {
         let key = (email.to_string(), purpose);
-        self.codes.lock().unwrap().insert(key, (code.clone(), 0));
-        Ok(())
+        let mut codes = self.codes.lock().unwrap();
+        let is_early = codes
+            .get(&key)
+            .is_some_and(|(old, _)| old.expires_at > code.expires_at - RESEND_WAIT);
+        if !is_early {
+            codes.insert(key, (code.clone(), 0));
+        }
+        Ok(!is_early)
     }
 
     async fn take_attempt(

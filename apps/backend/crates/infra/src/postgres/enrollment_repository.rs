@@ -82,7 +82,8 @@ impl EnrollmentRepository for PgEnrollmentRepository {
         row.map(Enrollment::try_from).transpose()
     }
 
-    /// Keeps `checkoutId`, so that an old payment cannot open a course that was taken away.
+    /// Keeps `checkoutId`, and gives a cancelled enrollment a new id, so that no old payment can open a
+    /// course that was taken away.
     async fn start_pending(
         &self,
         user: &UserId,
@@ -94,7 +95,8 @@ impl EnrollmentRepository for PgEnrollmentRepository {
             r#"INSERT INTO "Enrollment" AS e (id, "userId", "courseId", amount, "amountMinor")
                VALUES (gen_random_uuid()::text, $1, $2, $3, $4)
                ON CONFLICT ("userId", "courseId") DO UPDATE
-               SET amount = $3, "amountMinor" = $4, status = 'Pending'
+               SET amount = $3, "amountMinor" = $4, status = 'Pending',
+                   id = CASE WHEN e.status = 'Cancelled' THEN excluded.id ELSE e.id END
                WHERE e.status <> 'Active'"#,
             user.as_str(),
             course.as_str(),
@@ -112,7 +114,7 @@ impl EnrollmentRepository for PgEnrollmentRepository {
         let mut transaction = self.pool.begin().await.map_err(database_error)?;
         // The lock makes a second report of the same payment wait for the first.
         let row = sqlx::query!(
-            r#"SELECT status::text AS "status!", "checkoutId" AS checkout_id FROM "Enrollment"
+            r#"SELECT status::text AS "status!", "checkoutId" AS checkout_id, amount FROM "Enrollment"
                WHERE id = $1 AND "userId" = $2 AND "courseId" = $3 FOR UPDATE"#,
             checkout.enrollment_id.as_str(),
             checkout.user_id.as_str(),
@@ -126,8 +128,10 @@ impl EnrollmentRepository for PgEnrollmentRepository {
         };
         let is_used = row.checkout_id.as_ref() == Some(&checkout.id);
         match EnrollmentStatus::parse(&row.status) {
-            // Rows of the old API do not say which checkout paid for them.
-            Some(EnrollmentStatus::Active) if is_used || row.checkout_id.is_none() => {
+            // Rows of the old API do not say which checkout paid for them. Nobody paid for free ones.
+            Some(EnrollmentStatus::Active)
+                if is_used || (row.checkout_id.is_none() && row.amount > 0) =>
+            {
                 return Ok(Activation::AlreadyActive);
             }
             Some(EnrollmentStatus::Active) => return Ok(Activation::PaidTwice),

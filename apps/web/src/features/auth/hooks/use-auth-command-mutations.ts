@@ -5,6 +5,7 @@ import type {
   ResetPasswordBody,
   SignUpBody,
   SocialSignInBody,
+  VerifyEmailBody,
 } from "@vilearnest/api-client";
 import { browserApi } from "@/lib/api/browser";
 
@@ -73,10 +74,15 @@ export function useResetPasswordMutation() {
   });
 }
 
-/** Confirms an email address with an emailed code. */
+/** Confirms the email address of a new account with an emailed code, and signs in. */
 export function useVerifyEmailMutation() {
   return useMutation({
-    mutationFn: (body: CodeBody) => browserApi.POST("/api/v1/auth/verify-email", { body }),
+    mutationFn: async (body: VerifyEmailBody) => {
+      const { email, password } = body;
+      await browserApi.POST("/api/v1/auth/verify-email", { body });
+      await browserApi.POST("/api/v1/auth/sign-in/password", { body: { email, password } });
+    },
+    onSuccess: useRefreshAfterSignIn(),
   });
 }
 

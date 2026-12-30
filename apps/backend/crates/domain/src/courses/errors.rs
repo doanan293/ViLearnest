@@ -25,3 +25,12 @@ pub fn lesson_not_found() -> AppError {
 pub fn slug_taken() -> AppError {
     AppError::conflict("COURSE_SLUG_TAKEN", "Another course uses this slug")
 }
+
+/// Learners have the course, so it cannot go away.
+#[must_use]
+pub fn course_has_enrollments() -> AppError {
+    AppError::conflict(
+        "COURSE_HAS_ENROLLMENTS",
+        "The course has enrollments, which would be lost",
+    )
+}

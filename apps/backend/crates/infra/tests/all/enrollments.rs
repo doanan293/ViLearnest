@@ -165,10 +165,25 @@ async fn an_old_payment_does_not_bring_back_a_cancelled_course(pool: PgPool) {
     desk.execute(r#"UPDATE "Enrollment" SET status = 'Cancelled'"#)
         .await;
     assert_eq!(desk.activate(&checkout).await, Activation::Missing);
+    // Not even for a row of the old API, which does not say which checkout paid for it.
+    desk.execute(r#"UPDATE "Enrollment" SET "checkoutId" = NULL"#)
+        .await;
     let second = desk.paid("cs_2").await;
-    assert_eq!(desk.activate(&checkout).await, Activation::AlreadyActive);
+    assert_eq!(desk.activate(&checkout).await, Activation::Missing);
     assert_eq!(desk.row().await.0, "Pending");
     assert_eq!(desk.activate(&second).await, Activation::Activated);
+}
+
+#[sqlx::test(migrations = "../../migrations")]
+async fn paying_for_a_course_that_became_free_is_reported(pool: PgPool) {
+    let desk = Desk::new(pool).await;
+    let checkout = desk.paid("cs_1").await;
+    desk.repository
+        .activate_free(&desk.an, &desk.rust)
+        .await
+        .unwrap();
+    assert_eq!(desk.activate(&checkout).await, Activation::PaidTwice);
+    assert_eq!(desk.row().await, row("Active", 0, 0, None));
 }
 
 #[sqlx::test(migrations = "../../migrations")]

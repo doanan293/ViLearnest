@@ -18,8 +18,12 @@ use backend_domain::{
     accounts::{
         code::CodePurpose,
         email::Email,
-        errors::{invalid_code, user_banned},
-        ports::{CodeRepository, SecretGenerator, SessionRepository, SocialProvider},
+        errors::{invalid_code, invalid_credentials, user_banned},
+        password::Password,
+        ports::{
+            CodeRepository, Credentials, PasswordHasher, SecretGenerator, SessionRepository,
+            SocialProvider, UserRepository,
+        },
         session::{NewSession, Session},
         social::ProviderName,
         user::User,
@@ -43,6 +47,40 @@ impl SocialProviders {
         match name {
             ProviderName::Google => self.google.as_ref(),
             ProviderName::GitHub => self.github.as_ref(),
+        }
+    }
+}
+
+/// Checks passwords for the use cases that ask for one.
+#[derive(Clone)]
+pub struct PasswordChecker {
+    users: Arc<dyn UserRepository>,
+    hasher: Arc<dyn PasswordHasher>,
+}
+
+impl PasswordChecker {
+    /// Needs the stored users and password hashing.
+    pub fn new(users: Arc<dyn UserRepository>, hasher: Arc<dyn PasswordHasher>) -> Self {
+        Self { users, hasher }
+    }
+
+    /// The user behind an address and a password. An unknown address takes as long as a wrong
+    /// password, and gives the same error.
+    async fn check(&self, email: &Email, password: SecretString) -> Result<User, AppError> {
+        let password = Password::parse(password).map_err(|_| invalid_credentials())?;
+        let found = self.users.find_credentials(email).await?;
+        let Some(Credentials {
+            user,
+            password_hash: Some(hash),
+        }) = found
+        else {
+            self.hasher.hash(&password).await?;
+            return Err(invalid_credentials());
+        };
+        if self.hasher.verify(&password, &hash).await? {
+            Ok(user)
+        } else {
+            Err(invalid_credentials())
         }
     }
 }

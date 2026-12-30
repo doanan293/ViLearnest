@@ -3,7 +3,7 @@
 use async_trait::async_trait;
 use backend_domain::{
     accounts::{
-        code::{CodePurpose, MAX_ATTEMPTS, StoredCode},
+        code::{CodePurpose, MAX_ATTEMPTS, RESEND_WAIT, StoredCode},
         email::Email,
         ports::CodeRepository,
     },
@@ -34,21 +34,23 @@ impl CodeRepository for PgCodeRepository {
         email: &Email,
         purpose: CodePurpose,
         code: &StoredCode,
-    ) -> Result<(), AppError> {
-        sqlx::query!(
-            r#"INSERT INTO "EmailCode" (email, purpose, "codeHash", "expiresAt")
+    ) -> Result<bool, AppError> {
+        let saved = sqlx::query!(
+            r#"INSERT INTO "EmailCode" AS e (email, purpose, "codeHash", "expiresAt")
                VALUES ($1, $2, $3, $4)
                ON CONFLICT (email, purpose) DO UPDATE
-               SET "codeHash" = excluded."codeHash", "expiresAt" = excluded."expiresAt", attempts = 0"#,
+               SET "codeHash" = excluded."codeHash", "expiresAt" = excluded."expiresAt", attempts = 0
+               WHERE e."expiresAt" <= $5"#,
             email.as_str(),
             purpose.as_str(),
             code.code_hash,
-            to_column(code.expires_at)
+            to_column(code.expires_at),
+            to_column(code.expires_at - RESEND_WAIT)
         )
         .execute(&self.pool)
         .await
-        .map(drop)
-        .map_err(database_error)
+        .map_err(database_error)?;
+        Ok(saved.rows_affected() == 1)
     }
 
     async fn take_attempt(

@@ -47,7 +47,8 @@ pub trait CourseWriter: Send + Sync {
     /// Replaces what is written about a course. Fails like `create`.
     async fn update(&self, id: &CourseId, draft: &CourseDraft) -> Result<bool, AppError>;
 
-    /// Removes a course with its chapters, lessons, enrollments and progress.
+    /// Removes a course with its chapters and lessons. Fails with `COURSE_HAS_ENROLLMENTS` when
+    /// somebody has it or is about to pay for it.
     async fn delete(&self, id: &CourseId) -> Result<bool, AppError>;
 
     /// Adds a chapter after the others and returns its position.

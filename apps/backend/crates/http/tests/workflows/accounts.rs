@@ -26,7 +26,7 @@ async fn a_new_user_signs_up_confirms_and_signs_in(pool: PgPool) {
         .post("/api/v1/auth/codes", body)
         .await
         .expect(StatusCode::NO_CONTENT);
-    let body = json!({ "email": EMAIL, "code": api.code() });
+    let body = json!({ "email": EMAIL, "code": api.code(), "password": PASSWORD });
     browser
         .post("/api/v1/auth/verify-email", body)
         .await

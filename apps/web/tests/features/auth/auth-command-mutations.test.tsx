@@ -88,14 +88,15 @@ describe("signing in", () => {
     await result.current.social.mutateAsync({ provider: "google", ...pages });
     await result.current.requestReset.mutateAsync({ email: "AN@example.com" });
     await result.current.reset.mutateAsync({ email: "AN@example.com", code, password });
-    await result.current.verify.mutateAsync({ email, code });
+    await result.current.verify.mutateAsync({ email, code, password });
     await result.current.withCode.mutateAsync({ email, code });
 
     expect(apiMock.POST.mock.calls).toEqual([
       ["/api/v1/auth/sign-in/social", { body: { provider: "google", ...pages } }],
       ["/api/v1/auth/codes", { body: { email, purpose: "reset-password" } }],
       ["/api/v1/auth/reset-password", { body: { email, code, password } }],
-      ["/api/v1/auth/verify-email", { body: { email, code } }],
+      ["/api/v1/auth/verify-email", { body: { email, code, password } }],
+      ["/api/v1/auth/sign-in/password", { body: { email, password } }],
       ["/api/v1/auth/sign-in/code", { body: { email, code } }],
     ]);
   });

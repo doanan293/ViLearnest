@@ -83,13 +83,14 @@ pub trait UserRepository: Send + Sync {
 /// Stores one code per address and purpose.
 #[async_trait]
 pub trait CodeRepository: Send + Sync {
-    /// Stores a code in place of the earlier one.
+    /// Stores a code in place of the earlier one. Returns `false` and changes nothing when that one
+    /// is younger than `RESEND_WAIT`.
     async fn save(
         &self,
         email: &Email,
         purpose: CodePurpose,
         code: &StoredCode,
-    ) -> Result<(), AppError>;
+    ) -> Result<bool, AppError>;
 
     /// Counts one try and returns the code, or nothing when there is none or no try is left.
     async fn take_attempt(

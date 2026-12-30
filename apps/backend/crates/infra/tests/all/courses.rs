@@ -398,6 +398,13 @@ async fn deleting_takes_what_is_inside_and_leaves_the_neighbours(pool: PgPool) {
     );
     assert_eq!(shelf.lessons("a").await, ["a21", "a22"]);
     assert_eq!(shelf.learning.completed(&user).await.unwrap().len(), 2);
+    let refused = shelf.writer.delete(&CourseId::new("a")).await.unwrap_err();
+    assert_eq!(refused.code, "COURSE_HAS_ENROLLMENTS");
+    assert_eq!(shelf.learning.completed(&user).await.unwrap().len(), 2);
+    sqlx::query(r#"DELETE FROM "Enrollment" WHERE "courseId" = 'a'"#)
+        .execute(&shelf.pool)
+        .await
+        .unwrap();
     assert!(shelf.writer.delete(&CourseId::new("a")).await.unwrap());
     let left = shelf.learning.completed(&user).await.unwrap();
     assert_eq!(left.into_iter().collect::<Vec<_>>(), [LessonId::new("b11")]);

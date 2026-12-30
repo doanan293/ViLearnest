@@ -4,7 +4,7 @@ use async_trait::async_trait;
 use backend_domain::{
     courses::{
         course::{CourseDraft, LessonChanges, NewCourse},
-        errors::slug_taken,
+        errors::{course_has_enrollments, slug_taken},
         ordering::{OrderItem, validate_order},
         ports::CourseWriter,
     },
@@ -28,6 +28,24 @@ impl PgCourseWriter {
     pub fn new(pool: PgPool) -> Self {
         Self { pool }
     }
+}
+
+/// Fails when somebody has the course, or is about to pay for it.
+pub(super) async fn refuse_enrolled(
+    connection: &mut PgConnection,
+    course: &str,
+) -> Result<(), AppError> {
+    let is_taken = sqlx::query_scalar!(
+        r#"SELECT EXISTS (SELECT FROM "Enrollment" WHERE "courseId" = $1) AS "is_taken!""#,
+        course
+    )
+    .fetch_one(connection)
+    .await
+    .map_err(database_error)?;
+    if is_taken {
+        return Err(course_has_enrollments());
+    }
+    Ok(())
 }
 
 fn was_found(result: Result<PgQueryResult, sqlx::Error>) -> Result<bool, AppError> {
@@ -140,8 +158,20 @@ impl CourseWriter for PgCourseWriter {
     }
 
     async fn delete(&self, id: &CourseId) -> Result<bool, AppError> {
+        let mut transaction = self.pool.begin().await.map_err(database_error)?;
+        // The lock keeps everybody from enrolling until the course is gone.
+        sqlx::query!(
+            r#"SELECT id FROM "Course" WHERE id = $1 FOR UPDATE"#,
+            id.as_str()
+        )
+        .fetch_optional(&mut *transaction)
+        .await
+        .map_err(database_error)?;
+        refuse_enrolled(&mut transaction, id.as_str()).await?;
         let query = sqlx::query!(r#"DELETE FROM "Course" WHERE id = $1"#, id.as_str());
-        was_found(query.execute(&self.pool).await)
+        let found = was_found(query.execute(&mut *transaction).await)?;
+        transaction.commit().await.map_err(database_error)?;
+        Ok(found)
     }
 
     async fn add_chapter(

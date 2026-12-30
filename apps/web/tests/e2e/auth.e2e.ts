@@ -42,11 +42,16 @@ test("a new learner signs up, enters the emailed code and signs in", async ({
   await page.getByRole("button", { name: "Tạo tài khoản" }).click();
 
   await expect(page).toHaveURL(/\/vi\/verify-request/);
-  await page.getByRole("textbox").fill(await readCode(email, "verify-email"));
-  await page.getByRole("button", { name: "Xác minh email" }).click();
-
-  await expect(page).toHaveURL(/\/vi\/login/);
-  await fillSignIn(page, email, password);
+  await page
+    .getByRole("textbox")
+    .first()
+    .fill(await readCode(email, "verify-email"));
+  const confirm = page.getByRole("button", { name: "Xác minh email" });
+  await page.getByLabel("Mật khẩu bạn vừa đăng ký").fill("somebody-else");
+  await confirm.click();
+  await expect(page.getByText("Email hoặc mật khẩu không đúng")).toBeVisible();
+  await page.getByLabel("Mật khẩu bạn vừa đăng ký").fill(password);
+  await confirm.click();
   await expect(page).toHaveURL(/\/vi$/);
   await page.goto("/vi/dashboard");
   await expect(page).toHaveURL(/\/vi\/dashboard/);

@@ -2,7 +2,7 @@
 
 use backend_domain::{
     accounts::{
-        code::{CodePurpose, StoredCode},
+        code::{CodePurpose, RESEND_WAIT, StoredCode},
         email::Email,
         ports::{CodeRepository, NewUser, SecretGenerator, SessionRepository, UserRepository},
         session::Session,
@@ -218,7 +218,14 @@ async fn ten_guesses_at_once_use_exactly_three_attempts(pool: PgPool) {
     }
     let allowed: Vec<_> = guesses.join_all().await.into_iter().flatten().collect();
     assert_eq!(allowed, vec![code.clone(); 3]);
-    codes.save(&email(), PURPOSE, &code).await.unwrap();
+    for (wait, is_saved) in [(RESEND_WAIT - Duration::SECOND, false), (RESEND_WAIT, true)] {
+        let next = StoredCode {
+            code_hash: "next".to_owned(),
+            expires_at: code.expires_at + wait,
+        };
+        let saved = codes.save(&email(), PURPOSE, &next).await.unwrap();
+        assert_eq!(saved, is_saved);
+    }
     assert!(
         codes
             .take_attempt(&email(), PURPOSE)

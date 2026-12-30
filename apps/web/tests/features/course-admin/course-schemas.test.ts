@@ -26,6 +26,12 @@ describe("bilingual course schemas", () => {
     expect(courseSchema.safeParse({ ...course, titleVi: "Khóa A" }).success).toBe(true);
   });
 
+  it.each(["price", "duration"])("rejects a %s with decimals, on its field", (name) => {
+    const result = courseSchema.safeParse({ ...course, titleVi: "Khóa A", [name]: "49.5" });
+
+    expect(result.error?.issues).toMatchObject([{ path: [name], message: "wholeNumber" }]);
+  });
+
   it("rejects a course with no title in either language on titleEn", () => {
     const result = courseSchema.safeParse(course);
 

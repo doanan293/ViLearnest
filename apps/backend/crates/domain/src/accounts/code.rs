@@ -5,6 +5,9 @@ use time::{Duration, OffsetDateTime};
 
 /// How often a code may be tried, right or wrong.
 pub const MAX_ATTEMPTS: i32 = 3;
+/// How long an address waits for its next code. It limits the mail that others can cause, and the
+/// guesses, because each code brings new attempts.
+pub const RESEND_WAIT: Duration = Duration::minutes(1);
 const LIFETIME: Duration = Duration::minutes(5);
 const CODE_HTML: &str = include_str!("code-email.html");
 

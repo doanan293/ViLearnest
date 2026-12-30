@@ -59,6 +59,7 @@
       "title": "Vui lòng kiểm tra email",
       "description": "Chúng tôi đã gửi mã xác minh đến địa chỉ email của bạn. Hãy mở email và nhập mã bên dưới.",
       "hint": "Nhập mã 6 chữ số đã gửi đến email của bạn",
+      "password": "Mật khẩu bạn vừa đăng ký",
       "submit": "Xác minh email"
     },
     "forgotPassword": {
@@ -339,7 +340,6 @@
     "signedIn": "Đăng nhập thành công!",
     "accountCreated": "Tài khoản đã được tạo! Chúng tôi đã gửi mã xác minh đến email của bạn.",
     "emailVerified": "Email đã được xác minh",
-    "emailVerifiedSignIn": "Email đã được xác minh thành công! Vui lòng đăng nhập.",
     "resetCodeSent": "Nếu email này có tài khoản, chúng tôi đã gửi mã đặt lại.",
     "passwordReset": "Đặt lại mật khẩu thành công. Vui lòng đăng nhập.",
     "courseCreated": "Đã tạo khóa học",
@@ -462,6 +462,7 @@
     "required": "Không được để trống",
     "titleRequired": "Hãy nhập tiêu đề bằng tiếng Anh hoặc tiếng Việt",
     "fileRequired": "Hãy tải tệp lên",
+    "wholeNumber": "Hãy nhập số nguyên",
     "price": "Giá phải là số dương",
     "hoursMin": "Thời lượng ít nhất {limit} giờ",
     "hoursMax": "Thời lượng tối đa {limit} giờ",

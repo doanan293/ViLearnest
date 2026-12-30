@@ -175,10 +175,10 @@
         "purpose": "deletes the owned course and remaining descendants"
       },
       {
-        "id": "05-admin-courses/25-delete-fixture-course",
+        "id": "05-admin-courses/25-enrolled-course-is-kept",
         "layer": "bruno",
-        "files": ["05-admin-courses/25-delete-fixture-course.bru"],
-        "purpose": "deletes the owned course with learner enrollments"
+        "files": ["05-admin-courses/25-enrolled-course-is-kept.bru"],
+        "purpose": "refuses to delete a course that a learner has"
       },
       {
         "id": "05-admin-courses/34-LEARN-denied-delete-course",
@@ -1060,10 +1060,10 @@
     "access": "session",
     "scenarios": [
       {
-        "id": "05-admin-courses/26-learner-enrollment-after-delete",
+        "id": "05-admin-courses/26-learner-enrollment-is-kept",
         "layer": "bruno",
-        "files": ["05-admin-courses/26-learner-enrollment-after-delete.bru"],
-        "purpose": "course deletion removes the learner enrollment"
+        "files": ["05-admin-courses/26-learner-enrollment-is-kept.bru"],
+        "purpose": "the learner still has the course"
       },
       {
         "id": "05-admin-courses/80-AUTH-anonymous-get-enrollments",

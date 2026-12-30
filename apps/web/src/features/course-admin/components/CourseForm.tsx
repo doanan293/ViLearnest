@@ -4,7 +4,14 @@ import { Loader2, PlusIcon } from "lucide-react";
 import { useTranslations } from "next-intl";
 import { type Control, type Resolver, useForm } from "react-hook-form";
 import { Button } from "@/components/ui/button";
-import { Form, FormControl, FormField, FormItem, FormLabel } from "@/components/ui/form";
+import {
+  Form,
+  FormControl,
+  FormField,
+  FormItem,
+  FormLabel,
+  FormMessage,
+} from "@/components/ui/form";
 import { Input } from "@/components/ui/input";
 import { Select, SelectContent, SelectItem, SelectTrigger } from "@/components/ui/select";
 import { useFormResolver } from "@/hooks/use-form-resolver";
@@ -75,6 +82,7 @@ function NumberField({
           <FormControl>
             <Input placeholder={placeholder} type="number" {...field} />
           </FormControl>
+          <FormMessage />
         </FormItem>
       )}
     />

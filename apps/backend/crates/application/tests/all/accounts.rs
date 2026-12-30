@@ -7,11 +7,11 @@ use crate::fakes::{
     accounts::{FakeAccounts, FakeHasher, FakeInbox, FakeProvider, FakeSecrets},
 };
 use backend_application::accounts::{
-    CodeChecker, SessionStarter, SocialProviders, check_email_exists::CheckEmailExists,
-    finish_social_sign_in::FinishSocialSignIn, get_session::GetSession,
-    reset_password::ResetPassword, send_code::SendCode, sign_in_with_code::SignInWithCode,
-    sign_in_with_password::SignInWithPassword, sign_out::SignOut, sign_up::SignUp,
-    verify_email::VerifyEmail,
+    CodeChecker, PasswordChecker, SessionStarter, SocialProviders,
+    check_email_exists::CheckEmailExists, finish_social_sign_in::FinishSocialSignIn,
+    get_session::GetSession, reset_password::ResetPassword, send_code::SendCode,
+    sign_in_with_code::SignInWithCode, sign_in_with_password::SignInWithPassword,
+    sign_out::SignOut, sign_up::SignUp, verify_email::VerifyEmail,
 };
 use backend_domain::{
     accounts::{
@@ -94,14 +94,18 @@ impl World {
         self.inbox.code_for(EMAIL)
     }
 
-    async fn verify(&self, code: &SecretString) -> Result<(), AppError> {
-        VerifyEmail::new(self.store.clone(), self.checker())
-            .execute(EMAIL, code)
+    fn passwords(&self) -> PasswordChecker {
+        PasswordChecker::new(self.store.clone(), self.hasher.clone())
+    }
+
+    async fn verify(&self, code: &SecretString, password: &str) -> Result<(), AppError> {
+        VerifyEmail::new(self.store.clone(), self.passwords(), self.checker())
+            .execute(EMAIL, code, password.into())
             .await
     }
 
     async fn sign_in(&self, email: &str, password: &str) -> Result<NewSession, AppError> {
-        SignInWithPassword::new(self.store.clone(), self.hasher.clone(), self.starter())
+        SignInWithPassword::new(self.passwords(), self.starter())
             .execute(email, password.into())
             .await
     }
@@ -167,12 +171,43 @@ async fn a_new_user_confirms_the_address_and_signs_in() {
         "EMAIL_NOT_VERIFIED"
     );
     let code = world.code(Verify).await;
-    world.verify(&code).await.unwrap();
+    world.verify(&code, PASSWORD).await.unwrap();
     let session = world.sign_in(EMAIL, PASSWORD).await.unwrap();
     assert_eq!(
         world.session(&session.token).await,
         Some((EMAIL.to_owned(), true))
     );
+}
+
+#[tokio::test]
+async fn nobody_can_prepare_an_account_for_somebody_else() {
+    let world = World::new();
+    world.sign_up(EMAIL, "of the attacker").await.unwrap();
+    let code = world.code(Verify).await;
+    assert_eq!(
+        code_of(world.verify(&code, PASSWORD).await),
+        "INVALID_CREDENTIALS"
+    );
+    assert_eq!(
+        code_of(world.sign_in(EMAIL, "of the attacker").await),
+        "EMAIL_NOT_VERIFIED"
+    );
+    // A typing mistake does not cost the code.
+    assert!(world.verify(&code, "of the attacker").await.is_ok());
+}
+
+#[tokio::test]
+async fn an_address_waits_a_minute_for_its_next_mail() {
+    let world = World::with_user().await;
+    let code = world.code(SignIn).await;
+    world.clock.advance(Duration::MINUTE - Duration::SECOND);
+    world.send(EMAIL, SignIn).await.unwrap();
+    assert_eq!(world.inbox.count(), 1);
+    world.send(EMAIL, Reset).await.unwrap();
+    assert_eq!(world.inbox.count(), 2, "another purpose has its own time");
+    assert!(world.sign_in_with(&code).await.is_ok());
+    world.send(EMAIL, SignIn).await.unwrap();
+    assert_eq!(world.inbox.count(), 3, "a used code needs no wait");
 }
 
 #[tokio::test]
@@ -229,6 +264,7 @@ async fn a_code_stops_after_three_wrong_tries() {
         );
     }
     assert_eq!(code_of(world.sign_in_with(&code).await), "INVALID_CODE");
+    world.clock.advance(Duration::MINUTE);
     let code = world.code(SignIn).await;
     assert!(
         world.sign_in_with(&code).await.is_ok(),
@@ -240,6 +276,7 @@ async fn a_code_stops_after_three_wrong_tries() {
 async fn a_new_code_replaces_the_old_one() {
     let world = World::with_user().await;
     let old = world.code(SignIn).await;
+    world.clock.advance(Duration::MINUTE);
     let new = world.code(SignIn).await;
     assert_eq!(code_of(world.sign_in_with(&old).await), "INVALID_CODE");
     assert!(world.sign_in_with(&new).await.is_ok());

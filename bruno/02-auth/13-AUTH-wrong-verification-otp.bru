@@ -17,7 +17,8 @@ headers {
 body:json {
   {
     "email": "{{learnerAEmail}}",
-    "code": "000000"
+    "code": "000000",
+    "password": "{{learnerAPassword}}"
   }
 }
 
@@ -29,7 +30,8 @@ script:pre-request {
   const otp = bru.getVar("learnerAVerificationOtp");
   req.setBody(JSON.stringify({
     email: bru.getVar("learnerAEmail"),
-    code: otp === "000000" ? "000001" : "000000"
+    code: otp === "000000" ? "000001" : "000000",
+    password: bru.getVar("learnerAPassword")
   }), { raw: true });
 }
 

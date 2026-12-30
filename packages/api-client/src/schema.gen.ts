@@ -947,6 +947,12 @@ export interface components {
             phoneVerified: boolean;
             role: components["schemas"]["Role"];
         };
+        VerifyEmailBody: {
+            code: string;
+            email: string;
+            /** @description The one from the sign-up. */
+            password: string;
+        };
         WebhookReceived: {
             received: boolean;
         };
@@ -1009,6 +1015,7 @@ export type UploadPurpose = components['schemas']['UploadPurpose'];
 export type UploadTicket = components['schemas']['UploadTicket'];
 export type UserProfile = components['schemas']['UserProfile'];
 export type UserSummary = components['schemas']['UserSummary'];
+export type VerifyEmailBody = components['schemas']['VerifyEmailBody'];
 export type WebhookReceived = components['schemas']['WebhookReceived'];
 export type $defs = Record<string, never>;
 export interface operations {
@@ -2959,7 +2966,7 @@ export interface operations {
         };
         requestBody: {
             content: {
-                "application/json": components["schemas"]["CodeBody"];
+                "application/json": components["schemas"]["VerifyEmailBody"];
             };
         };
         responses: {

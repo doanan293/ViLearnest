@@ -2451,7 +2451,7 @@
           "content": {
             "application/json": {
               "schema": {
-                "$ref": "#/components/schemas/CodeBody"
+                "$ref": "#/components/schemas/VerifyEmailBody"
               }
             }
           },
@@ -5192,6 +5192,27 @@
             "$ref": "#/components/schemas/Role"
           }
         }
+      },
+      "VerifyEmailBody": {
+        "type": "object",
+        "required": [
+          "email",
+          "code",
+          "password"
+        ],
+        "properties": {
+          "code": {
+            "type": "string"
+          },
+          "email": {
+            "type": "string"
+          },
+          "password": {
+            "type": "string",
+            "description": "The one from the sign-up."
+          }
+        },
+        "additionalProperties": false
       },
       "WebhookReceived": {
         "type": "object",

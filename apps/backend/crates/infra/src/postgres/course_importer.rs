@@ -13,7 +13,10 @@ use backend_domain::{
 use sqlx::{PgConnection, PgPool};
 use uuid::Uuid;
 
-use super::{course_writer::CourseRows, rows::database_error};
+use super::{
+    course_writer::{CourseRows, refuse_enrolled},
+    rows::database_error,
+};
 
 /// Works on the tables `Course`, `Chapter` and `Lesson`.
 #[derive(Clone, Debug)]
@@ -44,17 +47,7 @@ async fn lock_replaceable(
     let Some(id) = id else {
         return Ok(None);
     };
-    let is_taken = sqlx::query_scalar!(
-        r#"SELECT EXISTS (SELECT FROM "Enrollment" WHERE "courseId" = $1) AS "is_taken!""#,
-        id
-    )
-    .fetch_one(connection)
-    .await
-    .map_err(database_error)?;
-    if is_taken {
-        let detail = format!("{slug} has enrollments, which would be lost");
-        return Err(AppError::conflict("COURSE_HAS_ENROLLMENTS", detail));
-    }
+    refuse_enrolled(connection, &id).await?;
     Ok(Some(id))
 }
 
