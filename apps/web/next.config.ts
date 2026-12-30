@@ -1,3 +1,4 @@
+import { readdirSync } from "node:fs";
 import type { NextConfig } from "next";
 import createNextIntlPlugin from "next-intl/plugin";
 
@@ -9,6 +10,10 @@ const nextConfig: NextConfig = {
   },
   // The API client is TypeScript source.
   transpilePackages: ["@vilearnest/api-client"],
+  experimental: {
+    // A page loads only what it takes from a feature, not everything that the feature offers.
+    optimizePackageImports: readdirSync("src/features").map((name) => `@/features/${name}`),
+  },
   images: {
     remotePatterns: [{ hostname: "andv-lms.t3.storage.dev", port: "", protocol: "https" }],
   },
