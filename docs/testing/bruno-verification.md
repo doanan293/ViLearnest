@@ -163,5 +163,5 @@ Run on 2026-12-30 against `apps/backend` and a new local database:
 | Suites | Result |
 | --- | --- |
 | `core` (system, auth, profile, public courses, admin courses, learning access) | All 162 requests passed, nothing left after cleanup |
-| `storage`, against a local MinIO container | All 21 requests passed; both files were really uploaded, read back and deleted |
+| `storage`, against a local S3-compatible container | All 21 requests passed; both files were really uploaded, read back and deleted |
 | `payment` | Not run: it needs a Stripe test key. The Rust tests cover the same cases with a fake Stripe |

@@ -87,4 +87,4 @@ npm run test:bruno:integration
 npm run test:api:coverage -- --evidence .bruno-reports/evidence.json
 ```
 
-The coverage check compares the operations in `apps/backend/openapi.json` with the actual Bruno files. It requires explicit exclusions and detects stale references and wrong methods. Without supplied execution evidence, its generated report says `not-run`. Ordering, progress and concurrent payments are covered by the Rust tests, see `docs/testing/rust-test-map.md`.
+The coverage check compares the operations in `apps/backend/openapi.json` with the actual Bruno files. It requires explicit exclusions and detects stale references and wrong methods. Without supplied execution evidence, its generated report says `not-run`. Ordering, progress and concurrent payments are covered by the Rust tests in `apps/backend/crates`.

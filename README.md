@@ -183,9 +183,7 @@ Ensure your S3 bucket (or Cloudflare R2 bucket) has appropriate CORS (Cross-Orig
 ```
 
 ### 🌐 Deploying to Production
-1.  **Frontend (Next.js)**: Connect your GitHub repository to [Vercel](https://vercel.com). Configure all environment variables and build using `npm run build`.
-2.  **API**: `apps/backend/Dockerfile` builds one image with the server and `migrate`. Run it on any host for containers, with the variables of `.env.example`; migrate first, with the direct address of the database.
-3.  Set `API_BASE_URL` and the web's `PUBLIC_API_URL` to the address of the web app, `INTERNAL_API_URL` to the address of the API, and the same `PROXY_SHARED_SECRET` in both.
+The API (`apps/backend`, a container) and the web (`apps/web`, Next.js) are two projects on Vercel. [The release runbook](docs/release-runbook.md) has the settings, the order and how to undo a release.
 
 ---
 
@@ -221,7 +219,7 @@ npm run test:e2e:install
 npm run test:e2e
 ```
 
-The integration and browser commands require `TEST_DATABASE_URL` pointing to a migrated isolated PostgreSQL database with `test` in its name. They fail when it is missing. `npm test` needs no running server. Before the first run, migrate it: `DATABASE_URL=$TEST_DATABASE_URL npm run migrate`.
+The integration and browser commands require `TEST_DATABASE_URL` pointing to a migrated isolated PostgreSQL database with `test` in its name. `npm run dev:stack` has one: `postgres://postgres:local@localhost:5432/vilearnest_test`. They fail when it is missing. `npm test` needs no running server. Before the first run, migrate it: `DATABASE_URL=$TEST_DATABASE_URL npm run migrate`.
 
 Playwright owns ports 5002 (API) and 3002 (web), builds both, and refuses to reuse an existing server. The journeys cover sign-up, sign-in and password reset with emailed codes, the closed admin area, the profile form, refusal of unenrolled access, and progress that is kept and stays private. Each test makes its own rows and deletes them. No email, payment or storage provider is needed.
 
@@ -231,4 +229,4 @@ If a browser run is forcibly terminated, use the scope from the interrupted setu
 node packages/test-support/src/cli.ts cleanup --scope <uuid>
 ```
 
-`apps/web/test-results` and `apps/web/playwright-report` are ignored local reports. Trace files can contain credentials/cookies; do not publish them without redaction. `npm run build` builds the product; `build:bruno` checks tooling separately. See [verification report](docs/testing/test-boundaries-verification.md).
+`apps/web/test-results` and `apps/web/playwright-report` are ignored local reports. Trace files can contain credentials/cookies; do not publish them without redaction. `npm run build` builds the product; `build:bruno` checks tooling separately.

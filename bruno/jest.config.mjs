@@ -3,6 +3,8 @@ import { fileURLToPath } from "node:url";
 /** @type {import("jest").Config} */
 export default {
   rootDir: "..",
+  // Other checkouts of this repository hold packages of the same name.
+  modulePathIgnorePatterns: ["<rootDir>/.worktrees/"],
   testEnvironment: "node",
   extensionsToTreatAsEsm: [".ts"],
   moduleNameMapper: { "^(\\.{1,2}/.*)\\.js$": "$1" },
