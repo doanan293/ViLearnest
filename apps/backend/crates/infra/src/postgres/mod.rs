@@ -18,30 +18,26 @@ pub mod user_repository;
 
 pub use sqlx::PgPool;
 
-use std::{str::FromStr, time::Duration};
+use std::time::Duration;
 
-use sqlx::postgres::{PgConnectOptions, PgPoolOptions};
+use sqlx::postgres::PgPoolOptions;
 
 const MAX_CONNECTIONS: u32 = 10;
 const ACQUIRE_TIMEOUT: Duration = Duration::from_secs(10);
 
 /// Opens a pool. Connections are made when they are first needed.
 ///
+/// Statements keep their names, also behind the transaction pooler of Neon, which follows them from
+/// one connection to the next. It cannot do that for a statement without a name.
+///
 /// # Errors
 ///
 /// When the URL cannot be read. The error does not contain the URL.
 pub fn connect(database_url: &str) -> Result<PgPool, sqlx::Error> {
-    let options = PgConnectOptions::from_str(database_url)?;
-    let options = if is_transaction_pooler(options.get_host()) {
-        // Such a pooler gives every transaction another connection, so prepared statements are lost.
-        options.statement_cache_capacity(0)
-    } else {
-        options
-    };
-    Ok(PgPoolOptions::new()
+    PgPoolOptions::new()
         .max_connections(MAX_CONNECTIONS)
         .acquire_timeout(ACQUIRE_TIMEOUT)
-        .connect_lazy_with(options))
+        .connect_lazy(database_url)
 }
 
 fn is_transaction_pooler(host: &str) -> bool {
