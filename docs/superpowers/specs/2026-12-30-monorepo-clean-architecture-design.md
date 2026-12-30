@@ -6,6 +6,10 @@ Status: approved in chat; implementation plan in docs/superpowers/plans
 Items marked **(proposed)** are the author's calls, not the owner's words. Everything else was
 decided in chat.
 
+> **Changed after the build:** the owner starts production with a new, empty database and imports the
+> sample courses again. Everything below about adopting the Drizzle database, two releases and the old
+> column `amount` no longer applies: there is one migration, `0001_schema.sql`, and one release.
+
 ## Intent
 
 The owner wants the whole backend rewritten in Rust with Axum. They like Rust and its speed, and

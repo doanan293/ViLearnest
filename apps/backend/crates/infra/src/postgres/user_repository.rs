@@ -278,18 +278,13 @@ async fn insert_password(
     .map_err(database_error)
 }
 
-/// Ends the sessions of this API and of the old one, which may still run next to it.
 async fn end_sessions(connection: &mut PgConnection, id: &UserId) -> Result<(), AppError> {
     sqlx::query!(
         r#"DELETE FROM "UserSession" WHERE "userId" = $1"#,
         id.as_str()
     )
-    .execute(&mut *connection)
+    .execute(connection)
     .await
-    .map_err(database_error)?;
-    sqlx::query!(r#"DELETE FROM session WHERE "userId" = $1"#, id.as_str())
-        .execute(connection)
-        .await
-        .map(drop)
-        .map_err(database_error)
+    .map(drop)
+    .map_err(database_error)
 }

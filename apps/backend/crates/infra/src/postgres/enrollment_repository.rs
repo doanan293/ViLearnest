@@ -7,7 +7,6 @@ use backend_domain::{
     enrollments::{
         checkout::{Activation, PaidCheckout},
         enrollment::{EnrolledCourse, Enrollment, EnrollmentStatus},
-        money::{cents_to_stored_amount, stored_amount_to_cents},
         ports::EnrollmentRepository,
     },
     error::AppError,
@@ -17,8 +16,7 @@ use sqlx::PgPool;
 
 use super::{course_reader::find_courses, rows::database_error};
 
-/// Works on the table `Enrollment`. The column `amount` keeps its old meaning, which depends on the
-/// status, for as long as the old API may come back; `amountMinor` is written, but not read yet.
+/// Works on the table `Enrollment`.
 #[derive(Clone, Debug)]
 pub struct PgEnrollmentRepository {
     pool: PgPool,
@@ -28,7 +26,7 @@ struct EnrollmentRow {
     id: String,
     user_id: String,
     course_id: String,
-    amount: i32,
+    amount_minor: i32,
     status: String,
 }
 
@@ -42,19 +40,14 @@ impl TryFrom<EnrollmentRow> for Enrollment {
             id: EnrollmentId::new(row.id),
             user_id: UserId::new(row.user_id),
             course_id: CourseId::new(row.course_id),
-            amount_minor: stored_amount_to_cents(row.amount, status),
+            amount_minor: i64::from(row.amount_minor),
             status,
         })
     }
 }
 
-/// The values of `amount` and `amountMinor`.
-fn columns(cents: i64, status: EnrollmentStatus) -> Result<(i32, i32), AppError> {
-    let column = |value: i64| i32::try_from(value).map_err(AppError::internal);
-    Ok((
-        column(cents_to_stored_amount(cents, status))?,
-        column(cents)?,
-    ))
+fn column(cents: i64) -> Result<i32, AppError> {
+    i32::try_from(cents).map_err(AppError::internal)
 }
 
 impl PgEnrollmentRepository {
@@ -70,8 +63,8 @@ impl EnrollmentRepository for PgEnrollmentRepository {
     async fn find(&self, user: &UserId, course: &CourseId) -> Result<Option<Enrollment>, AppError> {
         let row = sqlx::query_as!(
             EnrollmentRow,
-            r#"SELECT id, "userId" AS user_id, "courseId" AS course_id, amount,
-                      status::text AS "status!"
+            r#"SELECT id, "userId" AS user_id, "courseId" AS course_id,
+                      "amountMinor" AS amount_minor, status::text AS "status!"
                FROM "Enrollment" WHERE "userId" = $1 AND "courseId" = $2"#,
             user.as_str(),
             course.as_str()
@@ -90,18 +83,16 @@ impl EnrollmentRepository for PgEnrollmentRepository {
         course: &CourseId,
         amount_minor: i64,
     ) -> Result<Enrollment, AppError> {
-        let (amount, minor) = columns(amount_minor, EnrollmentStatus::Pending)?;
         sqlx::query!(
-            r#"INSERT INTO "Enrollment" AS e (id, "userId", "courseId", amount, "amountMinor")
-               VALUES (gen_random_uuid()::text, $1, $2, $3, $4)
+            r#"INSERT INTO "Enrollment" AS e (id, "userId", "courseId", "amountMinor")
+               VALUES (gen_random_uuid()::text, $1, $2, $3)
                ON CONFLICT ("userId", "courseId") DO UPDATE
-               SET amount = $3, "amountMinor" = $4, status = 'Pending',
+               SET "amountMinor" = $3, status = 'Pending',
                    id = CASE WHEN e.status = 'Cancelled' THEN excluded.id ELSE e.id END
                WHERE e.status <> 'Active'"#,
             user.as_str(),
             course.as_str(),
-            amount,
-            minor
+            column(amount_minor)?
         )
         .execute(&self.pool)
         .await
@@ -114,7 +105,7 @@ impl EnrollmentRepository for PgEnrollmentRepository {
         let mut transaction = self.pool.begin().await.map_err(database_error)?;
         // The lock makes a second report of the same payment wait for the first.
         let row = sqlx::query!(
-            r#"SELECT status::text AS "status!", "checkoutId" AS checkout_id, amount FROM "Enrollment"
+            r#"SELECT status::text AS "status!", "checkoutId" AS checkout_id FROM "Enrollment"
                WHERE id = $1 AND "userId" = $2 AND "courseId" = $3 FOR UPDATE"#,
             checkout.enrollment_id.as_str(),
             checkout.user_id.as_str(),
@@ -128,25 +119,19 @@ impl EnrollmentRepository for PgEnrollmentRepository {
         };
         let is_used = row.checkout_id.as_ref() == Some(&checkout.id);
         match EnrollmentStatus::parse(&row.status) {
-            // Rows of the old API do not say which checkout paid for them. Nobody paid for free ones.
-            Some(EnrollmentStatus::Active)
-                if is_used || (row.checkout_id.is_none() && row.amount > 0) =>
-            {
+            Some(EnrollmentStatus::Active | EnrollmentStatus::Pending) if is_used => {
                 return Ok(Activation::AlreadyActive);
             }
             Some(EnrollmentStatus::Active) => return Ok(Activation::PaidTwice),
-            Some(EnrollmentStatus::Pending) if is_used => return Ok(Activation::AlreadyActive),
             Some(EnrollmentStatus::Pending) => {}
             Some(EnrollmentStatus::Cancelled) | None => return Ok(Activation::Missing),
         }
-        let (amount, minor) = columns(checkout.amount_minor, EnrollmentStatus::Active)?;
         sqlx::query!(
             r#"UPDATE "Enrollment"
-               SET status = 'Active', amount = $2, "amountMinor" = $3, "checkoutId" = $4
+               SET status = 'Active', "amountMinor" = $2, "checkoutId" = $3
                WHERE id = $1"#,
             checkout.enrollment_id.as_str(),
-            amount,
-            minor,
+            column(checkout.amount_minor)?,
             checkout.id
         )
         .execute(&mut *transaction)
@@ -159,10 +144,10 @@ impl EnrollmentRepository for PgEnrollmentRepository {
     async fn activate_free(&self, user: &UserId, course: &CourseId) -> Result<(), AppError> {
         sqlx::query!(
             r#"INSERT INTO "Enrollment" AS e
-                   (id, "userId", "courseId", amount, "amountMinor", status)
-               VALUES (gen_random_uuid()::text, $1, $2, 0, 0, 'Active')
+                   (id, "userId", "courseId", "amountMinor", status)
+               VALUES (gen_random_uuid()::text, $1, $2, 0, 'Active')
                ON CONFLICT ("userId", "courseId") DO UPDATE
-               SET amount = 0, "amountMinor" = 0, status = 'Active'
+               SET "amountMinor" = 0, status = 'Active'
                WHERE e.status <> 'Active'"#,
             user.as_str(),
             course.as_str()

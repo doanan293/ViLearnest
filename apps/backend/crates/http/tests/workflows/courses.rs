@@ -72,7 +72,7 @@ impl School {
     async fn enroll_admin(&self) {
         self.api
             .execute(
-                r#"INSERT INTO "Enrollment" (id, amount, status, "userId", "courseId")
+                r#"INSERT INTO "Enrollment" (id, "amountMinor", status, "userId", "courseId")
                    SELECT 'e', 9900, 'Active', u.id, c.id FROM "user" u, "Course" c"#,
             )
             .await;

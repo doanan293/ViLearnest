@@ -1,0 +1,16 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "INSERT INTO \"Enrollment\" AS e (id, \"userId\", \"courseId\", \"amountMinor\")\n               VALUES (gen_random_uuid()::text, $1, $2, $3)\n               ON CONFLICT (\"userId\", \"courseId\") DO UPDATE\n               SET \"amountMinor\" = $3, status = 'Pending',\n                   id = CASE WHEN e.status = 'Cancelled' THEN excluded.id ELSE e.id END\n               WHERE e.status <> 'Active'",
+  "describe": {
+    "columns": [],
+    "parameters": {
+      "Left": [
+        "Text",
+        "Text",
+        "Int4"
+      ]
+    },
+    "nullable": []
+  },
+  "hash": "c262aa7af43d2c09a3874844b1032dbff369c10b527d68debefdd449af87da57"
+}

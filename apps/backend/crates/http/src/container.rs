@@ -547,27 +547,11 @@ pub fn describe(error: &AppError) -> String {
     )
 }
 
-/// What the `migrate` command does.
-#[derive(Clone, Copy, Debug, Eq, PartialEq)]
-pub enum MigrateMode {
-    /// Runs new migrations.
-    Run,
-    /// Says whether `Adopt` would work, and changes nothing.
-    Check,
-    /// Takes over a database that Drizzle built.
-    Adopt,
-}
-
-/// Runs the `migrate` command.
+/// Runs new migrations.
 ///
 /// # Errors
 ///
-/// When the database does not answer, or is not in the state that `mode` needs.
-pub async fn migrate(database_url: &SecretString, mode: MigrateMode) -> Result<(), MigrationError> {
-    let pool = connect(database_url.expose_secret())?;
-    match mode {
-        MigrateMode::Run => migrator::run(&pool).await,
-        MigrateMode::Check => migrator::check(&pool).await,
-        MigrateMode::Adopt => migrator::adopt(&pool).await,
-    }
+/// When the database does not answer, or a migration fails.
+pub async fn migrate(database_url: &SecretString) -> Result<(), MigrationError> {
+    migrator::run(&connect(database_url.expose_secret())?).await
 }

@@ -70,30 +70,23 @@ impl Desk {
         self.repository.activate(checkout).await.unwrap()
     }
 
-    /// Status, `amount`, `amountMinor` and `checkoutId`.
-    async fn row(&self) -> (String, i32, Option<i32>, Option<String>) {
-        let sql = r#"SELECT status::text, amount, "amountMinor", "checkoutId" FROM "Enrollment""#;
+    /// Status, `amountMinor` and `checkoutId`.
+    async fn row(&self) -> (String, i32, Option<String>) {
+        let sql = r#"SELECT status::text, "amountMinor", "checkoutId" FROM "Enrollment""#;
         sqlx::query_as(sql).fetch_one(&self.pool).await.unwrap()
     }
 }
 
-fn row(
-    status: &str,
-    amount: i32,
-    minor: i32,
-    checkout: Option<&str>,
-) -> (String, i32, Option<i32>, Option<String>) {
+fn row(status: &str, minor: i32, checkout: Option<&str>) -> (String, i32, Option<String>) {
     let checkout = checkout.map(str::to_owned);
-    (status.to_owned(), amount, Some(minor), checkout)
+    (status.to_owned(), minor, checkout)
 }
 
 #[sqlx::test(migrations = "../../migrations")]
-async fn both_amounts_are_written_and_the_old_one_is_read(pool: PgPool) {
+async fn the_price_is_replaced_by_what_was_paid(pool: PgPool) {
     let desk = Desk::new(pool).await;
     let checkout = desk.paid("cs_1").await;
-    assert_eq!(desk.row().await, row("Pending", 99, 9900, None));
-    desk.execute(r#"UPDATE "Enrollment" SET "amountMinor" = 1"#)
-        .await;
+    assert_eq!(desk.row().await, row("Pending", 9900, None));
     let find = || desk.repository.find(&desk.an, &desk.rust);
     let pending = find().await.unwrap().unwrap();
     assert_eq!(
@@ -101,7 +94,7 @@ async fn both_amounts_are_written_and_the_old_one_is_read(pool: PgPool) {
         (EnrollmentStatus::Pending, 9900)
     );
     assert_eq!(desk.activate(&checkout).await, Activation::Activated);
-    assert_eq!(desk.row().await, row("Active", 4900, 4900, Some("cs_1")));
+    assert_eq!(desk.row().await, row("Active", 4900, Some("cs_1")));
     assert_eq!(find().await.unwrap().unwrap().amount_minor, 4900);
     // Buying again changes nothing.
     let again = desk
@@ -127,11 +120,7 @@ async fn a_payment_that_is_reported_twice_at_once_counts_once(pool: PgPool) {
         ..checkout
     };
     assert_eq!(desk.activate(&other).await, Activation::PaidTwice);
-    assert_eq!(desk.row().await, row("Active", 4900, 4900, Some("cs_1")));
-    // The old API did not write which checkout it was.
-    desk.execute(r#"UPDATE "Enrollment" SET "checkoutId" = NULL"#)
-        .await;
-    assert_eq!(desk.activate(&other).await, Activation::AlreadyActive);
+    assert_eq!(desk.row().await, row("Active", 4900, Some("cs_1")));
 }
 
 #[sqlx::test(migrations = "../../migrations")]
@@ -154,7 +143,7 @@ async fn a_checkout_must_fit_the_enrollment(pool: PgPool) {
     ] {
         assert_eq!(desk.activate(&wrong).await, Activation::Missing);
     }
-    assert_eq!(desk.row().await, row("Pending", 99, 9900, None));
+    assert_eq!(desk.row().await, row("Pending", 9900, None));
 }
 
 #[sqlx::test(migrations = "../../migrations")]
@@ -165,9 +154,6 @@ async fn an_old_payment_does_not_bring_back_a_cancelled_course(pool: PgPool) {
     desk.execute(r#"UPDATE "Enrollment" SET status = 'Cancelled'"#)
         .await;
     assert_eq!(desk.activate(&checkout).await, Activation::Missing);
-    // Not even for a row of the old API, which does not say which checkout paid for it.
-    desk.execute(r#"UPDATE "Enrollment" SET "checkoutId" = NULL"#)
-        .await;
     let second = desk.paid("cs_2").await;
     assert_eq!(desk.activate(&checkout).await, Activation::Missing);
     assert_eq!(desk.row().await.0, "Pending");
@@ -183,7 +169,7 @@ async fn paying_for_a_course_that_became_free_is_reported(pool: PgPool) {
         .await
         .unwrap();
     assert_eq!(desk.activate(&checkout).await, Activation::PaidTwice);
-    assert_eq!(desk.row().await, row("Active", 0, 0, None));
+    assert_eq!(desk.row().await, row("Active", 0, None));
 }
 
 #[sqlx::test(migrations = "../../migrations")]
@@ -195,7 +181,7 @@ async fn a_free_course_is_active_at_once(pool: PgPool) {
             .activate_free(&desk.an, &desk.rust)
             .await
             .unwrap();
-        assert_eq!(desk.row().await, row("Active", 0, 0, None));
+        assert_eq!(desk.row().await, row("Active", 0, None));
     }
     let price = desk.repository.stored_price_id(&desk.rust).await.unwrap();
     assert_eq!(price.as_deref(), Some("price_rust"));

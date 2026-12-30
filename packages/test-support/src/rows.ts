@@ -144,8 +144,6 @@ function enrollments(input: RowsInput, id: (name: string) => string) {
     id: `${id(course)}-enrollment-${learner === "learnerA" ? "a" : "b"}`,
     userId: input.actors[learner].id,
     courseId: id(course),
-    // The old column holds dollars until the payment, the new one always cents.
-    amount: price,
     amountMinor: price * CENTS,
     status: price > 0 ? "Pending" : "Active",
   });

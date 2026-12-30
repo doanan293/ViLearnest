@@ -150,7 +150,8 @@ async fn a_learner_buys_a_course(pool: PgPool) {
         enroll(&mut browser, "rust").await,
         json!({ "status": "active" })
     );
-    let paid = r#"SELECT count(*) FROM "Enrollment" WHERE amount = 4900 AND "checkoutId" = 'cs_1'"#;
+    let paid =
+        r#"SELECT count(*) FROM "Enrollment" WHERE "amountMinor" = 4900 AND "checkoutId" = 'cs_1'"#;
     assert_eq!(api.count(paid).await, 1);
 }
 

@@ -310,26 +310,11 @@ Baseline and safety tests; dependencies declared per workspace; Jest through SWC
 - [ ] **Step 2:** Security review of accounts, payments, storage and the proxy header by a fresh reviewer, against the spec. Fix each confirmed finding with a failing test first.
 - [ ] **Step 3:** Compare with every "Done when" line of the spec. Ask the owner for permission to push and merge to `main`. There is no pull request. CI must pass before Task 20.
 
-### Task 20: Release 1 (owner runs or approves each step)
+### Task 20: Release (owner runs each step)
 
-- [ ] **Step 1:** Owner checks by name that the live projects have every required variable, including the new `PROXY_SHARED_SECRET` in both.
-- [ ] **Step 2:** On a Neon branch or copy: `migrate --adopt`, `migrate run`, then sign in with a password and with Google or GitHub, and open an enrolled lesson.
-- [ ] **Step 3:** Read-only checks on production: `migrate --check`; enrollments by status (stop if `Cancelled` rows exist); duplicate `(providerId, accountId)` rows in `account`.
-- [ ] **Step 4:** Set Vercel root directories and the API's container setting; turn on the firewall rate-limit rule and bot protection. Deploy previews of both and smoke-test them.
-- [ ] **Step 5:** Back up the database, adopt and run the migrations, deploy the API, then the web.
-- [ ] **Step 6:** Smoke-test password, code and social sign-in, course list and detail, an enrolled lesson, avatar upload, one admin edit, and Stripe webhook delivery in its dashboard.
-- [ ] **Rollback:** redeploy the previous API and web. The migrations only add, and new passwords use the old format, so the database stays as it is. Users sign in again.
+- [ ] Follow `docs/release-runbook.md`. Owner's decision after Task 19: production starts with a new, empty database and the sample courses are imported again. So nothing is adopted from Drizzle, there is one migration, `0001_schema.sql`, and the old columns and tables are gone.
 
-### Task 21: Release 2, drop old data (starts only when the owner confirms release 1 is healthy)
-
-**Files:**
-- Create: `apps/backend/migrations/{0003_amount_minor,0004_drop_old_columns}.sql`, `infra/tests/amount_minor.rs`
-- Modify: `infra/src/postgres/enrollment.rs`, `domain/src/enrollments/money.rs`
-
-- [ ] **Step 1:** Failing migration test: rows `(99, Pending, null)`, `(99, Pending, 5000)`, `(9900, Active, null)` and `(99, Cancelled, null)` all end with `amountMinor` 9900; the column becomes `NOT NULL`; `amount` becomes nullable.
-- [ ] **Step 2:** Write `0003` and make the repository use only `amountMinor`. Delete `stored_amount_to_cents`. All suites pass. Commit.
-- [ ] **Step 3:** Owner: back up, migrate, deploy, and check that no row has a null `amountMinor`. A checkout confirmed during the switch may fail once; Stripe's retry completes it.
-- [ ] **Step 4:** After the owner confirms, `0004` drops `amount`, `session` and `verification`. Rehearse it on a copy first: it cannot be rolled back without the backup.
+Task 21 (dropping old data in a second release) is no longer needed.
 
 ## Order and parallel work
 

@@ -30,7 +30,7 @@ async fn fill(pool: &PgPool) {
         INSERT INTO "Chapter" (id, "titleEn", position, "courseId") VALUES ('h', 'A', 1, 'c1');
         INSERT INTO "Lesson" (id, "titleEn", position, "chapterId", "thumbnailKey", "videoKey")
             VALUES ('l', 'A', 1, 'h', 'uploads/thumb.png', 'uploads/video.mp4');
-        INSERT INTO "Enrollment" (id, amount, "userId", "courseId", status, "createdAt") VALUES
+        INSERT INTO "Enrollment" (id, "amountMinor", "userId", "courseId", status, "createdAt") VALUES
             ('e1', 1, 'u1', 'c1', 'Active', '2026-02-01 00:00'),
             ('e2', 1, 'u1', 'c2', 'Active', '2026-02-01 23:59:59'),
             ('e3', 1, 'u2', 'c1', 'Pending', '2026-02-01'),

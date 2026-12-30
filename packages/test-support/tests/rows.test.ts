@@ -29,7 +29,6 @@ it("has a course in every state", () => {
   ]);
   expect(Enrollment.find((row) => row.status === "Pending")).toMatchObject({
     userId: `test-${A}-learnerA`,
-    amount: 49,
     amountMinor: 4900,
   });
 });

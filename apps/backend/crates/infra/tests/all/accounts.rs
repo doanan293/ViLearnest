@@ -168,11 +168,6 @@ async fn a_new_password_ends_sessions_and_keeps_proven_links(pool: PgPool) {
     let id = add_user(&pool).await;
     add_social_link(&pool).await;
     add_session(&pool, "s", soon()).await;
-    execute(
-        &pool,
-        r#"INSERT INTO session (id, token, "userId", "expiresAt") VALUES ('old', 't', 'u1', '2099-01-01')"#,
-    )
-    .await;
     let users = PgUserRepository::new(pool.clone());
     users.mark_email_verified(&id).await.unwrap();
     users.reset_password(&id, "second").await.unwrap();
@@ -183,7 +178,6 @@ async fn a_new_password_ends_sessions_and_keeps_proven_links(pool: PgPool) {
         count(&pool, r#"SELECT count(*) FROM "UserSession""#).await,
         0
     );
-    assert_eq!(count(&pool, "SELECT count(*) FROM session").await, 0);
 }
 
 #[sqlx::test(migrations = "../../migrations")]

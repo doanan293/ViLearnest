@@ -1,6 +1,6 @@
 {
   "db_name": "PostgreSQL",
-  "query": "SELECT id, \"userId\" AS user_id, \"courseId\" AS course_id, amount,\n                      status::text AS \"status!\"\n               FROM \"Enrollment\" WHERE \"userId\" = $1 AND \"courseId\" = $2",
+  "query": "SELECT id, \"userId\" AS user_id, \"courseId\" AS course_id,\n                      \"amountMinor\" AS amount_minor, status::text AS \"status!\"\n               FROM \"Enrollment\" WHERE \"userId\" = $1 AND \"courseId\" = $2",
   "describe": {
     "columns": [
       {
@@ -38,12 +38,12 @@
       },
       {
         "ordinal": 3,
-        "name": "amount",
+        "name": "amount_minor",
         "type_info": "Int4",
         "origin": {
           "Table": {
             "table": "\"Enrollment\"",
-            "name": "amount"
+            "name": "amountMinor"
           }
         }
       },
@@ -68,5 +68,5 @@
       null
     ]
   },
-  "hash": "2334dc6b99ec383b6dc5afa8802cf7d109eb3d7f4da4b614b1737930ecd3332c"
+  "hash": "a71fa124e5366948f0e21d77d60bb26c25b40bff8c9b45df7ec47daa98afd28e"
 }

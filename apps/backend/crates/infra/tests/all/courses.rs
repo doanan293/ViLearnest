@@ -369,7 +369,7 @@ async fn deleting_takes_what_is_inside_and_leaves_the_neighbours(pool: PgPool) {
     let shelf = Shelf::new(pool).await;
     shelf
         .execute(
-            r#"INSERT INTO "Enrollment" (id, amount, "userId", "courseId")
+            r#"INSERT INTO "Enrollment" (id, "amountMinor", "userId", "courseId")
                VALUES ('e', 1, 'u', 'a'), ('f', 1, 'u', 'b')"#,
         )
         .await;
@@ -441,7 +441,7 @@ async fn only_an_active_enrollment_counts(pool: PgPool) {
     assert!(!is_active().await);
     shelf
         .execute(
-            r#"INSERT INTO "Enrollment" (id, amount, "userId", "courseId")
+            r#"INSERT INTO "Enrollment" (id, "amountMinor", "userId", "courseId")
                VALUES ('e', 1, 'u', 'a')"#,
         )
         .await;

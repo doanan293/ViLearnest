@@ -110,7 +110,7 @@ async fn a_course_is_replaced_until_somebody_has_it(pool: PgPool) {
         );
     }
     desk.execute(
-        r#"INSERT INTO "Enrollment" (id, "userId", "courseId", amount)
+        r#"INSERT INTO "Enrollment" (id, "userId", "courseId", "amountMinor")
            SELECT 'e', 'an', id, 1 FROM "Course""#,
     )
     .await;

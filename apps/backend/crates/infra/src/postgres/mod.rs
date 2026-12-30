@@ -78,9 +78,5 @@ mod tests {
             migrator::run(&pool).await,
             Err(MigrationError::Pooled)
         ));
-        assert!(matches!(
-            migrator::adopt(&pool).await,
-            Err(MigrationError::Pooled)
-        ));
     }
 }
