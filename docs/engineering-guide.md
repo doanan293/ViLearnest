@@ -35,8 +35,11 @@ http ──► application ──► domain
 - No `static` client, pool, cache or settings. Pass them in [repo-checks]
 - `domain` rules are never repeated in `infra`, `http` or the web [review]
 
-## Structs and traits
+## OOP with structs and traits
 
+- The API is object-oriented, the Rust way: a struct keeps its fields private and offers methods, a
+  trait is the interface, and dependencies come in through `new` [review]
+- Rust has no inheritance. Share behaviour by holding another struct or by a trait [review]
 - State or a dependency means a struct. A port is a trait in `domain`; an adapter is a struct that
   implements it [review]
 - One use case per file: a struct with `new(ports…)` and one `execute` method [repo-checks]
