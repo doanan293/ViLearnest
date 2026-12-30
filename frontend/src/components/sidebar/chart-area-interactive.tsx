@@ -58,7 +58,7 @@ export function ChartAreaInteractive({ data }: ChartAreaInteractiveProps) {
                 <ChartTooltipContent
                   className="w-[150px]"
                   labelFormatter={(value) => {
-                    const date = new Date(value);
+                    const date = new Date(String(value));
                     return date.toLocaleDateString("en-US", {
                       month: "short",
                       day: "numeric",

@@ -22,8 +22,8 @@ type ChartContextProps = {
   config: ChartConfig;
 };
 
-type ChartTooltipProps = React.ComponentProps<typeof RechartsPrimitive.Tooltip> &
-  React.ComponentProps<"div"> & {
+type ChartTooltipProps = Partial<RechartsPrimitive.TooltipContentProps> &
+  Pick<React.ComponentProps<"div">, "className" | "color"> & {
     hideLabel?: boolean;
     hideIndicator?: boolean;
     indicator?: "line" | "dot" | "dashed";
@@ -166,7 +166,7 @@ function ChartTooltipContent({
           .filter((item) => item.type !== "none")
           .map((item, index) => (
             <ChartTooltipItem
-              key={item.dataKey}
+              key={String(item.dataKey)}
               color={color}
               config={config}
               formatter={formatter}
