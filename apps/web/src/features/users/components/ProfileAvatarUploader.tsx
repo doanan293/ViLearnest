@@ -5,8 +5,6 @@ import { Camera, Loader2, Trash2 } from "lucide-react";
 import Image from "next/image";
 import { type PointerEvent, useEffect, useRef, useState } from "react";
 import { toast } from "sonner";
-import { UPLOAD_LIMITS } from "@/components/file-uploader/upload-limits";
-import { useFileUploadMutation } from "@/components/file-uploader/use-file-upload-mutations";
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
 import { Button } from "@/components/ui/button";
 import {
@@ -17,7 +15,9 @@ import {
   DialogHeader,
   DialogTitle,
 } from "@/components/ui/dialog";
+import { useFileUploadMutation } from "@/hooks/use-file-upload-mutations";
 import { avatarSourceUrl, avatarUrl } from "@/lib/avatar-url";
+import { UPLOAD_LIMITS } from "@/lib/upload-limits";
 import { cropAvatarImage } from "../utils/avatar-crop";
 
 type Props = {

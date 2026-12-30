@@ -12,7 +12,7 @@ describe("image LCP boundaries", () => {
   it("sets responsive sizes on course card images", () => {
     const publicCard = readSource("features/courses/components/PublicCourseCard.tsx");
     const dashboardCard = readSource("features/learning/components/CourseProgressCard.tsx");
-    const adminCard = readSource("app/[locale]/admin/courses/_components/AdminCourseCard.tsx");
+    const adminCard = readSource("features/course-admin/components/AdminCourseCard.tsx");
 
     expect(publicCard).toContain(`sizes="${cardImageSizes}"`);
     expect(dashboardCard).toContain(`sizes="${cardImageSizes}"`);

@@ -1,8 +1,7 @@
 import { QueryClient } from "@tanstack/react-query";
-import { adminLessonQueryOptions } from "@/features/courses/hooks/use-admin-course-queries";
-import { adminGetLesson } from "@/features/courses/server";
+import { adminLessonQueryOptions, LessonForm } from "@/features/course-admin";
+import { adminGetLesson } from "@/features/course-admin/server";
 import { QueryHydrationBoundary } from "@/lib/query-hydration";
-import { LessonForm } from "./_components/LessonForm";
 
 type Params = Promise<{
   courseId: string;

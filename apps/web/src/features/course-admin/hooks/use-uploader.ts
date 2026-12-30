@@ -1,0 +1,65 @@
+import { useTranslations } from "next-intl";
+import { useEffect, useState } from "react";
+import { toast } from "sonner";
+import { useConstructUrl } from "@/hooks/use-construct-url";
+import { useDeleteFileMutation, useFileUploadMutation } from "@/hooks/use-file-upload-mutations";
+
+type UploaderState =
+  | { status: "empty" | "failed" }
+  | { status: "uploading"; file: File; progress: number }
+  | { status: "uploaded" | "deleting"; key: string; previewUrl: string };
+
+interface UploaderOptions {
+  value: string | undefined;
+  onChange: (key: string) => void;
+}
+
+/** One file of a form: sends it to the storage at once and removes it again. */
+export function useUploader({ onChange, value }: UploaderOptions) {
+  const t = useTranslations("toasts");
+  const savedUrl = useConstructUrl(value ?? "");
+  const { mutateAsync: uploadFile } = useFileUploadMutation();
+  const { mutateAsync: deleteFile } = useDeleteFileMutation();
+  const [state, setState] = useState<UploaderState>(
+    value ? { status: "uploaded", key: value, previewUrl: savedUrl } : { status: "empty" },
+  );
+
+  // A preview of a file from this computer stays in memory until it is released.
+  const previewUrl = "previewUrl" in state ? state.previewUrl : undefined;
+  useEffect(() => {
+    return () => {
+      if (previewUrl?.startsWith("blob:")) URL.revokeObjectURL(previewUrl);
+    };
+  }, [previewUrl]);
+
+  async function upload(file: File) {
+    setState({ status: "uploading", file, progress: 0 });
+    try {
+      const { key } = await uploadFile({
+        file,
+        purpose: "course-media",
+        onProgress: (progress) => setState({ status: "uploading", file, progress }),
+      });
+      setState({ status: "uploaded", key, previewUrl: URL.createObjectURL(file) });
+      onChange(key);
+      toast.success(t("fileUploaded"));
+    } catch {
+      setState({ status: "failed" });
+    }
+  }
+
+  async function remove() {
+    if (state.status !== "uploaded") return;
+    setState({ ...state, status: "deleting" });
+    try {
+      await deleteFile(state.key);
+      setState({ status: "empty" });
+      onChange("");
+      toast.success(t("fileRemoved"));
+    } catch {
+      setState(state);
+    }
+  }
+
+  return { state, upload, remove };
+}

@@ -16,7 +16,7 @@ describe("admin courses page", () => {
     const page = readFileSync(adminCoursesPagePath, "utf8");
 
     expect(page).toContain('import { QueryClient } from "@tanstack/react-query"');
-    expect(page).toContain('import { adminGetCourses } from "@/features/courses/server"');
+    expect(page).toContain('import { adminGetCourses } from "@/features/course-admin/server"');
     expect(page).toContain("adminCourseListQueryOptions(locale, () => adminGetCourses(locale))");
     expect(page).toContain("QueryHydrationBoundary");
     expect(page).toContain("<AdminCoursesClientSection />");

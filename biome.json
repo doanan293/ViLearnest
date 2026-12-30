@@ -196,7 +196,7 @@
         "bruno/tooling/fixtures/fixtures.ts",
         "bruno/tooling/run.mjs",
         "bruno/tooling/runner.mjs",
-        "apps/web/src/components/rich-text-editor/Menubar.tsx",
+
         "apps/web/src/components/ui/chart.tsx",
         "apps/web/tests/lib/e2e-server-runner.test.ts"
       ],
@@ -271,10 +271,6 @@
     },
     {
       "includes": [
-        "apps/web/src/app/\\[locale\\]/admin/courses/\\[courseId\\]/edit/_components/CourseStructure.tsx",
-        "apps/web/src/app/\\[locale\\]/admin/courses/create/page.tsx",
-        "apps/web/src/components/file-uploader/Uploader.tsx",
-        "apps/web/src/components/rich-text-editor/Menubar.tsx",
         "apps/web/src/features/users/components/ProfileAvatarUploader.tsx",
         "apps/web/tests/components/profile/ProfileAvatarUploader.test.tsx"
       ],
@@ -308,24 +304,11 @@
       }
     },
     {
-      "includes": [
-        "apps/web/src/components/file-uploader/Uploader.tsx",
-        "apps/web/src/components/ui/chart.tsx"
-      ],
+      "includes": ["apps/web/src/components/ui/chart.tsx"],
       "linter": {
         "rules": {
           "nursery": {
             "useNullishCoalescing": "warn"
-          }
-        }
-      }
-    },
-    {
-      "includes": ["apps/web/src/components/file-uploader/Uploader.tsx"],
-      "linter": {
-        "rules": {
-          "nursery": {
-            "noFloatingPromises": "warn"
           }
         }
       }

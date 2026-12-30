@@ -1,20 +1,19 @@
 import { QueryClient } from "@tanstack/react-query";
 import { getLocale, getTranslations } from "next-intl/server";
-import { adminGetDashboardStats } from "@/app/data/admin/admin-get-dashboard-stats";
-import { adminGetEnrollmentStats } from "@/app/data/admin/admin-get-enrollment-stats";
 import { buttonVariants } from "@/components/ui/button";
+import { adminRecentCoursesQueryOptions } from "@/features/course-admin";
+import { adminGetRecentCourses } from "@/features/course-admin/server";
 import {
+  AdminEnrollmentChartSection,
+  AdminRecentCoursesSection,
+  AdminSectionCards,
   adminDashboardStatsQueryOptions,
   adminEnrollmentStatsQueryOptions,
-  adminRecentCoursesQueryOptions,
-} from "@/features/courses/hooks/use-admin-course-queries";
-import { adminGetRecentCourses } from "@/features/courses/server";
+} from "@/features/dashboard";
+import { adminGetDashboardStats, adminGetEnrollmentStats } from "@/features/dashboard/server";
 import { Link } from "@/i18n/navigation";
 import type { Locale } from "@/i18n/pathname";
 import { hydrateQueryClient, prefetch, QueryHydrationBoundary } from "@/lib/query-hydration";
-import { AdminEnrollmentChartSection } from "./_components/AdminEnrollmentChartSection";
-import { AdminRecentCoursesSection } from "./_components/AdminRecentCoursesSection";
-import { AdminSectionCards } from "./_components/AdminSectionCards";
 
 export default async function AdminIndexPage() {
   const t = await getTranslations("admin");

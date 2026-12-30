@@ -1,4 +1,4 @@
-import { courseCategories, courseLevels } from "@/features/courses/lib/course-schemas";
+import { courseCategories, courseLevels } from "@/features/course-admin/lib/course-schemas";
 import { categoryLabel, levelLabel } from "@/lib/course-labels";
 import en from "@/messages/en.json";
 import vi from "@/messages/vi.json";

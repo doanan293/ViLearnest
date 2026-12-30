@@ -1,8 +1,8 @@
 /** @jest-environment node */
 import { ApiError } from "@vilearnest/api-client";
-import { adminGetDashboardStats } from "@/app/data/admin/admin-get-dashboard-stats";
 import { getAllCourses } from "@/features/courses/api/get-all-courses";
 import { getIndividualCourse } from "@/features/courses/api/get-course";
+import { adminGetDashboardStats } from "@/features/dashboard/api/admin-get-dashboard-stats";
 import { getCourseSidebarData } from "@/features/learning/api/get-course-sidebar-data";
 import { getEnrolledCourses } from "@/features/learning/api/get-enrolled-courses";
 import { getLessonContent } from "@/features/learning/api/get-lesson-content";

@@ -10,7 +10,7 @@ jest.mock("@/lib/env", () => ({
   },
 }));
 
-jest.mock("@/components/file-uploader/use-file-upload-mutations", () => ({
+jest.mock("@/hooks/use-file-upload-mutations", () => ({
   useFileUploadMutation: () => ({
     mutateAsync: mockUploadMutateAsync,
   }),

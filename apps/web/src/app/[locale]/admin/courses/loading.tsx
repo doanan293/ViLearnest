@@ -1,4 +1,4 @@
-import { AdminCourseCardSkeleton } from "./_components/AdminCourseCard";
+import { AdminCourseCardSkeleton } from "@/features/course-admin";
 
 export default function Loading() {
   return (

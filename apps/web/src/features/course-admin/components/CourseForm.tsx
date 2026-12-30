@@ -1,0 +1,175 @@
+"use client";
+import { zodResolver } from "@hookform/resolvers/zod";
+import { SelectValue } from "@radix-ui/react-select";
+import { Loader2, PlusIcon } from "lucide-react";
+import { useTranslations } from "next-intl";
+import { type Control, type Resolver, useForm } from "react-hook-form";
+import { Button } from "@/components/ui/button";
+import { Form, FormControl, FormField, FormItem, FormLabel } from "@/components/ui/form";
+import { Input } from "@/components/ui/input";
+import { Select, SelectContent, SelectItem, SelectTrigger } from "@/components/ui/select";
+import {
+  type CourseSchemaType,
+  courseCategories,
+  courseLevels,
+  courseSchema,
+  courseStatus,
+} from "../lib/course-schemas";
+import { CourseTextFields } from "./CourseTextFields";
+import { Uploader } from "./uploader/Uploader";
+
+interface FieldProps {
+  control: Control<CourseSchemaType>;
+  label: string;
+  placeholder: string;
+}
+
+interface ChoiceFieldProps extends FieldProps {
+  name: "category" | "level" | "status";
+  options: readonly string[];
+}
+
+function ChoiceField({ control, label, name, options, placeholder }: ChoiceFieldProps) {
+  return (
+    <FormField
+      control={control}
+      name={name}
+      render={({ field }) => (
+        <FormItem className="w-full">
+          <FormLabel>{label}</FormLabel>
+          <Select onValueChange={field.onChange} defaultValue={field.value}>
+            <FormControl>
+              <SelectTrigger className="w-full">
+                <SelectValue placeholder={placeholder} />
+              </SelectTrigger>
+            </FormControl>
+            <SelectContent>
+              {options.map((option) => (
+                <SelectItem key={option} value={option}>
+                  {option}
+                </SelectItem>
+              ))}
+            </SelectContent>
+          </Select>
+        </FormItem>
+      )}
+    />
+  );
+}
+
+function NumberField({
+  control,
+  label,
+  name,
+  placeholder,
+}: FieldProps & { name: "duration" | "price" }) {
+  return (
+    <FormField
+      control={control}
+      name={name}
+      render={({ field }) => (
+        <FormItem className="w-full">
+          <FormLabel>{label}</FormLabel>
+          <FormControl>
+            <Input placeholder={placeholder} type="number" {...field} />
+          </FormControl>
+        </FormItem>
+      )}
+    />
+  );
+}
+
+interface CourseFormProps {
+  defaultValues: CourseSchemaType;
+  isPending: boolean;
+  label: string;
+  pendingLabel: string;
+  /** `reset` empties the form again. */
+  onSubmit: (values: CourseSchemaType, reset: () => void) => void;
+}
+
+/** Every detail of a course, for creating and for editing. */
+export function CourseForm({
+  defaultValues,
+  isPending,
+  label,
+  onSubmit,
+  pendingLabel,
+}: CourseFormProps) {
+  const t = useTranslations("admin");
+  const form = useForm<CourseSchemaType>({
+    resolver: zodResolver(courseSchema) as Resolver<CourseSchemaType>,
+    defaultValues,
+  });
+  const { control } = form;
+
+  return (
+    <Form {...form}>
+      <form
+        className="space-y-6"
+        onSubmit={form.handleSubmit((values) => onSubmit(values, () => form.reset()))}
+      >
+        <CourseTextFields form={form} />
+        <FormField
+          control={control}
+          name="fileKey"
+          render={({ field }) => (
+            <FormItem className="w-full">
+              <FormLabel>{t("thumbnailImage")}</FormLabel>
+              <FormControl>
+                <Uploader fileTypeAccepted="image" onChange={field.onChange} value={field.value} />
+              </FormControl>
+            </FormItem>
+          )}
+        />
+        <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+          <ChoiceField
+            control={control}
+            name="category"
+            label={t("category")}
+            placeholder={t("selectCategory")}
+            options={courseCategories}
+          />
+          <ChoiceField
+            control={control}
+            name="level"
+            label={t("level")}
+            placeholder={t("selectLevel")}
+            options={courseLevels}
+          />
+          <NumberField
+            control={control}
+            name="duration"
+            label={t("durationHours")}
+            placeholder={t("duration")}
+          />
+          <NumberField
+            control={control}
+            name="price"
+            label={t("priceUsd")}
+            placeholder={t("priceUsd")}
+          />
+        </div>
+        <ChoiceField
+          control={control}
+          name="status"
+          label={t("status")}
+          placeholder={t("selectStatus")}
+          options={courseStatus}
+        />
+        <Button type="submit" disabled={isPending}>
+          {isPending ? (
+            <>
+              {pendingLabel}
+              <Loader2 className="animate-spin ml-1" />
+            </>
+          ) : (
+            <>
+              {label} <PlusIcon className="ml-1" size={16} />
+            </>
+          )}
+        </Button>
+      </form>
+    </Form>
+  );
+}
