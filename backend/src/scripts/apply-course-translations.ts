@@ -14,7 +14,7 @@ import {
 
 // Usage: tsx --env-file=.env src/scripts/apply-course-translations.ts [--dry-run] [--overwrite]
 const CURRENT_DIR = path.dirname(fileURLToPath(import.meta.url));
-const TRANSLATIONS_PATH = path.resolve(CURRENT_DIR, "../../scripts/course-translations.json");
+const TRANSLATIONS_PATH = path.resolve(CURRENT_DIR, "../../../apps/backend/scripts/course-translations.json");
 
 const TABLES = { Course: schema.course, Chapter: schema.chapter, Lesson: schema.lesson } as const;
 

@@ -7,6 +7,7 @@ pub mod dashboard;
 pub mod enrollments;
 pub mod error;
 pub mod ids;
+pub mod imports;
 pub mod learning;
 pub mod locale;
 pub mod ports;

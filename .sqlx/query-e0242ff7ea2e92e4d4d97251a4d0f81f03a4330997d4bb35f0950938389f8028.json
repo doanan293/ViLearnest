@@ -1,0 +1,100 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "SELECT id, \"titleEn\" AS title_en, \"titleVi\" AS title_vi,\n                      \"smallDescriptionEn\" AS small_en, \"smallDescriptionVi\" AS small_vi,\n                      \"descriptionEn\" AS description_en, \"descriptionVi\" AS description_vi\n               FROM \"Course\" WHERE slug = $1",
+  "describe": {
+    "columns": [
+      {
+        "ordinal": 0,
+        "name": "id",
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "\"Course\"",
+            "name": "id"
+          }
+        }
+      },
+      {
+        "ordinal": 1,
+        "name": "title_en",
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "\"Course\"",
+            "name": "titleEn"
+          }
+        }
+      },
+      {
+        "ordinal": 2,
+        "name": "title_vi",
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "\"Course\"",
+            "name": "titleVi"
+          }
+        }
+      },
+      {
+        "ordinal": 3,
+        "name": "small_en",
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "\"Course\"",
+            "name": "smallDescriptionEn"
+          }
+        }
+      },
+      {
+        "ordinal": 4,
+        "name": "small_vi",
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "\"Course\"",
+            "name": "smallDescriptionVi"
+          }
+        }
+      },
+      {
+        "ordinal": 5,
+        "name": "description_en",
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "\"Course\"",
+            "name": "descriptionEn"
+          }
+        }
+      },
+      {
+        "ordinal": 6,
+        "name": "description_vi",
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "\"Course\"",
+            "name": "descriptionVi"
+          }
+        }
+      }
+    ],
+    "parameters": {
+      "Left": [
+        "Text"
+      ]
+    },
+    "nullable": [
+      false,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true
+    ]
+  },
+  "hash": "e0242ff7ea2e92e4d4d97251a4d0f81f03a4330997d4bb35f0950938389f8028"
+}

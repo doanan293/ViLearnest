@@ -4555,6 +4555,7 @@
               "CHECKOUT_NOT_FOUND",
               "CHECKOUT_NOT_PAID",
               "CHECKOUT_NOT_YOURS",
+              "COURSE_HAS_ENROLLMENTS",
               "COURSE_NOT_FOUND",
               "COURSE_SLUG_TAKEN",
               "DATABASE_UNAVAILABLE",

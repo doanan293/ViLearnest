@@ -4,6 +4,7 @@ pub mod accounts;
 pub mod courses;
 pub mod dashboard;
 pub mod enrollments;
+pub mod imports;
 pub mod learning;
 pub mod profiles;
 pub mod storage;

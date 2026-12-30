@@ -1,17 +1,23 @@
 //! The file storage, against a small local server.
 
-use std::{collections::HashMap, sync::Arc};
+use std::{
+    collections::HashMap,
+    path::Path,
+    sync::{Arc, Mutex},
+};
 
+use axum::{
+    Router,
+    body::Bytes,
+    http::{Method, StatusCode, Uri},
+};
 use backend_domain::{
     error::ErrorKind,
+    imports::{course::MediaFile, ports::MediaStore},
     storage::{ports::FileStorage, upload::UploadPlan},
 };
 use backend_infra::s3::{Bucket, S3Storage};
-use tokio::{
-    io::{AsyncReadExt, AsyncWriteExt},
-    net::TcpListener,
-    sync::Mutex,
-};
+use tokio::net::TcpListener;
 use url::Url;
 
 fn storage(endpoint: Option<&str>) -> S3Storage {
@@ -24,27 +30,18 @@ fn storage(endpoint: Option<&str>) -> S3Storage {
     })
 }
 
-/// Answers every request with `status` and keeps the first line of each.
-async fn serve(status: &'static str) -> (String, Arc<Mutex<Vec<String>>>) {
+/// Answers every request with `status` and keeps the method and address of each.
+async fn serve(status: StatusCode) -> (String, Arc<Mutex<Vec<String>>>) {
     let listener = TcpListener::bind("127.0.0.1:0").await.unwrap();
     let address = format!("http://{}", listener.local_addr().unwrap());
     let seen = Arc::new(Mutex::new(Vec::new()));
     let lines = seen.clone();
-    tokio::spawn(async move {
-        loop {
-            let (mut stream, _) = listener.accept().await.unwrap();
-            let mut buffer = [0; 4096];
-            let length = stream.read(&mut buffer).await.unwrap();
-            let request = String::from_utf8_lossy(&buffer[..length]).into_owned();
-            lines
-                .lock()
-                .await
-                .push(request.lines().next().unwrap_or_default().to_owned());
-            let answer =
-                format!("HTTP/1.1 {status}\r\ncontent-length: 0\r\nconnection: close\r\n\r\n");
-            stream.write_all(answer.as_bytes()).await.unwrap();
-        }
-    });
+    let answer = async move |method: Method, uri: Uri, _: Bytes| {
+        lines.lock().unwrap().push(format!("{method} {uri}"));
+        status
+    };
+    let router = Router::new().fallback(answer);
+    tokio::spawn(async move { axum::serve(listener, router).await });
     (address, seen)
 }
 
@@ -74,12 +71,12 @@ async fn an_upload_address_fixes_the_type_and_the_size() {
 
 #[tokio::test]
 async fn deleting_names_the_file() {
-    let (address, seen) = serve("204 No Content").await;
+    let (address, seen) = serve(StatusCode::NO_CONTENT).await;
     storage(Some(&address))
         .delete("uploads/my photo.png")
         .await
         .unwrap();
-    let requests = seen.lock().await;
+    let requests = seen.lock().unwrap();
     assert_eq!(requests.len(), 1);
     assert!(
         requests[0].starts_with("DELETE /media/uploads/my%20photo.png"),
@@ -89,10 +86,34 @@ async fn deleting_names_the_file() {
 
 #[tokio::test]
 async fn a_refusal_is_not_our_fault() {
-    let (address, _) = serve("403 Forbidden").await;
+    let (address, _) = serve(StatusCode::FORBIDDEN).await;
     let error = storage(Some(&address)).delete("a").await.unwrap_err();
     assert_eq!(
         (error.kind, error.code),
         (ErrorKind::Unavailable, "STORAGE_UNAVAILABLE")
     );
+}
+
+#[tokio::test]
+async fn a_file_is_uploaded_unless_it_is_there() {
+    let videos = Path::new(env!("CARGO_MANIFEST_DIR")).join("tests/all/fixtures/prepared/ai-fast");
+    let file = |name: &str| MediaFile {
+        path: videos.join(name),
+        key: "courses/a/1 b.mp4".to_owned(),
+        content_type: "video/mp4",
+    };
+    let (address, seen) = serve(StatusCode::OK).await;
+    let storage = storage(Some(&address));
+    // The server says that it has an empty file, which this one is not.
+    storage.upload(&file("videos/001-intro.mp4")).await.unwrap();
+    storage.upload(&file("videos/empty.mp4")).await.unwrap();
+    let error = storage.upload(&file("missing.mp4")).await.unwrap_err();
+    assert_eq!(error.code, "INVALID_COURSE");
+    let requests = seen.lock().unwrap();
+    let methods: Vec<_> = requests
+        .iter()
+        .map(|line| line.split(' ').next().unwrap())
+        .collect();
+    assert_eq!(methods, ["HEAD", "PUT", "HEAD"], "{requests:?}");
+    assert!(requests[1].starts_with("PUT /media/courses/a/1%20b.mp4"));
 }

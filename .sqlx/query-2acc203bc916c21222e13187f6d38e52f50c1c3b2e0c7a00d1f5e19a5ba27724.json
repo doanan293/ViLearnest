@@ -1,0 +1,21 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "INSERT INTO \"Lesson\" (id, \"chapterId\", \"titleEn\", \"titleVi\", \"descriptionEn\",\n               \"descriptionVi\", \"thumbnailKey\", \"videoKey\", position)\n           VALUES (gen_random_uuid()::text, $1, $2, $3, $4, $5, $6, $7, $8)",
+  "describe": {
+    "columns": [],
+    "parameters": {
+      "Left": [
+        "Text",
+        "Text",
+        "Text",
+        "Text",
+        "Text",
+        "Text",
+        "Text",
+        "Int4"
+      ]
+    },
+    "nullable": []
+  },
+  "hash": "2acc203bc916c21222e13187f6d38e52f50c1c3b2e0c7a00d1f5e19a5ba27724"
+}

@@ -7,6 +7,7 @@ mod courses;
 mod dashboard;
 mod enrollments;
 mod fakes;
+mod imports;
 mod learning;
 mod profiles;
 mod storage;

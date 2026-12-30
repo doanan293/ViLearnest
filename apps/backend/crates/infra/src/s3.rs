@@ -1,6 +1,6 @@
 //! Files at Amazon S3 or a service that speaks its language, such as Tigris or R2.
 
-use std::time::Duration;
+use std::{error::Error, fs, time::Duration};
 
 use async_trait::async_trait;
 use aws_sdk_s3::{
@@ -10,9 +10,11 @@ use aws_sdk_s3::{
     },
     error::BoxError,
     presigning::PresigningConfig,
+    primitives::ByteStream,
 };
 use backend_domain::{
     error::AppError,
+    imports::{course::MediaFile, ports::MediaStore},
     storage::{ports::FileStorage, upload::UploadPlan},
 };
 use secrecy::{ExposeSecret, SecretString};
@@ -21,6 +23,8 @@ use url::Url;
 /// How long an upload may wait before it starts.
 const UPLOAD_WINDOW: Duration = Duration::from_hours(1);
 const TIMEOUT: Duration = Duration::from_secs(10);
+/// For uploads of whole videos by the import tool.
+const UPLOAD_TIMEOUT: Duration = Duration::from_hours(1);
 
 /// Where the files are.
 #[derive(Clone, Debug)]
@@ -99,5 +103,48 @@ impl FileStorage for S3Storage {
     async fn delete(&self, key: &str) -> Result<(), AppError> {
         let request = self.client.delete_object().bucket(&self.bucket).key(key);
         request.send().await.map(drop).map_err(storage_error)
+    }
+}
+
+#[async_trait]
+impl MediaStore for S3Storage {
+    async fn upload(&self, file: &MediaFile) -> Result<(), AppError> {
+        let unreadable = |error: &dyn Error| {
+            let detail = format!("{}: {error}", file.path.display());
+            AppError::invalid_input("INVALID_COURSE", detail)
+        };
+        let size = fs::metadata(&file.path)
+            .map_err(|error| unreadable(&error))?
+            .len();
+        let head = self
+            .client
+            .head_object()
+            .bucket(&self.bucket)
+            .key(&file.key);
+        // Without an answer here, the upload itself shows what is wrong.
+        let stored = head
+            .send()
+            .await
+            .ok()
+            .and_then(|head| head.content_length());
+        if stored.and_then(|stored| u64::try_from(stored).ok()) == Some(size) {
+            return Ok(());
+        }
+        let body = ByteStream::from_path(&file.path)
+            .await
+            .map_err(|error| unreadable(&error))?;
+        let timeout = TimeoutConfig::builder().operation_timeout(UPLOAD_TIMEOUT);
+        self.client
+            .put_object()
+            .bucket(&self.bucket)
+            .key(&file.key)
+            .content_type(file.content_type)
+            .body(body)
+            .customize()
+            .config_override(aws_sdk_s3::Config::builder().timeout_config(timeout.build()))
+            .send()
+            .await
+            .map(drop)
+            .map_err(storage_error)
     }
 }

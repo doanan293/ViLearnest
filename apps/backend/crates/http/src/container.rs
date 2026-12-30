@@ -1,6 +1,10 @@
 //! Builds everything the server needs. The only file that knows the `infra` crate.
 
-use std::{error::Error, sync::Arc};
+use std::{
+    error::Error,
+    path::{Path, PathBuf},
+    sync::Arc,
+};
 
 use backend_application::{
     accounts::{
@@ -24,6 +28,10 @@ use backend_application::{
         handle_payment_event::HandlePaymentEvent, list_enrolled_courses::ListEnrolledCourses,
         start_enrollment::StartEnrollment,
     },
+    imports::{
+        apply_translations::{ApplyTranslations, TranslationOptions, TranslationReport},
+        import_course::ImportCourse,
+    },
     learning::{
         complete_lesson::CompleteLesson, get_learner_course::GetLearnerCourse,
         get_lesson::GetLesson,
@@ -37,6 +45,7 @@ use backend_domain::{
         ports::{EmailSender, SocialProvider},
     },
     enrollments::ports::PaymentGateway,
+    error::AppError,
     ports::Clock,
     storage::ports::FileStorage,
 };
@@ -46,14 +55,16 @@ use backend_infra::{
         smtp_sender::{SmtpSender, resend},
     },
     http_client,
+    imports::{course_folder::CourseFolder, translation_file::read_translations},
     oauth::{OAuthApp, github::GitHub, google::Google},
     postgres::{
-        PgPool, code_repository::PgCodeRepository, connect, course_reader::PgCourseReader,
-        course_writer::PgCourseWriter, customer_repository::PgCustomerRepository,
-        dashboard_reader::PgDashboardReader, enrollment_repository::PgEnrollmentRepository,
-        learning_repository::PgLearningRepository, migrator,
-        profile_repository::PgProfileRepository, session_repository::PgSessionRepository,
-        storage_usage::PgStorageUsage, user_repository::PgUserRepository,
+        PgPool, code_repository::PgCodeRepository, connect, course_importer::PgCourseImporter,
+        course_reader::PgCourseReader, course_writer::PgCourseWriter,
+        customer_repository::PgCustomerRepository, dashboard_reader::PgDashboardReader,
+        enrollment_repository::PgEnrollmentRepository, learning_repository::PgLearningRepository,
+        migrator, profile_repository::PgProfileRepository, session_repository::PgSessionRepository,
+        storage_usage::PgStorageUsage, translation_store::PgTranslationStore,
+        user_repository::PgUserRepository,
     },
     s3::{Bucket, S3Storage},
     security::{random::RandomSecrets, scrypt_hasher::ScryptHasher},
@@ -478,6 +489,64 @@ fn social_providers(settings: &Settings) -> Result<SocialProviders, StartError> 
         google,
         github: Arc::new(GitHub::new(github, GitHub::endpoints()?, http)),
     })
+}
+
+/// What the `import_courses` command needs.
+pub struct ImportTool {
+    /// The names of the prepared courses.
+    pub names: Vec<String>,
+    /// Imports one of them.
+    pub import_course: ImportCourse,
+}
+
+impl ImportTool {
+    /// Reads the prepared courses below `folder`, and what people decided about them in the file
+    /// `decisions`.
+    ///
+    /// # Errors
+    ///
+    /// When a setting cannot be used or a file cannot be read.
+    pub fn new(settings: &Settings, folder: PathBuf, decisions: &Path) -> Result<Self, StartError> {
+        let source = CourseFolder::new(folder, decisions).map_err(|error| error.detail)?;
+        let pool = connect(settings.database_url.expose_secret())?;
+        Ok(Self {
+            names: source.names().map_err(|error| error.detail)?,
+            import_course: ImportCourse::new(
+                Arc::new(source),
+                Arc::new(PgCourseImporter::new(pool)),
+                Arc::new(file_storage(settings)),
+            ),
+        })
+    }
+}
+
+/// Runs the `apply_course_translations` command with the texts in `file`.
+///
+/// # Errors
+///
+/// When the file cannot be read or does not fit the stored courses.
+pub async fn apply_translations(
+    database_url: &SecretString,
+    file: &Path,
+    options: TranslationOptions,
+) -> Result<TranslationReport, StartError> {
+    let wanted = read_translations(file).map_err(|error| error.detail)?;
+    let pool = connect(database_url.expose_secret())?;
+    let apply = ApplyTranslations::new(Arc::new(PgTranslationStore::new(pool)));
+    let report = apply.execute(&wanted, options).await;
+    report.map_err(|error| describe(&error).into())
+}
+
+/// All that is known about an error, for somebody at a command line.
+#[must_use]
+pub fn describe(error: &AppError) -> String {
+    let cause = error.source.as_ref().map(|cause| format!(": {cause}"));
+    format!(
+        "{} ({}){}",
+        error.detail,
+        error.code,
+        cause.unwrap_or_default()
+    )
 }
 
 /// What the `migrate` command does.

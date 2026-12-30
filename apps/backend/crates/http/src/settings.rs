@@ -7,7 +7,7 @@ use figment::{
     error::Kind,
     providers::{Env, Serialized},
 };
-use secrecy::SecretString;
+use secrecy::{ExposeSecret, SecretString};
 use serde::{Deserialize, Deserializer, de::Error};
 use url::Url;
 
@@ -167,6 +167,22 @@ pub fn database_url_from_env() -> Result<SecretString, SettingsError> {
         .ok_or_else(|| SettingsError::Missing("DATABASE_URL".to_owned()))
 }
 
+/// Makes sure that a tool changes the database that the person means.
+///
+/// # Errors
+///
+/// When `expected` is not the host in the address of the database.
+pub fn check_database_host(database_url: &SecretString, expected: &str) -> Result<(), String> {
+    let url = Url::parse(database_url.expose_secret()).ok();
+    let host = url.as_ref().and_then(Url::host_str).unwrap_or("unknown");
+    if host == expected {
+        return Ok(());
+    }
+    Err(format!(
+        "DATABASE_URL points at {host}, not at {expected}: nothing was changed"
+    ))
+}
+
 fn environment() -> impl Iterator<Item = (String, String)> {
     Env::raw()
         .iter()
@@ -320,5 +336,16 @@ mod tests {
                 "https://b.example"
             ]
         );
+    }
+
+    #[test]
+    fn a_tool_refuses_another_database() {
+        let url = SecretString::from("postgres://u:hunter2@db.example:5432/app?sslmode=require");
+        assert_eq!(check_database_host(&url, "db.example"), Ok(()));
+        for other in ["localhost", "example", "", "db.example:5432"] {
+            let error = check_database_host(&url, other).unwrap_err();
+            assert!(error.contains("db.example") && !error.contains("hunter2"));
+        }
+        assert!(check_database_host(&"nonsense".into(), "nonsense").is_err());
     }
 }

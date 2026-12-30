@@ -1,0 +1,25 @@
+{
+  "schemaVersion": 1,
+  "course": {
+    "title": { "en": "AI Fast", "vi": "AI Nhanh" },
+    "slug": "ai-fast",
+    "smallDescription": "Short videos",
+    "descriptionMarkdownPath": "course.md",
+    "price": 0,
+    "duration": 7
+  },
+  "chapters": [
+    {
+      "title": "All",
+      "lessons": [
+        {
+          "title": "intro",
+          "position": 1,
+          "videoFile": "videos/001-intro.mp4",
+          "descriptionMarkdownPath": "lessons/001-intro.md"
+        },
+        { "title": "git", "position": 6, "videoFile": "videos/006-git.mp4" }
+      ]
+    }
+  ]
+}

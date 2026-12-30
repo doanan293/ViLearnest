@@ -2,6 +2,7 @@
 
 pub mod email;
 pub mod http_client;
+pub mod imports;
 pub mod oauth;
 pub mod postgres;
 pub mod s3;

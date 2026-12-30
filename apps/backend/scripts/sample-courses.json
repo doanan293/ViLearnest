@@ -1,0 +1,128 @@
+{
+  "openai-codex-tutorial": {
+    "category": "IT & Software",
+    "level": "Intermediate",
+    "price": 49,
+    "chapters": [
+      {
+        "title": {
+          "en": "Chapter 1: Introduction & Setup",
+          "vi": "Chương 1: Giới thiệu & Cài đặt"
+        },
+        "startPosition": 1
+      },
+      {
+        "title": {
+          "en": "Chapter 2: Codex CLI & Configuration Files",
+          "vi": "Chương 2: Codex CLI & Sử dụng file cấu hình"
+        },
+        "startPosition": 3
+      },
+      {
+        "title": {
+          "en": "Chapter 3: Advanced Features & Work Environments",
+          "vi": "Chương 3: Tính năng nâng cao & Môi trường làm việc"
+        },
+        "startPosition": 7
+      }
+    ]
+  },
+  "vibe-coding-ai-studio": {
+    "category": "Development",
+    "level": "Beginner",
+    "price": 29,
+    "chapters": [
+      {
+        "title": {
+          "en": "Chapter 1: Vibe Coding Concepts & First Look",
+          "vi": "Chương 1: Khái niệm & Trải nghiệm Vibe Coding"
+        },
+        "startPosition": 1
+      },
+      {
+        "title": {
+          "en": "Chapter 2: Hands-on Practice & Real-world Apps",
+          "vi": "Chương 2: Thực hành & Ứng dụng thực tế"
+        },
+        "startPosition": 5
+      }
+    ]
+  },
+  "ai-in-100-seconds": {
+    "category": "IT & Software",
+    "level": "Beginner",
+    "price": 19,
+    "chapters": [
+      {
+        "title": {
+          "en": "Chapter 1: Neural Network & AI Basics",
+          "vi": "Chương 1: Khái niệm cơ bản về Neural Network & AI"
+        },
+        "startPosition": 1
+      },
+      {
+        "title": {
+          "en": "Chapter 2: Python Basics",
+          "vi": "Chương 2: Lập trình Python cơ bản"
+        },
+        "startPosition": 6
+      },
+      {
+        "title": {
+          "en": "Chapter 3: Quantum Computing & Advanced Technology",
+          "vi": "Chương 3: Tính toán lượng tử & Công nghệ nâng cao"
+        },
+        "startPosition": 8
+      }
+    ]
+  },
+  "github-copilot-cli": {
+    "category": "Development",
+    "level": "Beginner",
+    "price": 19,
+    "chapters": [
+      {
+        "title": {
+          "en": "Chapter 1: Getting Started with Copilot CLI",
+          "vi": "Chương 1: Làm quen với Copilot CLI"
+        },
+        "startPosition": 1
+      },
+      {
+        "title": {
+          "en": "Chapter 2: Advanced Usage & MCP Servers",
+          "vi": "Chương 2: Sử dụng nâng cao & MCP Servers"
+        },
+        "startPosition": 4
+      }
+    ]
+  },
+  "ai-fast": {
+    "category": "Development",
+    "level": "Intermediate",
+    "price": 39,
+    "chapters": [
+      {
+        "title": {
+          "en": "Chapter 1: Claude Code Basics & How It Works",
+          "vi": "Chương 1: Claude Code cơ bản & Hoạt động"
+        },
+        "startPosition": 1
+      },
+      {
+        "title": {
+          "en": "Chapter 2: Supporting Git & DevOps Knowledge",
+          "vi": "Chương 2: Kiến thức Git & DevOps bổ trợ"
+        },
+        "startPosition": 6
+      },
+      {
+        "title": {
+          "en": "Chapter 3: Advanced Agents & Applications",
+          "vi": "Chương 3: Agent nâng cao & Ứng dụng"
+        },
+        "startPosition": 10
+      }
+    ]
+  }
+}

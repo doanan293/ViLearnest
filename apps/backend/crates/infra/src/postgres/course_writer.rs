@@ -12,7 +12,7 @@ use backend_domain::{
     ids::{ChapterId, CourseId, LessonId},
     locale::LocalizedText,
 };
-use sqlx::{PgPool, postgres::PgQueryResult};
+use sqlx::{PgConnection, PgPool, postgres::PgQueryResult};
 
 use super::rows::database_error;
 
@@ -53,9 +53,16 @@ fn unzip(items: &[OrderItem]) -> (Vec<String>, Vec<i32>) {
         .unzip()
 }
 
+/// Writes that also take part in the transaction of somebody else.
 #[async_trait]
-impl CourseWriter for PgCourseWriter {
-    async fn create(&self, course: &NewCourse) -> Result<(), AppError> {
+pub(super) trait CourseRows {
+    /// Adds the course itself, without chapters.
+    async fn insert_course(&mut self, course: &NewCourse) -> Result<(), AppError>;
+}
+
+#[async_trait]
+impl CourseRows for PgConnection {
+    async fn insert_course(&mut self, course: &NewCourse) -> Result<(), AppError> {
         let CourseDraft {
             details,
             description,
@@ -84,10 +91,18 @@ impl CourseWriter for PgCourseWriter {
             details.slug,
             details.status.as_str(),
         )
-        .execute(&self.pool)
+        .execute(self)
         .await
         .map(drop)
         .map_err(slug_or_database_error)
+    }
+}
+
+#[async_trait]
+impl CourseWriter for PgCourseWriter {
+    async fn create(&self, course: &NewCourse) -> Result<(), AppError> {
+        let mut connection = self.pool.acquire().await.map_err(database_error)?;
+        connection.insert_course(course).await
     }
 
     async fn update(&self, id: &CourseId, draft: &CourseDraft) -> Result<bool, AppError> {

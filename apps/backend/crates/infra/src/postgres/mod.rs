@@ -1,6 +1,7 @@
 //! `PostgreSQL` adapters.
 
 pub mod code_repository;
+pub mod course_importer;
 pub mod course_reader;
 pub mod course_writer;
 pub mod customer_repository;
@@ -12,6 +13,7 @@ pub mod profile_repository;
 mod rows;
 pub mod session_repository;
 pub mod storage_usage;
+pub mod translation_store;
 pub mod user_repository;
 
 pub use sqlx::PgPool;

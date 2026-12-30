@@ -5,6 +5,7 @@
 mod accounts;
 mod courses;
 mod enrollments;
+mod imports;
 mod migrator;
 mod profiles;
 mod s3;

@@ -70,13 +70,15 @@ jobs:
       - uses: Swatinem/rust-cache@v2
       - uses: taiki-e/install-action@v2
         with:
-          tool: cargo-nextest@0.9.155,sqlx-cli@0.9.1
+          tool: cargo-nextest@0.9.155,cargo-llvm-cov@0.9.4,sqlx-cli@0.9.1
       - uses: actions/setup-node@v7
         with:
           node-version-file: .nvmrc
       - run: npm run test:backend:db
         env:
           SQLX_CHECK_DATABASE_URL: postgres://postgres:local@localhost:5432/vilearnest_test_sqlx
+      - run: rustup component add llvm-tools
+      - run: npm run test:backend:coverage
 
   backend-image:
     runs-on: ubuntu-24.04

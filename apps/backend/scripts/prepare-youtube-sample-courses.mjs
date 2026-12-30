@@ -3,6 +3,7 @@ import { spawn } from "node:child_process";
 import { access, mkdir, readdir, readFile, writeFile } from "node:fs/promises";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
+import { parseArgs } from "node:util";
 
 const ROOT_DIR = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
 const DEFAULT_OUTPUT_ROOT = path.join(ROOT_DIR, "sample-courses");
@@ -303,18 +304,18 @@ export function validatePlaylistMetadataEntries(playlistMetadata) {
   );
 }
 
+function isFromPlaylist(source, playlistUrl) {
+  const expectedId = resolvePlaylistId(playlistUrl);
+  if (!expectedId) return source?.playlistUrl === playlistUrl;
+  return (source?.playlistId || resolvePlaylistId(source?.playlistUrl || "")) === expectedId;
+}
+
 async function readPreparedPlaylistManifest({ outputDir, playlistUrl }) {
   const manifestPath = path.join(outputDir, "manifest.json");
   if (!(await fileExists(manifestPath))) return undefined;
 
   const manifest = await readJson(manifestPath);
-  const expectedPlaylistId = resolvePlaylistId(playlistUrl);
-  const manifestPlaylistId =
-    manifest?.source?.playlistId || resolvePlaylistId(manifest?.source?.playlistUrl || "");
-  const playlistMatches = expectedPlaylistId
-    ? manifestPlaylistId === expectedPlaylistId
-    : manifest?.source?.playlistUrl === playlistUrl;
-  if (!playlistMatches) return undefined;
+  if (!isFromPlaylist(manifest?.source, playlistUrl)) return undefined;
 
   const lessons = manifest?.chapters?.flatMap((chapter) => chapter.lessons ?? []) ?? [];
   if (lessons.length === 0) return undefined;
@@ -581,40 +582,21 @@ export async function prepareSampleCourse(options) {
 }
 
 export function parseBatchArgs(argv = process.argv.slice(2)) {
-  const parsed = {
-    dryRun: false,
-    outputRoot: "",
-    only: [],
+  const { values } = parseArgs({
+    args: argv,
+    options: {
+      "dry-run": { type: "boolean", default: false },
+      "output-root": { type: "string", default: "" },
+      only: { type: "string", multiple: true, default: [] },
+      help: { type: "boolean", short: "h", default: false },
+    },
+  });
+  return {
+    dryRun: values["dry-run"],
+    outputRoot: values["output-root"],
+    only: values.only.filter(Boolean),
+    help: values.help,
   };
-
-  for (let index = 0; index < argv.length; index += 1) {
-    const arg = argv[index];
-
-    if (arg === "--dry-run") {
-      parsed.dryRun = true;
-      continue;
-    }
-
-    if (arg === "--output-root") {
-      parsed.outputRoot = argv[++index] ?? "";
-      continue;
-    }
-
-    if (arg === "--only") {
-      parsed.only.push(argv[++index] ?? "");
-      continue;
-    }
-
-    if (arg === "--help" || arg === "-h") {
-      parsed.help = true;
-      continue;
-    }
-
-    throw new Error(`Unknown argument: ${arg}`);
-  }
-
-  parsed.only = parsed.only.filter(Boolean);
-  return parsed;
 }
 
 export function resolveBatchOptions(parsed) {
@@ -668,7 +650,9 @@ export async function preparePlaylistBatch({
       });
 
       const label = manifest.skipped ? "Skipped" : "Prepared";
-      console.log(`${label} ${playlist.slug}: ${manifest.course.title} (${lessons} lessons)`);
+      process.stdout.write(
+        `${label} ${playlist.slug}: ${manifest.course.title} (${lessons} lessons)\n`,
+      );
     } catch (error) {
       const message = error instanceof Error ? error.message : String(error);
       results.push({
@@ -677,7 +661,7 @@ export async function preparePlaylistBatch({
         status: "failed",
         error: message,
       });
-      console.error(`Failed ${playlist.slug}: ${message}`);
+      process.stderr.write(`Failed ${playlist.slug}: ${message}\n`);
     }
   }
 
@@ -685,24 +669,18 @@ export async function preparePlaylistBatch({
 }
 
 function printHelp() {
-  console.log(`Usage:
+  process.stdout.write(`Usage:
   npm run sample-courses:prepare -- [--dry-run] [--output-root sample-courses] [--only playlist-slug]
 
 Options:
   --dry-run       Fetch metadata and write manifests without downloading videos.
-  --output-root   Root directory for generated batch courses. Defaults to backend/sample-courses.
+  --output-root   Root directory for generated batch courses. Defaults to apps/backend/sample-courses.
   --only          Prepare only one catalog slug in batch mode. Can be repeated.
 `);
 }
 
 async function main() {
-  const argv = process.argv.slice(2);
-  if (argv.includes("--help") || argv.includes("-h")) {
-    printHelp();
-    return;
-  }
-
-  const parsed = parseBatchArgs(argv);
+  const parsed = parseBatchArgs();
   if (parsed.help) {
     printHelp();
     return;
@@ -717,7 +695,7 @@ async function main() {
 
 if (process.argv[1] && fileURLToPath(import.meta.url) === path.resolve(process.argv[1])) {
   main().catch((error) => {
-    console.error(error.message);
+    process.stderr.write(`${error.message}\n`);
     process.exitCode = 1;
   });
 }
