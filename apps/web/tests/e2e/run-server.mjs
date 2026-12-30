@@ -32,6 +32,7 @@ const servers = {
   },
   web: {
     NODE_ENV: "production",
+    EXPOSE_TESTING_API: "1",
     PUBLIC_API_URL: WEB,
     INTERNAL_API_URL: API,
     PROXY_SHARED_SECRET,

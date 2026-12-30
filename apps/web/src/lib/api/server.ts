@@ -1,5 +1,6 @@
 import "server-only";
 import { type ApiClient, ApiError, createApiClient } from "@vilearnest/api-client";
+import { io } from "next/cache";
 import { headers } from "next/headers";
 import { notFound } from "next/navigation";
 import { getLocale } from "next-intl/server";
@@ -12,6 +13,8 @@ import { serverApiUrl } from "./server-url";
 /** Calls the API for the visitor of the current request: with their cookie and address. */
 export async function getServerApi(): Promise<ApiClient> {
   const visitor = await headers();
+  // What follows belongs to one visitor and one moment: never part of a page prepared in advance.
+  await io();
   return createApiClient({
     baseUrl: serverApiUrl,
     fetch: (request) => fetch(request, { cache: "no-store" }),

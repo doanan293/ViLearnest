@@ -5,6 +5,7 @@ import {
   type QueryClient,
   type QueryKey,
 } from "@tanstack/react-query";
+import { io } from "next/cache";
 import type { ReactNode } from "react";
 
 type Prefetch = (queryClient: QueryClient) => Promise<void>;
@@ -21,8 +22,10 @@ export function prefetch<TQueryFnData, TError, TData, TQueryKey extends QueryKey
   };
 }
 
-/** Loads every query at once. */
+/** Loads every query at once, for one visitor: never for a page prepared in advance. */
 export async function hydrateQueryClient(queryClient: QueryClient, prefetches: Prefetch[]) {
+  // A query remembers when it was loaded.
+  await io();
   await Promise.all(prefetches.map((run) => run(queryClient)));
   return queryClient;
 }

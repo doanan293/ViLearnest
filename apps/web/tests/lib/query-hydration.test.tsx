@@ -2,6 +2,9 @@ import { QueryClient, QueryClientProvider, useQuery } from "@tanstack/react-quer
 import { render, screen } from "@testing-library/react";
 import { hydrateQueryClient, prefetch, QueryHydrationBoundary } from "@/lib/query-hydration";
 
+// The real module needs a server.
+jest.mock("next/cache", () => ({ io: async () => undefined }));
+
 function HydratedValue() {
   const { data, isLoading } = useQuery({
     queryKey: ["hydrated", "value"],

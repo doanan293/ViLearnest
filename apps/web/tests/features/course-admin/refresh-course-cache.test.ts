@@ -3,7 +3,7 @@ import { ApiError } from "@vilearnest/api-client";
 import { updateTag } from "next/cache";
 import { refreshCourseCache } from "@/features/course-admin/api/refresh-course-cache";
 
-jest.mock("next/cache", () => ({ updateTag: jest.fn() }));
+jest.mock("next/cache", () => ({ io: async () => undefined, updateTag: jest.fn() }));
 jest.mock("next/headers", () => ({ headers: async () => new Headers({ cookie: "session=abc" }) }));
 
 const fetchMock = jest.fn();
