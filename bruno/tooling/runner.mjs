@@ -200,7 +200,7 @@ export async function runSuites(options, injected = {}) {
       await deps.writeReport(join(reportDir, `${suite}-${runRef?.runId || randomUUID()}.json`), {
         version: 1,
         date: new Date().toISOString(),
-        cliVersion: "3.5.0",
+        cliVersion: "4.4.0",
         command: `bru run ${targets.join(" ")} --env ${env} --disable-cookies --bail`,
         ...result,
       });

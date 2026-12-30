@@ -43,7 +43,7 @@ npm run test:api:coverage
 
 Smoke is read-only: system/public checks plus an anonymous protected request. Core selects folders 01–06; all selects all eight. Legacy workflows/edge commands print a migration notice and run core. No command performs a global seed/reset. Each CLI folder gets a fresh UUID and its own Bruno process.
 
-Options include `--env`, `--base-url`, `--helper-url` and `--report-dir`. The runner uses pinned CLI 3.5.0. A helper token supplied through `BRUNO_DESKTOP_HELPER_TOKEN` is passed in the process environment, never command arguments. Reports in ignored `.bruno-reports/` contain only filenames, outcomes, HTTP status and counts, plus owned RunRef/cleanup metadata. Headers, bodies, error values, OTPs and signed URLs are discarded.
+Options include `--env`, `--base-url`, `--helper-url` and `--report-dir`. The runner uses pinned CLI 4.4.0. A helper token supplied through `BRUNO_DESKTOP_HELPER_TOKEN` is passed in the process environment, never command arguments. Reports in ignored `.bruno-reports/` contain only filenames, outcomes, HTTP status and counts, plus owned RunRef/cleanup metadata. Headers, bodies, error values, OTPs and signed URLs are discarded.
 
 ## Native Desktop
 
