@@ -4,7 +4,8 @@
   "private": true,
   "workspaces": [
     "backend",
-    "frontend"
+    "frontend",
+    "bruno"
   ],
   "scripts": {
     "dev": "npm run dev --workspace=@vilearnest/backend & npm run dev --workspace=@vilearnest/frontend",
@@ -49,16 +50,16 @@
     "check:boundaries": "node backend/scripts/check-boundaries.mjs"
   },
   "devDependencies": {
-    "@types/jest": "^30.0.0",
-    "@usebruno/cli": "3.5.0",
-    "@usebruno/filestore": "0.10.0",
     "jest": "^30.4.2",
-    "pptxgenjs": "^4.0.1",
-    "ts-jest": "^29.4.11"
+    "pptxgenjs": "^4.0.1"
   },
   "overrides": {
     "postcss": "^8.5.10",
     "uuid": "^13.0.2",
     "esbuild": "^0.28.1"
-  }
+  },
+  "engines": {
+    "node": "24.x"
+  },
+  "packageManager": "npm@12.2.1"
 }

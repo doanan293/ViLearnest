@@ -1,4 +1,5 @@
 import { spawn, spawnSync } from "node:child_process";
+import { createRequire } from "node:module";
 import { dirname, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 
@@ -63,7 +64,7 @@ async function main() {
 			PORT: "5002",
 		});
 	} else if (process.argv[2] === "frontend") {
-		const next = resolve(root, "node_modules/next/dist/bin/next");
+		const next = createRequire(import.meta.url).resolve("next/dist/bin/next");
 		const cwd = resolve(root, "frontend");
 		if (await run([next, "build", "--webpack"], cwd, { ...env, NODE_ENV: "production" })) {
 			await run([next, "start", "-p", "3002", "-H", "localhost"], cwd, {
