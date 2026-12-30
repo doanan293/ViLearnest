@@ -9,7 +9,7 @@
   ],
   "scripts": {
     "dev": "concurrently --kill-others --names api,web \"npm run dev:api\" \"npm run dev --workspace=@vilearnest/web\"",
-    "dev:api": "set -a; [ ! -f apps/backend/.env ] || . ./apps/backend/.env; cargo run --bin backend-http",
+    "dev:api": "cd apps/backend && set -a; [ ! -f .env ] || . ./.env; cargo run --bin backend-http",
     "build": "npm run build --workspaces --if-present",
     "test": "npm run test:unit",
     "test:watch": "npm run test:watch --workspaces --if-present",
@@ -21,11 +21,12 @@
     "test:api:all": "node bruno/tooling/run.mjs all",
     "bruno:helper": "tsx bruno/tooling/server.ts",
     "test:bruno:tooling": "NODE_OPTIONS='--experimental-vm-modules --disable-warning=ExperimentalWarning' jest --config bruno/jest.config.mjs",
-    "openapi": "cargo run --quiet --locked --bin export_openapi --",
+    "openapi": "cd apps/backend && cargo run --quiet --locked --bin export_openapi --",
     "openapi:types": "openapi-typescript apps/backend/openapi.json --output packages/api-client/src/schema.gen.ts --root-types --root-types-no-schema-prefix",
+    "migrate": "cd apps/backend && cargo run --quiet --locked --bin migrate --",
     "sqlx": "sh apps/backend/scripts/sqlx.sh",
-    "test:backend:db": "npm run sqlx -- --check && cargo nextest run --workspace --locked --profile integration",
-    "test:backend:coverage": "cargo llvm-cov nextest --locked -p backend-domain -p backend-application --fail-under-lines 80 --summary-only",
+    "test:backend:db": "npm run sqlx -- --check && cd apps/backend && cargo nextest run --workspace --locked --profile integration",
+    "test:backend:coverage": "cd apps/backend && cargo llvm-cov nextest --locked -p backend-domain -p backend-application --fail-under-lines 80 --summary-only",
     "build:bruno": "npm run typecheck --workspace=@vilearnest/bruno",
     "test:api:coverage": "tsx bruno/tooling/check-coverage.ts",
     "test:api:core": "node bruno/tooling/run.mjs core",
@@ -40,7 +41,7 @@
     "typecheck:bruno:tests": "npm run typecheck:tests --workspace=@vilearnest/bruno",
     "test:unit": "npm run test --workspaces --if-present && npm run test:bruno:tooling",
     "sample-courses:prepare": "node apps/backend/scripts/prepare-youtube-sample-courses.mjs",
-    "test:e2e": "cargo build --quiet --locked --package backend-http && npm run test:e2e --workspace=@vilearnest/web --",
+    "test:e2e": "(cd apps/backend && cargo build --quiet --locked --package backend-http) && npm run test:e2e --workspace=@vilearnest/web --",
     "test:e2e:install": "npm run test:e2e:install --workspace=@vilearnest/web",
     "typecheck": "npm run typecheck --workspaces --if-present",
     "typecheck:tests": "npm run typecheck:tests --workspaces --if-present",
@@ -50,7 +51,7 @@
     "check:repo": "npm run check --workspace=@vilearnest/repo-checks",
     "check:client": "npm run openapi:types -- --check && npm test --workspace=@vilearnest/api-client",
     "check:unused": "knip --no-progress",
-    "check:rust": "cargo fmt --all --check && cargo clippy --workspace --all-targets --locked -- -D warnings && cargo nextest run --workspace --locked && npm run openapi -- --check && cargo deny --log-level error check",
+    "check:rust": "cd apps/backend && cargo fmt --all --check && cargo clippy --workspace --all-targets --locked -- -D warnings && cargo nextest run --workspace --locked && npm run openapi -- --check && cargo deny --log-level error check",
     "test:tools": "npm run test:bruno:tooling && npm test --workspace=@vilearnest/repo-checks && npm test --workspace=@vilearnest/test-support",
     "prepare": "lefthook install"
   },
@@ -70,6 +71,16 @@
     "postcss": "^8.5.10",
     "uuid": "14.0.3",
     "esbuild": "^0.28.1"
+  },
+  "commitlint": {
+    "extends": [
+      "@commitlint/config-conventional"
+    ],
+    "rules": {
+      "body-max-line-length": [
+        0
+      ]
+    }
   },
   "engines": {
     "node": "24.x"

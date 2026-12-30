@@ -39,7 +39,7 @@ function killAll(pid: number | undefined) {
 async function createProject(root: string) {
   const runner = join(root, "apps/web/tests/e2e/run-server.mjs");
   const validator = join(root, "packages/test-support/src/cli.ts");
-  const server = join(root, "target/debug/backend-http");
+  const server = join(root, "apps/backend/target/debug/backend-http");
   for (const file of [runner, validator, server]) await mkdir(dirname(file), { recursive: true });
   await copyFile(join(repo, "apps/web/tests/e2e/run-server.mjs"), runner);
   await writeFile(validator, "process.exit(0);\n");

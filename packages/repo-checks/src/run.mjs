@@ -51,7 +51,13 @@ function settingsProblems(sources) {
 
 function crateProblems() {
   const metadata = JSON.parse(
-    run("cargo", ["metadata", "--no-deps", "--format-version=1", "--locked"]),
+    run("cargo", [
+      "metadata",
+      "--manifest-path=apps/backend/Cargo.toml",
+      "--no-deps",
+      "--format-version=1",
+      "--locked",
+    ]),
   );
   const crates = metadata.packages.map(({ name, manifest_path: manifest, dependencies }) => {
     const [, service, layer] = /apps\/([^/]+)\/crates\/([^/]+)\//.exec(manifest) ?? [];

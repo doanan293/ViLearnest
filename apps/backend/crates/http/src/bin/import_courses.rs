@@ -18,10 +18,10 @@ struct Options {
     #[arg(long)]
     author: String,
     /// The folder with the prepared courses
-    #[arg(long, default_value = "apps/backend/sample-courses")]
+    #[arg(long, default_value = "sample-courses")]
     folder: PathBuf,
     /// Prices, levels and chapters of the courses
-    #[arg(long, default_value = "apps/backend/scripts/sample-courses.json")]
+    #[arg(long, default_value = "scripts/sample-courses.json")]
     decisions: PathBuf,
 }
 

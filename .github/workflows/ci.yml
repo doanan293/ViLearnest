@@ -21,7 +21,10 @@ jobs:
           cache: npm
       # rustup reads the version and components from rust-toolchain.toml.
       - run: rustup show active-toolchain || rustup toolchain install
+        working-directory: apps/backend
       - uses: Swatinem/rust-cache@v2
+        with:
+          workspaces: apps/backend
       - uses: taiki-e/install-action@v2
         with:
           tool: cargo-nextest@0.9.155,cargo-deny@0.22.3
@@ -47,7 +50,10 @@ jobs:
     steps:
       - uses: actions/checkout@v7
       - run: rustup show active-toolchain || rustup toolchain install
+        working-directory: apps/backend
       - uses: Swatinem/rust-cache@v2
+        with:
+          workspaces: apps/backend
       - uses: taiki-e/install-action@v2
         with:
           tool: cargo-nextest@0.9.155,cargo-llvm-cov@0.9.4,sqlx-cli@0.9.1
@@ -60,14 +66,15 @@ jobs:
         env:
           SQLX_CHECK_DATABASE_URL: postgres://postgres:local@localhost:5432/vilearnest_test_sqlx
       - run: rustup component add llvm-tools
+        working-directory: apps/backend
       - run: npm run test:backend:coverage
-      - run: cargo run --locked --bin migrate
+      - run: npm run migrate
       - run: npm run test:db --workspace=@vilearnest/test-support
       - run: npm run test:bruno:integration
       - name: Bruno talks to the running API
         run: |
-          cargo build --locked --package backend-http
-          APP_ENV=development target/debug/backend-http > api.log 2>&1 &
+          (cd apps/backend && cargo build --locked --package backend-http)
+          APP_ENV=development apps/backend/target/debug/backend-http > api.log 2>&1 &
           npm run bruno:helper > helper.log 2>&1 &
           curl --fail --silent --retry 20 --retry-delay 1 --retry-all-errors http://localhost:5000/health
           curl --silent --output /dev/null --retry 20 --retry-delay 1 --retry-connrefused http://127.0.0.1:5001/
@@ -82,7 +89,7 @@ jobs:
     steps:
       - uses: actions/checkout@v7
       - run: docker run --rm -i ghcr.io/hadolint/hadolint:v2.15.1 < apps/backend/Dockerfile
-      - run: docker build --file apps/backend/Dockerfile --tag vilearnest-backend .
+      - run: docker build --tag vilearnest-backend apps/backend
       - name: The image starts, answers and stops
         run: |
           docker run --detach --name backend --publish 5000:5000 --env APP_ENV=development \
@@ -103,9 +110,12 @@ jobs:
           node-version-file: .nvmrc
           cache: npm
       - run: rustup show active-toolchain || rustup toolchain install
+        working-directory: apps/backend
       - uses: Swatinem/rust-cache@v2
+        with:
+          workspaces: apps/backend
       - run: npm ci
-      - run: cargo run --locked --bin migrate
+      - run: npm run migrate
       - run: npx playwright install --with-deps chromium
         working-directory: apps/web
       # Traces can hold session data, so they are not uploaded.

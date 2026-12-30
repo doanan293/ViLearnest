@@ -84,8 +84,8 @@ impl GetCourse {
 - Business limits are named constants: no bare number except 0, 1 and 2 in `domain` and
   `application` [repo-checks]
 - No `unsafe` [cargo]
-- No `#[allow]` or `#[expect]`. A lint that is only noise is switched off once, in the root
-  `Cargo.toml`, with its reason [repo-checks]
+- No `#[allow]` or `#[expect]`. A lint that is only noise is switched off once, in
+  `apps/backend/Cargo.toml`, with its reason [repo-checks]
 - No unused code or dependencies [cargo]
 - No commented-out code, in TypeScript too [repo-checks]
 - Logs use `tracing`, never `println!` [clippy]

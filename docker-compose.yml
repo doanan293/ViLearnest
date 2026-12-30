@@ -13,9 +13,7 @@ services:
       retries: 30
 
   migrate:
-    build: &build
-      context: .
-      dockerfile: apps/backend/Dockerfile
+    build: &build apps/backend
     command: ["migrate"]
     environment: &environment
       APP_ENV: development

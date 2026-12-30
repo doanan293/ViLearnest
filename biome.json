@@ -19,8 +19,8 @@
       "!**/*.svg",
       "!apps/backend/openapi.json",
       "!**/*.gen.ts",
-      "!.sqlx",
-      "!target"
+      "!apps/backend/.sqlx",
+      "!apps/backend/target"
     ]
   },
   "formatter": {

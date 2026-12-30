@@ -15,8 +15,8 @@ Install with `npm ci`. The API and the helper use the same isolated PostgreSQL d
 
 ```sh
 export TEST_DATABASE_URL=postgres://postgres:local@localhost:5440/vilearnest_test
-DATABASE_URL="$TEST_DATABASE_URL" cargo run --bin migrate
-APP_ENV=development DATABASE_URL="$TEST_DATABASE_URL" cargo run --bin backend-http
+DATABASE_URL="$TEST_DATABASE_URL" npm run migrate
+(cd apps/backend && APP_ENV=development DATABASE_URL="$TEST_DATABASE_URL" cargo run --bin backend-http)
 ```
 
 Then, in another terminal:

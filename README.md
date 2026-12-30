@@ -108,7 +108,7 @@ Locally the API only needs PostgreSQL. These services make the rest work (keys g
 4.  **Start and Migrate the Database:**
     ```bash
     docker compose up -d database
-    DATABASE_URL=postgres://postgres:local@localhost:5432/vilearnest cargo run --bin migrate
+    DATABASE_URL=postgres://postgres:local@localhost:5432/vilearnest npm run migrate
     ```
     Put the same address into `apps/backend/.env`.
 
@@ -134,7 +134,7 @@ Locally the API only needs PostgreSQL. These services make the rest work (keys g
     Open the web app at [http://localhost:3000](http://localhost:3000). The API describes itself at [http://localhost:5000/docs](http://localhost:5000/docs).
 
 8.  **Sample Courses (optional):**
-    The sample course media (`sample-courses/`, `apps/backend/sample-courses/`) is too large for git and is ignored. It will be restored from a private Kaggle dataset; until then, regenerate it with `npm run sample-courses:prepare` (needs `yt-dlp`; `ffmpeg` for full downloads), then load it with `cargo run --bin import_courses -- --help`.
+    The sample course media (`apps/backend/sample-courses/`) is too large for git and is ignored. It will be restored from a private Kaggle dataset; until then, regenerate it with `npm run sample-courses:prepare` (needs `yt-dlp`; `ffmpeg` for full downloads), then load it from `apps/backend` with `cargo run --bin import_courses -- --help`.
 
 ### 📄 Final Report and Slides
 The final report (`report.docx`) and slide decks (`*.pptx`) are not tracked in git. Download them from the [docs-2026 GitHub Release](https://github.com/doanan293/ViLearnest/releases/tag/docs-2026). The slides can be rebuilt with `node docs/presentation/build_presentation.js`.
@@ -229,7 +229,7 @@ npm run test:e2e:install
 npm run test:e2e
 ```
 
-The integration and browser commands require `TEST_DATABASE_URL` pointing to a migrated isolated PostgreSQL database with `test` in its name. They fail when it is missing. `npm test` needs no running server. Before the first run, migrate it: `DATABASE_URL=$TEST_DATABASE_URL cargo run --bin migrate`.
+The integration and browser commands require `TEST_DATABASE_URL` pointing to a migrated isolated PostgreSQL database with `test` in its name. They fail when it is missing. `npm test` needs no running server. Before the first run, migrate it: `DATABASE_URL=$TEST_DATABASE_URL npm run migrate`.
 
 Playwright owns ports 5002 (API) and 3002 (web), builds both, and refuses to reuse an existing server. The journeys cover sign-up, sign-in and password reset with emailed codes, the closed admin area, the profile form, refusal of unenrolled access, and progress that is kept and stays private. Each test makes its own rows and deletes them. No email, payment or storage provider is needed.
 

@@ -25,7 +25,7 @@ struct Options {
     #[arg(long)]
     overwrite: bool,
     /// The texts
-    #[arg(long, default_value = "apps/backend/scripts/course-translations.json")]
+    #[arg(long, default_value = "scripts/course-translations.json")]
     file: PathBuf,
 }
 

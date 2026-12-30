@@ -8,5 +8,6 @@ DATABASE_URL="${SQLX_CHECK_DATABASE_URL:-postgres://postgres:local@localhost:544
 SQLX_OFFLINE=false
 export DATABASE_URL SQLX_OFFLINE
 
-cargo sqlx database setup --source apps/backend/migrations
+cd "$(dirname "$0")/.."
+cargo sqlx database setup
 cargo sqlx prepare --workspace "$@"

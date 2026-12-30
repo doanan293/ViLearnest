@@ -4,8 +4,8 @@
 !Cargo.lock
 !.cargo
 !.sqlx
-!apps/backend/crates
-!apps/backend/migrations
-!apps/backend/expected-schema.txt
+!crates
+!migrations
+!expected-schema.txt
 **/.env
 **/.env.*

@@ -64,7 +64,7 @@ async function run(command, args, cwd, variables) {
 async function main() {
   const name = process.argv[2];
   if (name === "backend") {
-    await run(resolve(root, "target/debug/backend-http"), [], root, servers.backend);
+    await run(resolve(root, "apps/backend/target/debug/backend-http"), [], root, servers.backend);
   } else if (name === "web") {
     const next = createRequire(import.meta.url).resolve("next/dist/bin/next");
     const cwd = resolve(root, "apps/web");

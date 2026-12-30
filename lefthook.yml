@@ -6,6 +6,7 @@ pre-commit:
       glob: "*.{js,mjs,cjs,ts,tsx,json,css}"
       run: npx biome check --no-errors-on-unmatched --error-on-warnings {staged_files}
     - name: rustfmt
+      root: apps/backend/
       glob: "*.rs"
       run: rustfmt --check --edition 2024 {staged_files}
     - name: imports
