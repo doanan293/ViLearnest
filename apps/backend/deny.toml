@@ -14,6 +14,7 @@ unused-allowed-license = "allow"
 multiple-versions = "warn"
 wildcards = "deny"
 allow-wildcard-paths = true
+workspace-dependencies = { duplicates = "deny", unused = "deny" }
 
 [sources]
 unknown-registry = "deny"

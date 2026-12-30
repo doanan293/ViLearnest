@@ -87,6 +87,7 @@ impl GetCourse {
 - No `#[allow]` or `#[expect]`. A lint that is only noise is switched off once, in
   `apps/backend/Cargo.toml`, with its reason [repo-checks]
 - No unused code or dependencies [cargo]
+- A crate used by more than one layer has its version once, in `apps/backend/Cargo.toml` [cargo-deny]
 - No commented-out code, in TypeScript too [repo-checks]
 - Logs use `tracing`, never `println!` [clippy]
 - Environment variables are read only by the settings module [clippy]

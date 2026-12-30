@@ -11,9 +11,9 @@ publish.workspace = true
 workspace = true
 
 [dependencies]
-async-trait = "0.1.95"
-secrecy = "0.10.3"
-serde_json = "1.0.157"
-thiserror = "2.0.27"
-time = { version = "0.3.55", features = ["parsing"] }
-url = "2.5.9"
+async-trait.workspace = true
+secrecy.workspace = true
+serde_json.workspace = true
+thiserror.workspace = true
+time = { workspace = true, features = ["parsing"] }
+url.workspace = true
