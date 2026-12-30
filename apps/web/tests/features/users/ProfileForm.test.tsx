@@ -3,7 +3,6 @@ import { render, screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import type { UserProfile } from "@vilearnest/api-client";
 import { ApiError } from "@vilearnest/api-client";
-import { NextIntlClientProvider } from "next-intl";
 import type React from "react";
 import { toast } from "sonner";
 import { QueryProvider } from "@/components/providers/query-provider";
@@ -11,6 +10,7 @@ import { ProfileForm } from "@/features/users/components/ProfileForm";
 import { queryKeys } from "@/lib/query-keys";
 import en from "@/messages/en.json";
 import { apiMock } from "../../support/api-mock";
+import { EnglishTexts } from "../../support/intl";
 
 jest.mock("sonner", () => ({
   toast: {
@@ -57,7 +57,9 @@ function renderWithClient(ui: React.ReactElement) {
   const queryClient = new QueryClient({
     defaultOptions: { queries: { retry: false }, mutations: { retry: false } },
   });
-  render(<QueryClientProvider client={queryClient}>{ui}</QueryClientProvider>);
+  render(<QueryClientProvider client={queryClient}>{ui}</QueryClientProvider>, {
+    wrapper: EnglishTexts,
+  });
   return queryClient;
 }
 
@@ -138,11 +140,11 @@ describe("ProfileForm", () => {
     const user = userEvent.setup();
     apiMock.PUT.mockRejectedValue(new ApiError(401, "SESSION_REQUIRED", "Sign in first"));
     render(
-      <NextIntlClientProvider locale="en" messages={en}>
+      <EnglishTexts>
         <QueryProvider>
           <ProfileForm profile={profile} />
         </QueryProvider>
-      </NextIntlClientProvider>,
+      </EnglishTexts>,
     );
 
     const name = screen.getByDisplayValue("An Nguyen");

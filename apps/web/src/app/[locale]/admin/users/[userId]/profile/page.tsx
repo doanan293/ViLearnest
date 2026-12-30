@@ -1,6 +1,6 @@
 import { QueryClient } from "@tanstack/react-query";
-import { AdminProfileSettingsClient, adminGetUserProfile } from "@/features/users";
-import { adminProfileQueryOptions } from "@/features/users/hooks/use-profile-query";
+import { AdminProfileSettingsClient, adminProfileQueryOptions } from "@/features/users";
+import { adminGetUserProfile } from "@/features/users/server";
 import { hydrateQueryClient, prefetch, QueryHydrationBoundary } from "@/lib/query-hydration";
 
 type Params = Promise<{

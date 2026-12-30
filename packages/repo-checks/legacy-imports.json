@@ -1,8 +1,4 @@
 [
-  "feature-entry: apps/web/src/app/[locale]/admin/users/[userId]/profile/page.tsx -> apps/web/src/features/users/hooks/use-profile-query.ts",
-  "feature-entry: apps/web/src/app/[locale]/admin/users/page.tsx -> apps/web/src/features/users/components/AdminUsersClientSection.tsx",
-  "feature-entry: apps/web/src/app/[locale]/admin/users/page.tsx -> apps/web/src/features/users/hooks/use-admin-users-query.ts",
-  "feature-entry: apps/web/src/app/[locale]/dashboard/settings/profile/page.tsx -> apps/web/src/features/users/hooks/use-profile-query.ts",
   "no-cycle: bruno/tooling/brunoPaymentRuntime.ts -> bruno/tooling/fixtures/fixtures.ts",
   "no-cycle: bruno/tooling/fixtures/fixtures.ts -> bruno/tooling/brunoPaymentRuntime.ts"
 ]

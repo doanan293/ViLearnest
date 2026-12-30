@@ -6,6 +6,7 @@ type CropOptions = {
   sourceName: string;
 };
 
+/** Cuts a square out of a picture, the way somebody placed it in the frame. */
 export async function cropAvatarImage(image: HTMLImageElement, options: CropOptions) {
   const canvas = document.createElement("canvas");
   canvas.width = options.outputSize;

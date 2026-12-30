@@ -1,5 +1,5 @@
-export { adminGetUserProfile } from "./api/admin-get-user-profile";
-export { adminGetUsers } from "./api/admin-get-users";
-export { getProfile } from "./api/get-profile";
 export { AdminProfileSettingsClient } from "./components/AdminProfileSettingsClient";
+export { AdminUsersClientSection } from "./components/AdminUsersClientSection";
 export { ProfileSettingsClient } from "./components/ProfileSettingsClient";
+export { adminUsersQueryOptions } from "./hooks/use-admin-users-query";
+export { adminProfileQueryOptions, profileQueryOptions } from "./hooks/use-profile-query";

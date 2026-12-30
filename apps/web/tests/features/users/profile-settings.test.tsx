@@ -5,6 +5,7 @@ import { AdminProfileSettingsClient } from "@/features/users/components/AdminPro
 import { ProfileSettingsClient } from "@/features/users/components/ProfileSettingsClient";
 import { queryKeys } from "@/lib/query-keys";
 import { apiMock } from "../../support/api-mock";
+import { EnglishTexts } from "../../support/intl";
 
 jest.mock("@/lib/api/browser");
 jest.mock("@/features/users/components/ProfileForm", () => ({
@@ -30,6 +31,7 @@ describe("profile settings", () => {
       <QueryClientProvider client={new QueryClient()}>
         <ProfileSettingsClient />
       </QueryClientProvider>,
+      { wrapper: EnglishTexts },
     );
 
     expect(await screen.findByText("an@example.com")).toBeInTheDocument();
@@ -43,6 +45,7 @@ describe("profile settings", () => {
       <QueryClientProvider client={queryClient}>
         <AdminProfileSettingsClient userId="user-1" />
       </QueryClientProvider>,
+      { wrapper: EnglishTexts },
     );
     expect(await screen.findByText("Editing An Nguyen (an@example.com)")).toBeInTheDocument();
 

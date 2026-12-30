@@ -34,12 +34,12 @@ const DURATION = { min: 1, max: 500 };
 // Translatable text is optional per language; an empty string means "not translated yet".
 const optionalTitle = z
   .string()
-  .max(LENGTH.title.max, { message: "Title must be at most 100 characters long" })
+  .max(LENGTH.title.max, { message: `tooLong:${LENGTH.title.max}` })
   .refine((value) => value === "" || value.trim().length >= LENGTH.title.min, {
-    message: "Title must be at least 3 characters long",
+    message: `tooShort:${LENGTH.title.min}`,
   });
 const smallDescription = z.string().max(LENGTH.smallDescription.max, {
-  message: "Small description must be at most 200 characters long",
+  message: `tooLong:${LENGTH.smallDescription.max}`,
 });
 
 // Every course, chapter and lesson needs a title in at least one language; the error sits on the
@@ -51,7 +51,7 @@ function requireOneTitle(enKey: string, viKey: string) {
     if (!en && !vi) {
       ctx.addIssue({
         code: "custom",
-        message: "Enter a title in English or Vietnamese",
+        message: "titleRequired",
         path: [enKey],
       });
     }
@@ -72,16 +72,16 @@ export const courseSchema = z
     smallDescriptionVi: smallDescription,
     descriptionEn: z.string(),
     descriptionVi: z.string(),
-    fileKey: z.string().min(1, { message: "File is required" }),
-    price: z.coerce.number().min(1, { message: "Price must be a positive number" }),
+    fileKey: z.string().min(1, { message: "fileRequired" }),
+    price: z.coerce.number().min(1, { message: "price" }),
     duration: z.coerce
       .number()
-      .min(DURATION.min, { message: "Duration must be at least 1 hour" })
-      .max(DURATION.max, { message: "Duration must be at most 500 hours" }),
-    level: z.enum(courseLevels, { message: "Level is required" }),
-    category: z.enum(courseCategories, { message: "Category is required" }),
-    slug: z.string().min(LENGTH.slug.min, { message: "Slug must be at least 3 characters long" }),
-    status: z.enum(courseStatus, { message: "Status is required" }),
+      .min(DURATION.min, { message: `hoursMin:${DURATION.min}` })
+      .max(DURATION.max, { message: `hoursMax:${DURATION.max}` }),
+    level: z.enum(courseLevels, { message: "required" }),
+    category: z.enum(courseCategories, { message: "required" }),
+    slug: z.string().min(LENGTH.slug.min, { message: `tooShort:${LENGTH.slug.min}` }),
+    status: z.enum(courseStatus, { message: "required" }),
   })
   .superRefine(requireOneTitle("titleEn", "titleVi")) satisfies z.ZodType<CourseBody>;
 

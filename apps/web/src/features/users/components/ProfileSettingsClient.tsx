@@ -1,11 +1,13 @@
 "use client";
 
+import { useTranslations } from "next-intl";
 import { Skeleton } from "@/components/ui/skeleton";
 import { useProfileQuery } from "../hooks/use-profile-query";
 import { ProfileForm } from "./ProfileForm";
 import { SettingsSidebar } from "./SettingsSidebar";
 
 export function ProfileSettingsClient() {
+  const t = useTranslations("profile");
   const { data: profile } = useProfileQuery();
 
   return (
@@ -13,8 +15,8 @@ export function ProfileSettingsClient() {
       <SettingsSidebar />
       <main className="min-w-0 flex-1 space-y-6">
         <div>
-          <h1 className="text-2xl font-semibold tracking-tight">Profile</h1>
-          <p className="text-muted-foreground text-sm">Manage your personal information.</p>
+          <h1 className="text-2xl font-semibold tracking-tight">{t("title")}</h1>
+          <p className="text-muted-foreground text-sm">{t("description")}</p>
         </div>
         {profile ? <ProfileForm profile={profile} /> : <ProfileSkeleton />}
       </main>

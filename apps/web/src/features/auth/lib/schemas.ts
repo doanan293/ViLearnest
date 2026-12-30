@@ -4,11 +4,11 @@ import { z } from "zod";
 export const PASSWORD_LENGTH = { min: 8, max: 128 };
 const CODE_LENGTH = 6;
 
-const email = z.email({ message: "Enter a valid email address" });
+const email = z.email({ message: "email" });
 const password = z
   .string()
-  .min(PASSWORD_LENGTH.min, { message: "Password must be at least 8 characters" })
-  .max(PASSWORD_LENGTH.max, { message: "Password must be at most 128 characters" });
+  .min(PASSWORD_LENGTH.min, { message: `tooShort:${PASSWORD_LENGTH.min}` })
+  .max(PASSWORD_LENGTH.max, { message: `tooLong:${PASSWORD_LENGTH.max}` });
 
 /** The form that asks for a reset code. */
 export const forgotPasswordRequestSchema = z.object({ email });
@@ -17,12 +17,12 @@ export const forgotPasswordRequestSchema = z.object({ email });
 export const resetPasswordSchema = z
   .object({
     email,
-    otp: z.string().length(CODE_LENGTH, { message: "Enter the 6-digit code" }),
+    otp: z.string().length(CODE_LENGTH, { message: `code:${CODE_LENGTH}` }),
     password,
     confirmPassword: z.string(),
   })
   .refine((data) => data.password === data.confirmPassword, {
-    message: "Passwords do not match",
+    message: "passwordsDoNotMatch",
     path: ["confirmPassword"],
   });
 

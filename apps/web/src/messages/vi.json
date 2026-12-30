@@ -247,7 +247,12 @@
     "thumbnailAlt": "Ảnh đại diện",
     "editCourseAction": "Chỉnh sửa khóa học",
     "preview": "Xem trước",
-    "deleteCourseAction": "Xóa khóa học"
+    "deleteCourseAction": "Xóa khóa học",
+    "statuses": {
+      "Draft": "Bản nháp",
+      "Published": "Đã xuất bản",
+      "Archived": "Đã lưu trữ"
+    }
   },
   "payment": {
     "successTitle": "Thanh toán thành công",
@@ -345,5 +350,118 @@
     "enrolled": "Bạn đã ghi danh khóa học này",
     "fileUploaded": "Đã tải tệp lên",
     "fileRemoved": "Đã gỡ tệp"
+  },
+  "profile": {
+    "title": "Hồ sơ",
+    "description": "Quản lý thông tin cá nhân của bạn.",
+    "settingsNavigation": "Điều hướng cài đặt",
+    "save": "Lưu thay đổi",
+    "saving": "Đang lưu...",
+    "saved": "Đã lưu hồ sơ",
+    "pickDate": "Chọn ngày",
+    "selectGender": "Chọn giới tính",
+    "genders": {
+      "Male": "Nam",
+      "Female": "Nữ"
+    },
+    "sections": {
+      "basic": "Thông tin cơ bản",
+      "contact": "Liên hệ và địa chỉ",
+      "social": "Mạng xã hội",
+      "work": "Công việc và học vấn"
+    },
+    "fields": {
+      "name": "Họ và tên",
+      "email": "Email",
+      "dateOfBirth": "Ngày sinh",
+      "gender": "Giới tính",
+      "bio": "Giới thiệu",
+      "phoneNumber": "Số điện thoại",
+      "country": "Quốc gia",
+      "province": "Tỉnh / thành phố",
+      "district": "Quận / huyện",
+      "ward": "Phường / xã",
+      "addressLine": "Địa chỉ",
+      "facebookUrl": "Facebook",
+      "linkedinUrl": "LinkedIn",
+      "githubUrl": "GitHub",
+      "websiteUrl": "Trang web",
+      "occupation": "Nghề nghiệp",
+      "organization": "Tổ chức",
+      "education": "Học vấn"
+    },
+    "avatar": {
+      "label": "Ảnh đại diện",
+      "choose": "Chọn ảnh đại diện",
+      "upload": "Tải lên",
+      "remove": "Xóa ảnh đại diện",
+      "editCurrent": "Chỉnh ảnh hiện tại",
+      "editTitle": "Chỉnh ảnh đại diện",
+      "editDescription": "Kéo để đặt vị trí",
+      "previewAlt": "Xem trước ảnh đã chọn",
+      "zoom": "Thu phóng",
+      "apply": "Áp dụng",
+      "uploading": "Đang tải lên...",
+      "uploaded": "Đã tải ảnh đại diện lên",
+      "failed": "Không tải được ảnh đại diện",
+      "notAnImage": "Hãy chọn một tệp ảnh",
+      "tooLarge": "Ảnh phải từ 5MB trở xuống"
+    }
+  },
+  "users": {
+    "title": "Người dùng",
+    "description": "Xem và chỉnh sửa hồ sơ người dùng.",
+    "user": "Người dùng",
+    "role": "Vai trò",
+    "phone": "Điện thoại",
+    "phoneStatus": "Trạng thái số điện thoại",
+    "created": "Ngày tạo",
+    "action": "Thao tác",
+    "verified": "Đã xác minh",
+    "unverified": "Chưa xác minh",
+    "edit": "Sửa",
+    "editTitle": "Chỉnh sửa hồ sơ người dùng",
+    "editing": "Đang chỉnh sửa {name} ({email})"
+  },
+  "uploader": {
+    "drop": "Kéo tệp vào đây hoặc <link>bấm để tải lên</link>",
+    "select": "Chọn tệp",
+    "failed": "Tải lên thất bại",
+    "failedDescription": "Đã xảy ra lỗi",
+    "retry": "Chọn lại tệp",
+    "noCaptions": "Không có phụ đề",
+    "uploadedAlt": "Tệp đã tải lên",
+    "remove": "Xóa tệp",
+    "uploading": "Đang tải lên..."
+  },
+  "editor": {
+    "bold": "Đậm",
+    "italic": "Nghiêng",
+    "strike": "Gạch ngang",
+    "heading": "Tiêu đề {level}",
+    "bulletList": "Danh sách dấu đầu dòng",
+    "orderedList": "Danh sách đánh số",
+    "alignLeft": "Căn trái",
+    "alignCenter": "Căn giữa",
+    "alignRight": "Căn phải",
+    "undo": "Hoàn tác",
+    "redo": "Làm lại"
+  },
+  "validation": {
+    "invalid": "Hãy kiểm tra lại giá trị này",
+    "email": "Hãy nhập email hợp lệ",
+    "code": "Hãy nhập mã gồm {limit} chữ số",
+    "tooShort": "Cần ít nhất {limit} ký tự",
+    "tooLong": "Tối đa {limit} ký tự",
+    "passwordsDoNotMatch": "Mật khẩu không khớp",
+    "required": "Không được để trống",
+    "titleRequired": "Hãy nhập tiêu đề bằng tiếng Anh hoặc tiếng Việt",
+    "fileRequired": "Hãy tải tệp lên",
+    "price": "Giá phải là số dương",
+    "hoursMin": "Thời lượng ít nhất {limit} giờ",
+    "hoursMax": "Thời lượng tối đa {limit} giờ",
+    "link": "Hãy nhập liên kết hợp lệ",
+    "phone": "Hãy nhập số điện thoại hợp lệ",
+    "dateInFuture": "Ngày sinh không thể ở tương lai"
   }
 }

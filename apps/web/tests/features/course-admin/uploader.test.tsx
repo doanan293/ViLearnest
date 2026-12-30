@@ -2,13 +2,12 @@ import { fireEvent, render, screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { toast } from "sonner";
 import { Uploader } from "@/features/course-admin/components/uploader/Uploader";
+import en from "@/messages/en.json";
+import { EnglishTexts } from "../../support/intl";
 
 const mockUpload = jest.fn();
 const mockDelete = jest.fn();
 
-jest.mock("next-intl", () => ({
-  useTranslations: () => Object.assign((key: string) => key, { has: () => true }),
-}));
 jest.mock("next/image", () => ({
   __esModule: true,
   default: ({ src }: { src: string }) => <span role="img" aria-label={src} />,
@@ -37,18 +36,22 @@ describe("Uploader", () => {
 
   it("uploads the chosen file and reports its key", async () => {
     mockUpload.mockResolvedValue({ key: "stored-key" });
-    const { container } = render(<Uploader fileTypeAccepted="image" onChange={onChange} />);
+    const { container } = render(<Uploader fileTypeAccepted="image" onChange={onChange} />, {
+      wrapper: EnglishTexts,
+    });
 
     choose(container, image());
 
     expect(await screen.findByRole("img")).toHaveAccessibleName("blob:preview");
     expect(onChange).toHaveBeenCalledWith("stored-key");
-    expect(toast.success).toHaveBeenCalledWith("fileUploaded");
+    expect(toast.success).toHaveBeenCalledWith(en.toasts.fileUploaded);
   });
 
   it("lets somebody choose again after an upload that failed", async () => {
     mockUpload.mockRejectedValueOnce(new Error("network")).mockResolvedValue({ key: "second" });
-    const { container } = render(<Uploader fileTypeAccepted="image" onChange={onChange} />);
+    const { container } = render(<Uploader fileTypeAccepted="image" onChange={onChange} />, {
+      wrapper: EnglishTexts,
+    });
 
     choose(container, image());
     await screen.findByText(/failed/i);
@@ -59,11 +62,15 @@ describe("Uploader", () => {
   });
 
   it("refuses a file of another type", async () => {
-    const { container } = render(<Uploader fileTypeAccepted="image" onChange={onChange} />);
+    const { container } = render(<Uploader fileTypeAccepted="image" onChange={onChange} />, {
+      wrapper: EnglishTexts,
+    });
 
     choose(container, new File(["x"], "notes.txt", { type: "text/plain" }));
 
-    await waitFor(() => expect(toast.error).toHaveBeenCalledWith("codes.FILE_TYPE_NOT_ALLOWED"));
+    await waitFor(() =>
+      expect(toast.error).toHaveBeenCalledWith(en.errors.codes.FILE_TYPE_NOT_ALLOWED),
+    );
     expect(mockUpload).not.toHaveBeenCalled();
   });
 
@@ -71,6 +78,7 @@ describe("Uploader", () => {
     mockDelete.mockRejectedValueOnce(new Error("network")).mockResolvedValue(undefined);
     render(
       <Uploader fileTypeAccepted="image" onChange={onChange} value="https://files.test/a.png" />,
+      { wrapper: EnglishTexts },
     );
 
     await userEvent.click(screen.getByRole("button"));

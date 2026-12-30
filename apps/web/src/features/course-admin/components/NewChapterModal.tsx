@@ -1,4 +1,3 @@
-import { zodResolver } from "@hookform/resolvers/zod";
 import { Plus } from "lucide-react";
 import { useTranslations } from "next-intl";
 import { useState } from "react";
@@ -15,6 +14,7 @@ import {
   DialogTrigger,
 } from "@/components/ui/dialog";
 import { Form } from "@/components/ui/form";
+import { useFormResolver } from "@/hooks/use-form-resolver";
 import { useCreateChapterMutation } from "../hooks/use-admin-course-structure-mutations";
 import { type NameSchemaType, nameSchema } from "../lib/course-schemas";
 import { BilingualNameFields } from "./BilingualNameFields";
@@ -26,7 +26,7 @@ export function NewChapterModal({ courseId }: { courseId: string }) {
   const tToasts = useTranslations("toasts");
 
   const form = useForm<NameSchemaType>({
-    resolver: zodResolver(nameSchema) as Resolver<NameSchemaType>,
+    resolver: useFormResolver(nameSchema) as Resolver<NameSchemaType>,
     defaultValues: {
       nameEn: "",
       nameVi: "",

@@ -1,5 +1,4 @@
 "use client";
-import { zodResolver } from "@hookform/resolvers/zod";
 import { SelectValue } from "@radix-ui/react-select";
 import { Loader2, PlusIcon } from "lucide-react";
 import { useTranslations } from "next-intl";
@@ -8,6 +7,8 @@ import { Button } from "@/components/ui/button";
 import { Form, FormControl, FormField, FormItem, FormLabel } from "@/components/ui/form";
 import { Input } from "@/components/ui/input";
 import { Select, SelectContent, SelectItem, SelectTrigger } from "@/components/ui/select";
+import { useFormResolver } from "@/hooks/use-form-resolver";
+import { categoryLabel, levelLabel } from "@/lib/course-labels";
 import {
   type CourseSchemaType,
   courseCategories,
@@ -27,9 +28,10 @@ interface FieldProps {
 interface ChoiceFieldProps extends FieldProps {
   name: "category" | "level" | "status";
   options: readonly string[];
+  labelOf: (option: string) => string;
 }
 
-function ChoiceField({ control, label, name, options, placeholder }: ChoiceFieldProps) {
+function ChoiceField({ control, label, labelOf, name, options, placeholder }: ChoiceFieldProps) {
   return (
     <FormField
       control={control}
@@ -46,7 +48,7 @@ function ChoiceField({ control, label, name, options, placeholder }: ChoiceField
             <SelectContent>
               {options.map((option) => (
                 <SelectItem key={option} value={option}>
-                  {option}
+                  {labelOf(option)}
                 </SelectItem>
               ))}
             </SelectContent>
@@ -97,8 +99,9 @@ export function CourseForm({
   pendingLabel,
 }: CourseFormProps) {
   const t = useTranslations("admin");
+  const tCourses = useTranslations("courses");
   const form = useForm<CourseSchemaType>({
-    resolver: zodResolver(courseSchema) as Resolver<CourseSchemaType>,
+    resolver: useFormResolver(courseSchema) as Resolver<CourseSchemaType>,
     defaultValues,
   });
   const { control } = form;
@@ -129,6 +132,7 @@ export function CourseForm({
             label={t("category")}
             placeholder={t("selectCategory")}
             options={courseCategories}
+            labelOf={(category) => categoryLabel(tCourses, category)}
           />
           <ChoiceField
             control={control}
@@ -136,6 +140,7 @@ export function CourseForm({
             label={t("level")}
             placeholder={t("selectLevel")}
             options={courseLevels}
+            labelOf={(level) => levelLabel(tCourses, level)}
           />
           <NumberField
             control={control}
@@ -156,6 +161,7 @@ export function CourseForm({
           label={t("status")}
           placeholder={t("selectStatus")}
           options={courseStatus}
+          labelOf={(status) => t(`statuses.${status}`)}
         />
         <Button type="submit" disabled={isPending}>
           {isPending ? (

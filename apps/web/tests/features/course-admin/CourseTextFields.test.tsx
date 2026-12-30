@@ -1,15 +1,11 @@
-import { zodResolver } from "@hookform/resolvers/zod";
 import { render, screen } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { useForm } from "react-hook-form";
 import { Form } from "@/components/ui/form";
 import { CourseTextFields } from "@/features/course-admin/components/CourseTextFields";
 import { type CourseSchemaType, courseSchema } from "@/features/course-admin/lib/course-schemas";
-
-jest.mock("next-intl", () => ({
-  useLocale: () => "en",
-  useTranslations: () => (key: string) => key,
-}));
+import { useFormResolver } from "@/hooks/use-form-resolver";
+import { EnglishTexts } from "../../support/intl";
 
 jest.mock("@/features/course-admin/components/editor/Editor", () => ({
   RichTextEditor: ({ field }: { field: { value: string; onChange: (value: string) => void } }) => (
@@ -28,8 +24,9 @@ function Harness({
   onSubmit: (values: Partial<CourseSchemaType>) => void;
   validate?: boolean;
 }) {
+  const resolver = useFormResolver(courseSchema);
   const form = useForm<Partial<CourseSchemaType>>({
-    ...(validate ? { resolver: zodResolver(courseSchema) as never } : {}),
+    ...(validate ? { resolver: resolver as never } : {}),
     defaultValues: {
       titleEn: "AI Fast",
       titleVi: "",
@@ -60,10 +57,10 @@ describe("CourseTextFields", () => {
   it("keeps the English text when only the Vietnamese tab is edited", async () => {
     const onSubmit = jest.fn();
     const user = userEvent.setup();
-    render(<Harness onSubmit={onSubmit} />);
+    render(<Harness onSubmit={onSubmit} />, { wrapper: EnglishTexts });
 
     await user.click(screen.getByRole("tab", { name: /VI/ }));
-    await user.type(screen.getByPlaceholderText("courseTitle"), "AI Nhanh");
+    await user.type(screen.getByPlaceholderText("Course Title"), "AI Nhanh");
     await user.click(screen.getByRole("button", { name: "save" }));
 
     expect(onSubmit).toHaveBeenCalledWith(
@@ -78,21 +75,21 @@ describe("CourseTextFields", () => {
 
   it("generates the slug from the Vietnamese title when there is no English title", async () => {
     const user = userEvent.setup();
-    render(<Harness onSubmit={jest.fn()} />);
+    render(<Harness onSubmit={jest.fn()} />, { wrapper: EnglishTexts });
 
-    await user.clear(screen.getByPlaceholderText("courseTitle"));
+    await user.clear(screen.getByPlaceholderText("Course Title"));
     await user.click(screen.getByRole("tab", { name: /VI/ }));
-    await user.type(screen.getByPlaceholderText("courseTitle"), "Đường đi: ưu tiên AI");
-    await user.click(screen.getByRole("button", { name: /generateSlug/ }));
+    await user.type(screen.getByPlaceholderText("Course Title"), "Đường đi: ưu tiên AI");
+    await user.click(screen.getByRole("button", { name: /Generate Slug/ }));
 
-    expect(screen.getByPlaceholderText("slug")).toHaveValue("duong-di-uu-tien-ai");
+    expect(screen.getByPlaceholderText("Slug")).toHaveValue("duong-di-uu-tien-ai");
   });
 
   it("shows the tab that holds a title error after a failed save", async () => {
     const user = userEvent.setup();
-    render(<Harness onSubmit={jest.fn()} validate />);
+    render(<Harness onSubmit={jest.fn()} validate />, { wrapper: EnglishTexts });
 
-    await user.clear(screen.getByPlaceholderText("courseTitle"));
+    await user.clear(screen.getByPlaceholderText("Course Title"));
     await user.click(screen.getByRole("tab", { name: /VI/ }));
     await user.click(screen.getByRole("button", { name: "save" }));
 

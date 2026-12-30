@@ -1,5 +1,4 @@
 "use client";
-import { zodResolver } from "@hookform/resolvers/zod";
 import { useQuery } from "@tanstack/react-query";
 import type { AdminLesson } from "@vilearnest/api-client";
 import { ArrowLeft } from "lucide-react";
@@ -18,6 +17,7 @@ import {
   FormMessage,
 } from "@/components/ui/form";
 import { Input } from "@/components/ui/input";
+import { useFormResolver } from "@/hooks/use-form-resolver";
 import { Link } from "@/i18n/navigation";
 import type { Locale } from "@/i18n/pathname";
 import { adminLessonQueryOptions } from "../hooks/use-admin-course-queries";
@@ -42,7 +42,7 @@ export function LessonForm({ data, courseId }: iAppProps) {
   const suffix = locale === "en" ? "En" : "Vi";
 
   const form = useForm<LessonSchemaType>({
-    resolver: zodResolver(lessonSchema) as Resolver<LessonSchemaType>,
+    resolver: useFormResolver(lessonSchema) as Resolver<LessonSchemaType>,
     defaultValues: {
       nameEn: lesson.titleEn ?? "",
       nameVi: lesson.titleVi ?? "",

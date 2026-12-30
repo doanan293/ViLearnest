@@ -1,6 +1,7 @@
 import { fireEvent, render, screen, waitFor } from "@testing-library/react";
 import { ProfileAvatarUploader } from "@/features/users/components/ProfileAvatarUploader";
-import { cropAvatarImage } from "@/features/users/utils/avatar-crop";
+import { cropAvatarImage } from "@/features/users/lib/avatar-crop";
+import { EnglishTexts } from "../../support/intl";
 
 const mockUploadMutateAsync = jest.fn();
 
@@ -16,7 +17,7 @@ jest.mock("@/hooks/use-file-upload-mutations", () => ({
   }),
 }));
 
-jest.mock("@/features/users/utils/avatar-crop", () => ({
+jest.mock("@/features/users/lib/avatar-crop", () => ({
   cropAvatarImage: jest.fn(),
 }));
 
@@ -26,6 +27,18 @@ jest.mock("sonner", () => ({
     success: jest.fn(),
   },
 }));
+
+function renderUploader(value: string | null, onChange = jest.fn()) {
+  render(
+    <ProfileAvatarUploader
+      value={value}
+      name="An Nguyen"
+      email="an@example.com"
+      onChange={onChange}
+    />,
+    { wrapper: EnglishTexts },
+  );
+}
 
 describe("ProfileAvatarUploader", () => {
   beforeEach(() => {
@@ -38,14 +51,7 @@ describe("ProfileAvatarUploader", () => {
   });
 
   it("opens the avatar editor after selecting a valid image", async () => {
-    render(
-      <ProfileAvatarUploader
-        value={null}
-        name="An Nguyen"
-        email="an@example.com"
-        onChange={jest.fn()}
-      />,
-    );
+    renderUploader(null);
 
     const file = new File(["avatar"], "avatar.png", { type: "image/png" });
     fireEvent.change(screen.getByLabelText("Choose avatar image"), {
@@ -64,14 +70,7 @@ describe("ProfileAvatarUploader", () => {
   });
 
   it("opens the avatar editor after double clicking a saved avatar", async () => {
-    render(
-      <ProfileAvatarUploader
-        value="profiles/an/avatar.jpg"
-        name="An Nguyen"
-        email="an@example.com"
-        onChange={jest.fn()}
-      />,
-    );
+    renderUploader("profiles/an/avatar.jpg");
 
     fireEvent.doubleClick(screen.getByTitle("Edit current avatar"));
 
@@ -84,14 +83,7 @@ describe("ProfileAvatarUploader", () => {
   });
 
   it("does not open the editor after double clicking a fallback avatar", () => {
-    render(
-      <ProfileAvatarUploader
-        value={null}
-        name="An Nguyen"
-        email="an@example.com"
-        onChange={jest.fn()}
-      />,
-    );
+    renderUploader(null);
 
     fireEvent.doubleClick(screen.getByLabelText("Profile avatar"));
 
@@ -108,14 +100,7 @@ describe("ProfileAvatarUploader", () => {
       key: "uploads/current-avatar-cropped.jpg",
     });
 
-    render(
-      <ProfileAvatarUploader
-        value="profiles/an/avatar.jpg"
-        name="An Nguyen"
-        email="an@example.com"
-        onChange={onChange}
-      />,
-    );
+    renderUploader("profiles/an/avatar.jpg", onChange);
 
     fireEvent.doubleClick(screen.getByTitle("Edit current avatar"));
     fireEvent.click(await screen.findByRole("button", { name: "Apply" }));
@@ -138,14 +123,7 @@ describe("ProfileAvatarUploader", () => {
       key: "uploads/avatar-cropped.jpg",
     });
 
-    render(
-      <ProfileAvatarUploader
-        value={null}
-        name="An Nguyen"
-        email="an@example.com"
-        onChange={onChange}
-      />,
-    );
+    renderUploader(null, onChange);
 
     const file = new File(["avatar"], "avatar.png", { type: "image/png" });
     fireEvent.change(screen.getByLabelText("Choose avatar image"), {

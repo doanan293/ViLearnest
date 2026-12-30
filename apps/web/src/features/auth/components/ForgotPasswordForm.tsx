@@ -1,6 +1,5 @@
 "use client";
 
-import { zodResolver } from "@hookform/resolvers/zod";
 import { Mail } from "lucide-react";
 import { useTranslations } from "next-intl";
 import { useState } from "react";
@@ -9,6 +8,7 @@ import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Form } from "@/components/ui/form";
+import { useFormResolver } from "@/hooks/use-form-resolver";
 import { Link } from "@/i18n/navigation";
 import { useRequestPasswordResetMutation } from "../hooks/use-auth-command-mutations";
 import { type ForgotPasswordRequestSchemaType, forgotPasswordRequestSchema } from "../lib/schemas";
@@ -22,7 +22,7 @@ function RequestCodeForm({ onSent }: { onSent: (email: string) => void }) {
   const tToasts = useTranslations("toasts");
   const requestReset = useRequestPasswordResetMutation();
   const form = useForm<ForgotPasswordRequestSchemaType>({
-    resolver: zodResolver(forgotPasswordRequestSchema),
+    resolver: useFormResolver(forgotPasswordRequestSchema),
     defaultValues: { email: "" },
   });
 

@@ -247,7 +247,12 @@
     "thumbnailAlt": "Thumbnail Url",
     "editCourseAction": "Edit Course",
     "preview": "Preview",
-    "deleteCourseAction": "Delete Course"
+    "deleteCourseAction": "Delete Course",
+    "statuses": {
+      "Draft": "Draft",
+      "Published": "Published",
+      "Archived": "Archived"
+    }
   },
   "payment": {
     "successTitle": "Payment Successful",
@@ -345,5 +350,118 @@
     "enrolled": "You are enrolled in this course",
     "fileUploaded": "File uploaded",
     "fileRemoved": "File removed"
+  },
+  "profile": {
+    "title": "Profile",
+    "description": "Manage your personal information.",
+    "settingsNavigation": "Settings navigation",
+    "save": "Save changes",
+    "saving": "Saving...",
+    "saved": "Profile saved",
+    "pickDate": "Pick a date",
+    "selectGender": "Select gender",
+    "genders": {
+      "Male": "Male",
+      "Female": "Female"
+    },
+    "sections": {
+      "basic": "Basic information",
+      "contact": "Contact and address",
+      "social": "Social links",
+      "work": "Work and education"
+    },
+    "fields": {
+      "name": "Full name",
+      "email": "Email",
+      "dateOfBirth": "Date of birth",
+      "gender": "Gender",
+      "bio": "Bio",
+      "phoneNumber": "Phone number",
+      "country": "Country",
+      "province": "Province / city",
+      "district": "District",
+      "ward": "Ward",
+      "addressLine": "Address line",
+      "facebookUrl": "Facebook",
+      "linkedinUrl": "LinkedIn",
+      "githubUrl": "GitHub",
+      "websiteUrl": "Website",
+      "occupation": "Occupation",
+      "organization": "Organization",
+      "education": "Education"
+    },
+    "avatar": {
+      "label": "Profile avatar",
+      "choose": "Choose avatar image",
+      "upload": "Upload",
+      "remove": "Remove avatar",
+      "editCurrent": "Edit current avatar",
+      "editTitle": "Edit avatar",
+      "editDescription": "Drag to position",
+      "previewAlt": "Selected avatar preview",
+      "zoom": "Zoom",
+      "apply": "Apply",
+      "uploading": "Uploading...",
+      "uploaded": "Avatar uploaded",
+      "failed": "Avatar upload failed",
+      "notAnImage": "Please choose an image file",
+      "tooLarge": "Image must be 5MB or smaller"
+    }
+  },
+  "users": {
+    "title": "Users",
+    "description": "View and edit user profile details.",
+    "user": "User",
+    "role": "Role",
+    "phone": "Phone",
+    "phoneStatus": "Phone status",
+    "created": "Created",
+    "action": "Action",
+    "verified": "Verified",
+    "unverified": "Unverified",
+    "edit": "Edit",
+    "editTitle": "Edit user profile",
+    "editing": "Editing {name} ({email})"
+  },
+  "uploader": {
+    "drop": "Drop your files here or <link>click to upload</link>",
+    "select": "Select File",
+    "failed": "Upload Failed",
+    "failedDescription": "Something went wrong",
+    "retry": "Retry File Selection",
+    "noCaptions": "No captions available",
+    "uploadedAlt": "Uploaded file",
+    "remove": "Remove file",
+    "uploading": "Uploading..."
+  },
+  "editor": {
+    "bold": "Bold",
+    "italic": "Italic",
+    "strike": "Strike",
+    "heading": "Heading {level}",
+    "bulletList": "Bullet List",
+    "orderedList": "Ordered List",
+    "alignLeft": "Align Left",
+    "alignCenter": "Align Center",
+    "alignRight": "Align Right",
+    "undo": "Undo",
+    "redo": "Redo"
+  },
+  "validation": {
+    "invalid": "Check this value",
+    "email": "Enter a valid email address",
+    "code": "Enter the {limit}-digit code",
+    "tooShort": "Must be at least {limit} characters",
+    "tooLong": "Must be at most {limit} characters",
+    "passwordsDoNotMatch": "Passwords do not match",
+    "required": "This is required",
+    "titleRequired": "Enter a title in English or Vietnamese",
+    "fileRequired": "File is required",
+    "price": "Price must be a positive number",
+    "hoursMin": "Duration must be at least {limit} hour",
+    "hoursMax": "Duration must be at most {limit} hours",
+    "link": "Enter a valid link",
+    "phone": "Enter a valid phone number",
+    "dateInFuture": "Date of birth cannot be in the future"
   }
 }

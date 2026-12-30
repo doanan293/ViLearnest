@@ -1,4 +1,3 @@
-import { zodResolver } from "@hookform/resolvers/zod";
 import { Lock, Mail } from "lucide-react";
 import { useTranslations } from "next-intl";
 import { type Control, useForm } from "react-hook-form";
@@ -12,6 +11,7 @@ import {
   FormMessage,
 } from "@/components/ui/form";
 import { InputOTP, InputOTPGroup, InputOTPSlot } from "@/components/ui/input-otp";
+import { useFormResolver } from "@/hooks/use-form-resolver";
 import { useRouter } from "@/i18n/navigation";
 import { useResetPasswordMutation } from "../hooks/use-auth-command-mutations";
 import { type ResetPasswordSchemaType, resetPasswordSchema } from "../lib/schemas";
@@ -62,7 +62,7 @@ export function ResetPasswordForm({ email }: { email: string }) {
   const tToasts = useTranslations("toasts");
   const resetPassword = useResetPasswordMutation();
   const form = useForm<ResetPasswordSchemaType>({
-    resolver: zodResolver(resetPasswordSchema),
+    resolver: useFormResolver(resetPasswordSchema),
     defaultValues: { email, otp: "", password: "", confirmPassword: "" },
   });
   const shared = { control: form.control, disabled: resetPassword.isPending };

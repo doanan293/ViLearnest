@@ -1,4 +1,4 @@
-import { cropAvatarImage } from "@/features/users/utils/avatar-crop";
+import { cropAvatarImage } from "@/features/users/lib/avatar-crop";
 
 describe("cropAvatarImage", () => {
   const originalCreateElement = document.createElement.bind(document);

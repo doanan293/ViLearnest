@@ -1,19 +1,18 @@
 import { UserRound } from "lucide-react";
+import { useTranslations } from "next-intl";
 import { Link } from "@/i18n/navigation";
-import { cn } from "@/lib/utils";
 
-export function SettingsSidebar({ active = "profile" }: { active?: "profile" }) {
+export function SettingsSidebar() {
+  const t = useTranslations("profile");
+
   return (
-    <nav aria-label="Settings navigation" className="w-full shrink-0 md:w-56">
+    <nav aria-label={t("settingsNavigation")} className="w-full shrink-0 md:w-56">
       <Link
         href="/dashboard/settings/profile"
-        className={cn(
-          "flex items-center gap-2 rounded-md px-3 py-2 text-sm font-medium",
-          active === "profile" && "bg-accent text-accent-foreground",
-        )}
+        className="flex items-center gap-2 rounded-md bg-accent px-3 py-2 text-sm font-medium text-accent-foreground"
       >
         <UserRound className="size-4" />
-        Profile
+        {t("title")}
       </Link>
     </nav>
   );
