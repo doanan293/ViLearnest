@@ -30,7 +30,7 @@
     "test:bruno:tooling": "NODE_OPTIONS='--experimental-vm-modules --disable-warning=ExperimentalWarning' jest --config bruno/jest.config.mjs",
     "test:integration": "NODE_OPTIONS='--experimental-vm-modules --disable-warning=ExperimentalWarning' jest --config backend/jest.integration.config.mjs",
     "check:bruno": "biome check bruno/tooling bruno/tests",
-    "build:bruno": "tsc --project bruno/tsconfig.json --noEmit",
+    "build:bruno": "npm run typecheck --workspace=@vilearnest/bruno",
     "test:api:coverage": "tsx --env-file=backend/.env bruno/tooling/check-coverage.ts",
     "test:api:core": "node bruno/tooling/run.mjs core",
     "test:api:auth": "node bruno/tooling/run.mjs auth",
@@ -41,13 +41,15 @@
     "test:api:storage": "node bruno/tooling/run.mjs storage",
     "test:api:cleanup": "node bruno/tooling/run.mjs cleanup",
     "test:bruno:integration": "NODE_OPTIONS='--experimental-vm-modules --disable-warning=ExperimentalWarning' jest --config bruno/jest.integration.config.mjs",
-    "typecheck:bruno:tests": "tsc --project bruno/tsconfig.tests.json --noEmit",
+    "typecheck:bruno:tests": "npm run typecheck:tests --workspace=@vilearnest/bruno",
     "test:unit": "npm run test --workspaces --if-present && npm run test:bruno:tooling",
     "check:all": "npm run check && npm run check:bruno",
     "sample-courses:prepare": "node backend/scripts/prepare-youtube-sample-courses.mjs",
     "test:e2e": "npm run test:e2e --workspace=@vilearnest/frontend --",
     "test:e2e:install": "npm run test:e2e:install --workspace=@vilearnest/frontend",
-    "check:boundaries": "node backend/scripts/check-boundaries.mjs"
+    "check:boundaries": "node backend/scripts/check-boundaries.mjs",
+    "typecheck": "npm run typecheck --workspaces --if-present",
+    "typecheck:tests": "npm run typecheck:tests --workspaces --if-present"
   },
   "devDependencies": {
     "jest": "^30.4.2",

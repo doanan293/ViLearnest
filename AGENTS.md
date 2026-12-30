@@ -26,7 +26,7 @@ Use PascalCase for React components, `useX` for hooks, and descriptive file name
 
 ## Testing Guidelines
 
-Jest is used in both workspaces. Backend Jest tests use Node with `ts-jest` ESM and should be named `*.test.ts` under `backend/tests/unit` or `backend/tests/integration`. Frontend tests use jsdom and Testing Library; place `*.test.*` or `*.spec.*` files under `frontend/tests`.
+Jest is used in both workspaces. Tests are compiled by SWC, which does not check types; run `npm run typecheck` and `npm run typecheck:tests` for that. Backend Jest tests use Node ESM and should be named `*.test.ts` under `backend/tests/unit` or `backend/tests/integration`. Frontend tests use jsdom and Testing Library; place `*.test.*` or `*.spec.*` files under `frontend/tests`.
 
 For targeted runs, use workspace commands such as `npm run test --workspace=@vilearnest/frontend` or `npm run test --workspace=@vilearnest/backend`. Add regression tests for behavior changes, API contracts, and UI state transitions.
 

@@ -9,9 +9,14 @@ const config = {
 	},
 	transform: {
 		"^.+\\.[jt]sx?$": [
-			"ts-jest",
+			"@swc/jest",
 			{
-				tsconfig: "tsconfig.jest.json",
+				jsc: {
+					parser: { syntax: "typescript", tsx: true },
+					transform: { react: { runtime: "automatic" } },
+					target: "es2024",
+				},
+				module: { type: "commonjs" },
 			},
 		],
 	},

@@ -1,6 +1,5 @@
-/** @type {import("ts-jest").JestConfigWithTsJest} */
+/** @type {import("jest").Config} */
 export default {
-  preset: "ts-jest/presets/default-esm",
   setupFiles: ["<rootDir>/tests/jest.setup.ts"],
   testEnvironment: "node",
   extensionsToTreatAsEsm: [".ts"],
@@ -9,11 +8,8 @@ export default {
   },
   transform: {
     "^.+\\.ts$": [
-      "ts-jest",
-      {
-        tsconfig: "<rootDir>/tsconfig.jest.json",
-        useESM: true,
-      },
+      "@swc/jest",
+      { jsc: { parser: { syntax: "typescript" }, target: "es2024" }, module: { type: "es6" } },
     ],
   },
   testMatch: ["<rootDir>/tests/unit/**/*.test.ts"],
