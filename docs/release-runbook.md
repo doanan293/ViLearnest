@@ -1,7 +1,8 @@
 # Release runbook
 
-Moves production from the Fastify API to the Rust API. The owner runs every step; nothing here is
-automatic. Production starts with a new, empty database: accounts, enrollments and payments of the old
+**Done on 2026-12-31.** Kept for the next deployment, for undoing this one, and to explain the settings.
+
+Moves production from the Fastify API to the Rust API. Nothing here is automatic. Production starts with a new, empty database: accounts, enrollments and payments of the old
 one are not taken along. The old database stays untouched, so the release can be undone.
 
 ## 1. Settings
@@ -21,6 +22,7 @@ value may have to change:
 | `API_BASE_URL` | yes | | Address of the web app |
 | `PUBLIC_API_URL` | | yes | Address of the web app |
 | `INTERNAL_API_URL` | | yes | Address of the API |
+| `PORT` | yes | | `5000`: Vercel expects a container at port 80 unless this says otherwise |
 | `NEXT_PUBLIC_STORAGE_URL` | | yes | `https://<bucket>.t3.storage.dev` |
 
 Before changing `DATABASE_URL`, `API_BASE_URL` or `PUBLIC_API_URL`, write down the old value: undoing the
@@ -58,10 +60,12 @@ API accepted them from everybody. Delete them.
 
 | Project | Root directory | Build |
 |---|---|---|
-| API | `apps/backend` | The `Dockerfile` there, as a container |
-| Web | `apps/web` | Next.js. It reads the published courses, so the new API must run before |
+| API | `apps/backend` | Framework "Container": the `Dockerfile` there. About ten minutes |
+| Web | `apps/web` | Next.js, installed with `cd ../.. && npm ci --ignore-scripts`: there is no Git for the hooks. It reads the published courses, so the new API must run before |
 
 - Turn on the rate-limit rule of the firewall for `/api/v1/auth/*`, and bot protection
+- The CORS rules of the storage bucket must allow `GET` and `PUT` from the address of the web, or no
+  picture or video can be uploaded
 - In Stripe, add the event `checkout.session.async_payment_succeeded` to the webhook
 - Deploy a preview of the API and open `/health`, then a preview of the web that points at it
 
@@ -104,7 +108,7 @@ holds the keys. The public pages show the courses after at most five minutes.
 ## Undo
 
 In Vercel, promote the previous deployments of the API and the web. Do not build them again: the
-folders of the old commit have other names. Put back the old `DATABASE_URL`, `API_BASE_URL` and
-`PUBLIC_API_URL`. What people did in the new database is not in the old one.
+folders of the old commit have other names. They keep the variables
+they were built with; the old database is also in `OLD_DATABASE_URL` of the API project. What people did in the new database is not in the old one.
 
 Delete the old database only when the new one has run well for some weeks.
