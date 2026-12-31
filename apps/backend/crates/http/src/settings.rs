@@ -137,7 +137,7 @@ impl Settings {
         if is_development {
             figment = figment
                 .merge(Serialized::defaults(BTreeMap::from(DEVELOPMENT)))
-                .merge(DEVELOPMENT_STORAGE);
+                .merge(Serialized::defaults(BTreeMap::from([DEVELOPMENT_STORAGE])));
         } else if let Some((name, _)) = given.iter().find(|(_, value)| value.starts_with("mock-")) {
             return Err(SettingsError::Invalid(name.to_uppercase()));
         }
@@ -285,6 +285,18 @@ mod tests {
         assert!(Settings::read(variables(&[("APP_ENV", "development"), database])).is_ok());
         let error = Settings::read(variables(&[("APP_ENV", "development")])).unwrap_err();
         assert_eq!(error, SettingsError::Missing("DATABASE_URL".to_owned()));
+    }
+
+    #[test]
+    fn development_uses_the_storage_that_is_given() {
+        let given = [
+            ("APP_ENV", "development"),
+            ("DATABASE_URL", "postgres://localhost/app"),
+            ("AWS_ENDPOINT_URL_S3", "https://storage.example"),
+        ];
+        let settings = Settings::read(variables(&given)).unwrap();
+        let address = Url::parse("https://storage.example").unwrap();
+        assert_eq!(settings.aws_endpoint_url_s3, Some(address));
     }
 
     #[test]
