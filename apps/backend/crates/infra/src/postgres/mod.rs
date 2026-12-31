@@ -14,6 +14,7 @@ mod rows;
 pub mod session_repository;
 pub mod storage_usage;
 pub mod translation_store;
+pub mod upload_log;
 pub mod user_repository;
 
 pub use sqlx::PgPool;

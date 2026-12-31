@@ -5,27 +5,75 @@ use std::{collections::HashSet, sync::Arc};
 use backend_application::storage::{create_upload_url::CreateUploadUrl, delete_file::DeleteFile};
 use backend_domain::{
     actor::{Actor, Role},
-    storage::upload::{UploadInput, UploadPurpose},
+    ports::Clock,
+    storage::upload::{
+        MAX_LEARNER_UPLOADS, UNSAVED_KEPT_FOR, UPLOADS_COUNTED_FOR, UploadInput, UploadPurpose,
+    },
 };
 
 use crate::{
     courses::actor,
     fakes::{
-        FakeIds,
+        FakeClock, FakeIds,
         profiles::{FakeFiles, FakeProfiles},
     },
 };
 
-#[tokio::test]
-async fn two_uploads_of_one_file_get_different_keys() {
-    let create = CreateUploadUrl::new(Arc::new(FakeFiles::default()), Arc::new(FakeIds::default()));
-    let mut input = UploadInput {
+fn uploads() -> (CreateUploadUrl, Arc<FakeFiles>, Arc<FakeClock>) {
+    let files = Arc::new(FakeFiles::default());
+    let clock = Arc::new(FakeClock::new());
+    let ids = Arc::new(FakeIds::default());
+    let create = CreateUploadUrl::new(
+        files.clone(),
+        files.clone(),
+        files.clone(),
+        ids,
+        clock.clone(),
+    );
+    (create, files, clock)
+}
+
+fn picture() -> UploadInput {
+    UploadInput {
         purpose: UploadPurpose::Avatar,
         filename: "me.png".to_owned(),
         content_type: "image/png".to_owned(),
         size: 1,
         user_id: None,
-    };
+    }
+}
+
+#[tokio::test]
+async fn a_learner_has_a_number_of_uploads_a_day_and_an_admin_has_no_limit() {
+    let (create, _, clock) = uploads();
+    let learner = actor("an", Role::User);
+    let admin = actor("bo", Role::Admin);
+    for _ in 0..MAX_LEARNER_UPLOADS {
+        create.execute(&learner, &picture()).await.unwrap();
+        create.execute(&admin, &picture()).await.unwrap();
+    }
+    let error = create.execute(&learner, &picture()).await.unwrap_err();
+    assert_eq!(error.code, "TOO_MANY_UPLOADS");
+    assert!(create.execute(&admin, &picture()).await.is_ok());
+    let other = actor("chi", Role::User);
+    assert!(create.execute(&other, &picture()).await.is_ok());
+    clock.advance(UPLOADS_COUNTED_FOR);
+    assert!(create.execute(&learner, &picture()).await.is_ok());
+}
+
+#[tokio::test]
+async fn an_upload_clears_away_files_that_were_not_saved_for_long() {
+    let (create, files, clock) = uploads();
+    let learner = actor("an", Role::User);
+    create.execute(&learner, &picture()).await.unwrap();
+    let moment = *files.unsaved_before.lock().unwrap();
+    assert_eq!(moment, Some(clock.now() - UNSAVED_KEPT_FOR));
+}
+
+#[tokio::test]
+async fn two_uploads_of_one_file_get_different_keys() {
+    let (create, _, _) = uploads();
+    let mut input = picture();
     let learner = actor("an", Role::User);
     let first = create.execute(&learner, &input).await.unwrap();
     let second = create.execute(&learner, &input).await.unwrap();

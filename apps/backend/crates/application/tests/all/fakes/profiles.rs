@@ -12,8 +12,8 @@ use backend_domain::{
         profile::{ProfileUpdate, UserProfile},
     },
     storage::{
-        ports::{FileCleaner, FileStorage, StorageUsage},
-        upload::UploadPlan,
+        ports::{FileCleaner, FileStorage, StorageUsage, UploadLog},
+        upload::{UploadPlan, UploadRecord},
     },
 };
 use time::OffsetDateTime;
@@ -61,12 +61,14 @@ impl ProfileRepository for FakeProfiles {
     }
 }
 
-/// Remembers what was deleted. `used` are the files of courses, `missing` those that are gone.
+/// Remembers what was uploaded and deleted. `used` are the files of courses, `missing` those that are gone.
 #[derive(Default)]
 pub(crate) struct FakeFiles {
     pub(crate) used: HashSet<String>,
     pub(crate) missing: HashSet<String>,
     pub(crate) deleted: Mutex<Vec<String>>,
+    pub(crate) uploads: Mutex<Vec<UploadRecord>>,
+    pub(crate) unsaved_before: Mutex<Option<OffsetDateTime>>,
 }
 
 #[async_trait]
@@ -90,11 +92,44 @@ impl StorageUsage for FakeFiles {
     async fn is_used_by_course_or_lesson(&self, key: &str) -> Result<bool, AppError> {
         Ok(self.used.contains(key))
     }
+
+    async fn is_picture_of_user(&self, _: &str) -> Result<bool, AppError> {
+        Ok(false)
+    }
+}
+
+#[async_trait]
+impl UploadLog for FakeFiles {
+    async fn record(&self, upload: &UploadRecord) -> Result<bool, AppError> {
+        let mut uploads = self.uploads.lock().unwrap();
+        let has_room = upload.quota.is_none_or(|quota| {
+            let recent = uploads
+                .iter()
+                .filter(|old| old.user == upload.user && old.at > upload.at - quota.period);
+            i64::try_from(recent.count()).unwrap() < quota.max
+        });
+        if has_room {
+            uploads.push(upload.clone());
+        }
+        Ok(has_room)
+    }
+
+    async fn oldest_before(&self, _: OffsetDateTime, _: i64) -> Result<Vec<String>, AppError> {
+        Ok(Vec::new())
+    }
+
+    async fn forget(&self, _: &str) -> Result<(), AppError> {
+        Ok(())
+    }
 }
 
 #[async_trait]
 impl FileCleaner for FakeFiles {
     async fn clean(&self, keys: &[String]) {
         self.deleted.lock().unwrap().extend_from_slice(keys);
+    }
+
+    async fn clean_unsaved(&self, moment: OffsetDateTime) {
+        *self.unsaved_before.lock().unwrap() = Some(moment);
     }
 }

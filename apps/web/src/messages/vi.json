@@ -340,6 +340,7 @@
       "STORAGE_UNAVAILABLE": "Hiện không thể lưu trữ tệp. Hãy thử lại sau.",
       "TITLE_REQUIRED": "Hãy nhập tiêu đề bằng tiếng Anh hoặc tiếng Việt.",
       "TOO_MANY_REQUESTS": "Bạn đã thử quá nhiều lần. Hãy đợi vài phút rồi thử lại.",
+      "TOO_MANY_UPLOADS": "Hôm nay bạn đã tải lên quá nhiều tệp. Hãy thử lại vào ngày mai.",
       "USER_BANNED": "Tài khoản này đã bị khóa.",
       "USER_NOT_FOUND": "Người dùng này không tồn tại.",
       "VALIDATION_ERROR": "Hãy kiểm tra lại thông tin đã nhập.",

@@ -63,6 +63,7 @@ pub const CODES: &[&str] = &[
     "STORAGE_UNAVAILABLE",
     "TITLE_REQUIRED",
     "TOO_MANY_REQUESTS",
+    "TOO_MANY_UPLOADS",
     "USER_BANNED",
     "USER_NOT_FOUND",
     "VALIDATION_ERROR",

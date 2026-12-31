@@ -340,6 +340,7 @@
       "STORAGE_UNAVAILABLE": "File storage is not available right now. Try again later.",
       "TITLE_REQUIRED": "Enter a title in English or Vietnamese.",
       "TOO_MANY_REQUESTS": "Too many tries. Wait a few minutes and try again.",
+      "TOO_MANY_UPLOADS": "You uploaded many files today. Try again tomorrow.",
       "USER_BANNED": "This account is blocked.",
       "USER_NOT_FOUND": "This user does not exist.",
       "VALIDATION_ERROR": "Check what you entered.",

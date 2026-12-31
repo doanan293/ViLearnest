@@ -1,0 +1,18 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "INSERT INTO \"Upload\" (key, \"userId\", \"createdAt\")\n               SELECT $1, $2, $3\n               WHERE $4::bigint IS NULL OR $4 > (\n                   SELECT count(*) FROM \"Upload\" WHERE \"userId\" = $2 AND \"createdAt\" > $5\n               )",
+  "describe": {
+    "columns": [],
+    "parameters": {
+      "Left": [
+        "Text",
+        "Text",
+        "Timestamp",
+        "Int8",
+        "Timestamp"
+      ]
+    },
+    "nullable": []
+  },
+  "hash": "e30fe5a0be4e59cd2871ced623c53431ee80817bfdaab8aad0f3366abdea4876"
+}

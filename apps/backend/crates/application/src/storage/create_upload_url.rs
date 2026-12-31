@@ -5,10 +5,10 @@ use std::sync::Arc;
 use backend_domain::{
     actor::Actor,
     error::AppError,
-    ports::IdGenerator,
+    ports::{Clock, IdGenerator},
     storage::{
-        ports::FileStorage,
-        upload::{UploadInput, plan_upload},
+        ports::{FileCleaner, FileStorage, UploadLog},
+        upload::{UNSAVED_KEPT_FOR, UploadInput, UploadRecord, plan_upload, too_many_uploads},
     },
 };
 use url::Url;
@@ -16,7 +16,10 @@ use url::Url;
 /// Hands out addresses for uploads.
 pub struct CreateUploadUrl {
     files: Arc<dyn FileStorage>,
+    uploads: Arc<dyn UploadLog>,
+    cleaner: Arc<dyn FileCleaner>,
     ids: Arc<dyn IdGenerator>,
+    clock: Arc<dyn Clock>,
 }
 
 /// Where to send a file, and where it will be.
@@ -29,22 +32,41 @@ pub struct UploadTicket {
 }
 
 impl CreateUploadUrl {
-    /// Needs the storage and a source of ids.
-    pub fn new(files: Arc<dyn FileStorage>, ids: Arc<dyn IdGenerator>) -> Self {
-        Self { files, ids }
+    /// Needs the storage, the list of uploads, a way to clear the storage, ids and the time.
+    pub fn new(
+        files: Arc<dyn FileStorage>,
+        uploads: Arc<dyn UploadLog>,
+        cleaner: Arc<dyn FileCleaner>,
+        ids: Arc<dyn IdGenerator>,
+        clock: Arc<dyn Clock>,
+    ) -> Self {
+        Self {
+            files,
+            uploads,
+            cleaner,
+            ids,
+            clock,
+        }
     }
 
-    /// An address for exactly this file.
+    /// An address for exactly this file. Also clears away files that were uploaded long ago and
+    /// never saved: whoever adds files pays for the cleaning.
     ///
     /// # Errors
     ///
-    /// Those of `plan_upload`.
+    /// Those of `plan_upload`, and `TOO_MANY_UPLOADS` for a learner.
     pub async fn execute(
         &self,
         actor: &Actor,
         input: &UploadInput,
     ) -> Result<UploadTicket, AppError> {
         let plan = plan_upload(actor, input, &self.ids.new_id())?;
+        let now = self.clock.now();
+        let record = UploadRecord::new(actor, &plan.key, now);
+        if !self.uploads.record(&record).await? {
+            return Err(too_many_uploads());
+        }
+        self.cleaner.clean_unsaved(now - UNSAVED_KEPT_FOR).await;
         let url = self.files.sign_upload(&plan).await?;
         Ok(UploadTicket { url, key: plan.key })
     }

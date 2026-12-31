@@ -67,7 +67,7 @@ use backend_infra::{
         enrollment_repository::PgEnrollmentRepository, learning_repository::PgLearningRepository,
         migrator, profile_repository::PgProfileRepository, session_repository::PgSessionRepository,
         storage_usage::PgStorageUsage, translation_store::PgTranslationStore,
-        user_repository::PgUserRepository,
+        upload_log::PgUploadLog, user_repository::PgUserRepository,
     },
     s3::{Bucket, S3Storage},
     security::{random::RandomSecrets, scrypt_hasher::ScryptHasher},
@@ -412,7 +412,13 @@ impl Storage {
         let usage = Arc::new(PgStorageUsage::new(adapters.pool.clone()));
         let profiles = Arc::new(PgProfileRepository::new(adapters.pool.clone()));
         Self {
-            create_upload_url: CreateUploadUrl::new(files.clone(), Arc::new(UuidGenerator)),
+            create_upload_url: CreateUploadUrl::new(
+                files.clone(),
+                Arc::new(PgUploadLog::new(adapters.pool.clone())),
+                file_cleaner(adapters),
+                Arc::new(UuidGenerator),
+                adapters.clock.clone(),
+            ),
             delete_file: DeleteFile::new(files, usage, profiles),
         }
     }
@@ -438,7 +444,12 @@ impl Dashboard {
 
 fn file_cleaner(adapters: &Adapters) -> Arc<UnusedFileCleaner> {
     let usage = Arc::new(PgStorageUsage::new(adapters.pool.clone()));
-    Arc::new(UnusedFileCleaner::new(adapters.files.clone(), usage))
+    let uploads = Arc::new(PgUploadLog::new(adapters.pool.clone()));
+    Arc::new(UnusedFileCleaner::new(
+        adapters.files.clone(),
+        usage,
+        uploads,
+    ))
 }
 
 fn file_storage(settings: &Settings) -> S3Storage {

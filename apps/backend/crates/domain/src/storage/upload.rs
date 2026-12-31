@@ -1,6 +1,12 @@
 //! What may be uploaded, and where it is stored.
 
-use crate::{actor::Actor, error::AppError, ids::UserId};
+use time::{Duration, OffsetDateTime};
+
+use crate::{
+    actor::{Actor, Role},
+    error::AppError,
+    ids::UserId,
+};
 
 /// Bytes in a megabyte.
 const MEGABYTE: u64 = 1024 * 1024;
@@ -10,6 +16,13 @@ const MAX_IMAGE_BYTES: u64 = 5 * MEGABYTE;
 const MAX_VIDEO_BYTES: u64 = 5000 * MEGABYTE;
 /// Longest readable part of a key.
 const MAX_STEM: usize = 60;
+
+/// How many files a learner may upload in `UPLOADS_COUNTED_FOR`. Admins have no limit.
+pub const MAX_LEARNER_UPLOADS: i64 = 30;
+/// See `MAX_LEARNER_UPLOADS`.
+pub const UPLOADS_COUNTED_FOR: Duration = Duration::days(1);
+/// How long a file waits for its form to be saved. A form may stay open for days.
+pub const UNSAVED_KEPT_FOR: Duration = Duration::days(7);
 
 /// What a file is for.
 #[derive(Clone, Copy, Debug, Eq, PartialEq)]
@@ -44,6 +57,55 @@ pub struct UploadPlan {
     pub content_type: &'static str,
     /// Its size in bytes.
     pub size: u64,
+}
+
+/// How much somebody may upload.
+#[derive(Clone, Copy, Debug, Eq, PartialEq)]
+pub struct UploadQuota {
+    /// So many files,
+    pub max: i64,
+    /// in so much time.
+    pub period: Duration,
+}
+
+/// An upload to remember.
+#[derive(Clone, Debug, Eq, PartialEq)]
+pub struct UploadRecord {
+    /// Where the file goes.
+    pub key: String,
+    /// Who sends it.
+    pub user: UserId,
+    /// When it was allowed.
+    pub at: OffsetDateTime,
+    /// None for somebody without a limit.
+    pub quota: Option<UploadQuota>,
+}
+
+impl UploadRecord {
+    /// The upload of `key` by `actor` at the moment `at`.
+    #[must_use]
+    pub fn new(actor: &Actor, key: &str, at: OffsetDateTime) -> Self {
+        let quota = match actor.role {
+            Role::Admin => None,
+            Role::User => Some(UploadQuota {
+                max: MAX_LEARNER_UPLOADS,
+                period: UPLOADS_COUNTED_FOR,
+            }),
+        };
+        Self {
+            key: key.to_owned(),
+            user: actor.user_id.clone(),
+            at,
+            quota,
+        }
+    }
+}
+
+/// A learner used up their uploads.
+#[must_use]
+pub fn too_many_uploads() -> AppError {
+    let detail = "You uploaded many files today. Try again tomorrow";
+    AppError::rate_limited("TOO_MANY_UPLOADS", detail)
 }
 
 struct FileType {
@@ -142,7 +204,6 @@ fn readable_stem(filename: &str) -> String {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use crate::actor::Role;
 
     fn actor(role: Role) -> Actor {
         Actor {

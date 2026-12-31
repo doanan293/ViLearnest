@@ -1,21 +1,25 @@
 //! Profiles, the use of files and the numbers of the dashboard in a real database.
 
 use backend_domain::{
-    actor::Role,
+    actor::{Actor, Role},
     dashboard::{ports::DashboardReader, stats::DashboardStats},
     ids::UserId,
     profiles::{
         ports::ProfileRepository,
         profile::{Profile, ProfileTexts, ProfileUpdate},
     },
-    storage::ports::StorageUsage,
+    storage::{
+        ports::{StorageUsage, UploadLog},
+        upload::{MAX_LEARNER_UPLOADS, UPLOADS_COUNTED_FOR, UploadRecord},
+    },
 };
 use backend_infra::postgres::{
     dashboard_reader::PgDashboardReader, profile_repository::PgProfileRepository,
-    storage_usage::PgStorageUsage,
+    storage_usage::PgStorageUsage, upload_log::PgUploadLog,
 };
 use sqlx::PgPool;
-use time::{Date, Month};
+use time::{Date, Month, OffsetDateTime};
+use tokio::task::JoinSet;
 
 /// `u1` is an admin and older than `u2`.
 async fn fill(pool: &PgPool) {
@@ -102,7 +106,7 @@ async fn a_profile_is_read_back_as_it_was_written(pool: PgPool) {
 #[sqlx::test(migrations = "../../migrations")]
 async fn files_of_courses_and_lessons_count_as_used(pool: PgPool) {
     fill(&pool).await;
-    let usage = PgStorageUsage::new(pool);
+    let usage = PgStorageUsage::new(pool.clone());
     for (key, expected) in [
         ("uploads/course.png", true),
         ("uploads/thumb.png", true),
@@ -112,6 +116,45 @@ async fn files_of_courses_and_lessons_count_as_used(pool: PgPool) {
         let is_used = usage.is_used_by_course_or_lesson(key).await.unwrap();
         assert_eq!(is_used, expected, "{key}");
     }
+    assert!(!usage.is_picture_of_user("uploads/me.png").await.unwrap());
+    sqlx::raw_sql(r#"UPDATE "user" SET image = 'uploads/me.png' WHERE id = 'u2'"#)
+        .execute(&pool)
+        .await
+        .unwrap();
+    assert!(usage.is_picture_of_user("uploads/me.png").await.unwrap());
+}
+
+#[sqlx::test(migrations = "../../migrations")]
+async fn many_uploads_at_once_stay_within_the_limit(pool: PgPool) {
+    fill(&pool).await;
+    let log = PgUploadLog::new(pool);
+    let now = OffsetDateTime::from_unix_timestamp(1_800_000_000).unwrap();
+    let upload = |role, number: i64, at| {
+        let user_id = UserId::new("u2");
+        UploadRecord::new(&Actor { user_id, role }, &format!("{number}"), at)
+    };
+    let mut requests = JoinSet::new();
+    for number in 0..MAX_LEARNER_UPLOADS + 5 {
+        let (log, upload) = (log.clone(), upload(Role::User, number, now));
+        requests.spawn(async move { log.record(&upload).await.unwrap() });
+    }
+    let allowed = requests.join_all().await.into_iter().filter(|&ok| ok);
+    assert_eq!(i64::try_from(allowed.count()).unwrap(), MAX_LEARNER_UPLOADS);
+    assert!(log.record(&upload(Role::Admin, 100, now)).await.unwrap());
+    let tomorrow = now + UPLOADS_COUNTED_FOR;
+    assert!(
+        log.record(&upload(Role::User, 101, tomorrow))
+            .await
+            .unwrap()
+    );
+
+    assert_eq!(log.oldest_before(now, 5).await.unwrap(), [""; 0]);
+    assert_eq!(log.oldest_before(tomorrow, 5).await.unwrap().len(), 5);
+    for key in log.oldest_before(tomorrow, 100).await.unwrap() {
+        log.forget(&key).await.unwrap();
+    }
+    let later = tomorrow + UPLOADS_COUNTED_FOR;
+    assert_eq!(log.oldest_before(later, 5).await.unwrap(), ["101"]);
 }
 
 #[sqlx::test(migrations = "../../migrations")]
