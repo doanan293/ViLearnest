@@ -18,6 +18,7 @@ import {
 } from "@/components/ui/form";
 import { Input } from "@/components/ui/input";
 import { useFormResolver } from "@/hooks/use-form-resolver";
+import { useIsHydrated } from "@/hooks/use-is-hydrated";
 import { Link } from "@/i18n/navigation";
 import type { Locale } from "@/i18n/pathname";
 import { adminLessonQueryOptions } from "../hooks/use-admin-course-queries";
@@ -41,10 +42,11 @@ function SaveButton({
   isWaitingForFile: boolean;
 }) {
   const t = useTranslations("admin");
+  const isHydrated = useIsHydrated();
   const label = isPending ? t("saving") : t("saveLesson");
 
   return (
-    <Button disabled={isPending || isWaitingForFile} type="submit">
+    <Button disabled={isPending || isWaitingForFile || !isHydrated} type="submit">
       {isWaitingForFile ? t("waitingForFile") : label}
     </Button>
   );

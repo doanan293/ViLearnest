@@ -2,6 +2,7 @@ import type { LucideIcon } from "lucide-react";
 import type { ComponentProps, ReactNode } from "react";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
+import { useEarlyValue } from "@/hooks/use-early-value";
 
 interface AuthFieldProps extends Omit<ComponentProps<typeof Input>, "onChange" | "value"> {
   id: string;
@@ -21,6 +22,7 @@ export function AuthField({
   onValueChange,
   ...input
 }: AuthFieldProps) {
+  const ref = useEarlyValue(input.value, onValueChange);
   const labelElement = <Label htmlFor={id}>{label}</Label>;
 
   return (
@@ -37,6 +39,7 @@ export function AuthField({
         <Icon className="absolute left-3 top-3 h-4 w-4 text-muted-foreground" />
         <Input
           id={id}
+          ref={ref}
           className="pl-10"
           onChange={(event) => onValueChange(event.target.value)}
           required

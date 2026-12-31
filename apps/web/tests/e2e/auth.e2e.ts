@@ -1,6 +1,8 @@
 import type { Page } from "@playwright/test";
 import { callApi, expect, signIn, test } from "./fixtures";
 
+const SLOW_SCRIPT_MS = 1500;
+
 async function fillSignIn(page: Page, address: string, password: string) {
   // The page that was just left is still there, hidden.
   const email = page.getByLabel("Email", { exact: true });
@@ -25,6 +27,17 @@ test("email login keeps the learner session after reloading the dashboard", asyn
   await expect(page).toHaveURL(/\/vi\/dashboard/);
   const session = await callApi(page, "/api/v1/auth/session");
   expect(session.body.user.id).toBe(id);
+});
+
+test("signing in works for somebody who is faster than the page", async ({ page, lms }) => {
+  const { email, password } = lms.actors.learnerA;
+  await page.route("**/_next/static/**/*.js", async (route) => {
+    await new Promise((resolve) => setTimeout(resolve, SLOW_SCRIPT_MS));
+    await route.continue();
+  });
+  await page.goto("/vi/login?next=%2Fcourses", { waitUntil: "commit" });
+  await fillSignIn(page, email, password);
+  await expect(page).toHaveURL(/\/vi\/courses$/);
 });
 
 test("a new learner signs up, enters the emailed code and signs in", async ({

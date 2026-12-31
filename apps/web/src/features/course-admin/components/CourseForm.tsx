@@ -15,6 +15,7 @@ import {
 import { Input } from "@/components/ui/input";
 import { Select, SelectContent, SelectItem, SelectTrigger } from "@/components/ui/select";
 import { useFormResolver } from "@/hooks/use-form-resolver";
+import { useIsHydrated } from "@/hooks/use-is-hydrated";
 import { categoryLabel, levelLabel } from "@/lib/course-labels";
 import { useBusyFiles } from "../hooks/use-busy-files";
 import {
@@ -108,6 +109,7 @@ export function CourseForm({
   onSubmit,
   pendingLabel,
 }: CourseFormProps) {
+  const isHydrated = useIsHydrated();
   const t = useTranslations("admin");
   const tCourses = useTranslations("courses");
   const form = useForm<CourseSchemaType>({
@@ -181,7 +183,7 @@ export function CourseForm({
           options={courseStatus}
           labelOf={(status) => t(`statuses.${status}`)}
         />
-        <Button type="submit" disabled={isPending || isBusy}>
+        <Button type="submit" disabled={isPending || isBusy || !isHydrated}>
           {isPending || isBusy ? (
             <>
               {isBusy ? t("waitingForFile") : pendingLabel}

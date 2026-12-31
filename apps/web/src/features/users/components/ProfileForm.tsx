@@ -8,6 +8,7 @@ import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { useFormResolver } from "@/hooks/use-form-resolver";
+import { useIsHydrated } from "@/hooks/use-is-hydrated";
 import { useUpdateProfileMutation } from "../hooks/use-update-profile-mutation";
 import { toFormValues } from "../lib/profile-form-values";
 import {
@@ -40,6 +41,7 @@ interface ProfileFormProps {
 }
 
 export function ProfileForm({ profile, userId }: ProfileFormProps) {
+  const isHydrated = useIsHydrated();
   const t = useTranslations("profile");
   const updateProfile = useUpdateProfileMutation(userId);
   const { control, handleSubmit, setValue, watch } = useForm<
@@ -84,7 +86,7 @@ export function ProfileForm({ profile, userId }: ProfileFormProps) {
           </div>
         </Section>
       ))}
-      <Button type="submit" disabled={updateProfile.isPending}>
+      <Button type="submit" disabled={updateProfile.isPending || !isHydrated}>
         {updateProfile.isPending ? t("saving") : t("save")}
       </Button>
     </form>
