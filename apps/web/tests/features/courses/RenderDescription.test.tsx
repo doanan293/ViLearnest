@@ -10,21 +10,18 @@ describe("RenderDescription", () => {
     expect(() =>
       renderToString(
         <RenderDescription
-          json={{
+          text={JSON.stringify({
             type: "doc",
             content: [
-              {
-                type: "paragraph",
-                content: [{ type: "text", text: "Server-safe description" }],
-              },
+              { type: "paragraph", content: [{ type: "text", text: "Server-safe description" }] },
             ],
-          }}
+          })}
         />,
       ),
     ).not.toThrow();
   });
 
   it("renders nothing when the description is missing in both languages", () => {
-    expect(renderToString(<RenderDescription json={null} />)).toBe("");
+    expect(renderToString(<RenderDescription text={null} />)).toBe("");
   });
 });

@@ -1,25 +1,19 @@
 "use client";
-import TextAlign from "@tiptap/extension-text-align";
-import { generateHTML, type JSONContent } from "@tiptap/react";
-import StarterKit from "@tiptap/starter-kit";
+import { generateHTML } from "@tiptap/react";
 import parse from "html-react-parser";
 import { useEffect, useState } from "react";
+import { parseRichText, RICH_TEXT_EXTENSIONS } from "@/lib/rich-text";
 
-// json is null when the description is empty in both languages.
-export function RenderDescription({ json }: { json: JSONContent | null }) {
+/** A stored description. There is none when it is empty in both languages. */
+export function RenderDescription({ text }: { text: string | null }) {
   const [output, setOutput] = useState<string | null>(null);
 
   useEffect(() => {
-    if (!json) {
-      setOutput(null);
-      return;
-    }
-    setOutput(
-      generateHTML(json, [StarterKit, TextAlign.configure({ types: ["heading", "paragraph"] })]),
-    );
-  }, [json]);
+    const json = parseRichText(text);
+    setOutput(json && generateHTML(json, RICH_TEXT_EXTENSIONS));
+  }, [text]);
 
-  if (!json) {
+  if (!text) {
     return null;
   }
 

@@ -48,7 +48,7 @@ export function CourseOverview({ course }: { course: CourseDetail }) {
         <Separator className="my-8" />
         <div className="space-y-6">
           <h2 className="text-3xl font-semibold tracking-tight">{t("descriptionTitle")}</h2>
-          <RenderDescription json={course.description ? JSON.parse(course.description) : null} />
+          <RenderDescription text={course.description} />
         </div>
       </div>
     </>

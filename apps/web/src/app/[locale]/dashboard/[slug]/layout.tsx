@@ -23,12 +23,11 @@ export default async function CourseLayout({ children, params }: iAppProps) {
 
   return (
     <QueryHydrationBoundary queryClient={queryClient}>
-      <div className="flex flex-1">
-        {/* sidebar - 30% */}
-        <div className="w-80 border-r border-border shrink-0">
+      {/* Side by side when both fit; otherwise the lesson comes first and the outline below it. */}
+      <div className="flex flex-1 flex-col-reverse gap-8 @3xl/main:flex-row @3xl/main:gap-6">
+        <div className="shrink-0 border-border @3xl/main:w-80 @3xl/main:border-r @3xl/main:pr-4">
           <CourseSidebar slug={slug} />
         </div>
-        {/* main content - 70% */}
         <div className="flex-1 overflow-hidden">{children}</div>
       </div>
     </QueryHydrationBoundary>

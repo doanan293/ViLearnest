@@ -22,11 +22,14 @@ export function CourseSidebar({ slug }: { slug: string }) {
   }
 
   const { completedLessons, totalLessons } = countLessons(course);
+  const currentChapter = course.chapters.findIndex((chapter) =>
+    chapter.lessons.some((lesson) => lesson.id === currentLessonId),
+  );
   const percentage = progressPercentage(completedLessons, totalLessons);
 
   return (
     <div className="flex flex-col h-full">
-      <div className="pb-4 pr-4 border-b border-border">
+      <div className="pb-4 border-b border-border">
         <div className="flex items-center gap-3 mb-3">
           <div className="size-10 rounded-lg bg-primary/10 flex items-center justify-center shrink-0">
             <Play className="size-5 text-primary" />
@@ -51,9 +54,9 @@ export function CourseSidebar({ slug }: { slug: string }) {
           </p>
         </div>
       </div>
-      <div className="py-4 pr-4 space-y-3">
+      <div className="py-4 space-y-3">
         {course.chapters.map((chapter, index) => (
-          <Collapsible key={chapter.id} defaultOpen={index === 0}>
+          <Collapsible key={chapter.id} defaultOpen={index === Math.max(currentChapter, 0)}>
             <CollapsibleTrigger asChild>
               <Button variant="outline" className="w-full p-3 h-auto flex items-center gap-2">
                 <div className="shrink-0">
@@ -61,7 +64,7 @@ export function CourseSidebar({ slug }: { slug: string }) {
                 </div>
                 <div className="flex-1 text-left min-w-0">
                   <p className="font-semibold text-sm truncate text-foreground">
-                    {chapter.position}: {chapter.title}
+                    {index + 1}: {chapter.title}
                   </p>
                   <p className="text-[10px] text-muted-foreground font-medium truncate">
                     {chapter.lessons.length} {t("lessons")}
@@ -70,10 +73,11 @@ export function CourseSidebar({ slug }: { slug: string }) {
               </Button>
             </CollapsibleTrigger>
             <CollapsibleContent className="mt-3 pl-6 border-l-2 space-y-3">
-              {chapter.lessons.map((lesson) => (
+              {chapter.lessons.map((lesson, lessonIndex) => (
                 <LessonItem
                   key={lesson.id}
                   lesson={lesson}
+                  number={lessonIndex + 1}
                   slug={course.slug}
                   isActive={currentLessonId === lesson.id}
                   completed={lesson.completed}

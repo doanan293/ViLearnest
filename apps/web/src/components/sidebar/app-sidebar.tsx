@@ -1,5 +1,5 @@
 "use client";
-import { type Icon, IconHelp, IconSearch, IconSettings } from "@tabler/icons-react";
+import { type Icon, IconSettings } from "@tabler/icons-react";
 import { useTranslations } from "next-intl";
 import type { ComponentProps, ReactNode } from "react";
 import { Logo } from "@/components/Logo";
@@ -27,9 +27,7 @@ export function AppSidebar({ items, quickCreateUrl, user, ...props }: AppSidebar
   const t = useTranslations("navigation");
   const tCommon = useTranslations("common");
   const secondaryItems = [
-    { title: t("settings"), url: "#", icon: IconSettings },
-    { title: t("getHelp"), url: "#", icon: IconHelp },
-    { title: t("search"), url: "#", icon: IconSearch },
+    { title: t("settings"), url: "/dashboard/settings/profile", icon: IconSettings },
   ];
 
   return (

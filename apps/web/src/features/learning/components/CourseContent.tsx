@@ -40,7 +40,7 @@ export function CourseContent({ lessonId }: iAppProps) {
   }
 
   return (
-    <div className="flex flex-col h-full bg-background pl-6">
+    <div className="flex flex-col h-full bg-background">
       <LessonVideo thumbnailKey={lesson.thumbnailKey} videoKey={lesson.videoKey} />
       <div className="py-4 border-b">
         {lesson.completed ? (
@@ -57,7 +57,7 @@ export function CourseContent({ lessonId }: iAppProps) {
       </div>
       <div className="space-y-3 pt-3">
         <h1 className="text-3xl font-bold tracking-tight text-foreground">{lesson.title}</h1>
-        {lesson.description && <RenderDescription json={JSON.parse(lesson.description)} />}
+        <RenderDescription text={lesson.description} />
       </div>
     </div>
   );

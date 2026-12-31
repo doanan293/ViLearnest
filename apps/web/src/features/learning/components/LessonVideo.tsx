@@ -1,7 +1,15 @@
 import { BookIcon } from "lucide-react";
 import { useTranslations } from "next-intl";
-import { useLayoutEffect, useRef } from "react";
 import { storageUrl } from "@/lib/storage-url";
+
+/**
+ * Next.js hides the page that was left instead of removing it, and a hidden video plays on. React
+ * calls this for every player, and the function that it returns when the player is hidden, replaced
+ * or removed.
+ */
+function pauseWhenLeft(player: HTMLVideoElement) {
+  return () => player.pause();
+}
 
 /** The video of a lesson, or a note that there is none. */
 export function LessonVideo({
@@ -12,13 +20,6 @@ export function LessonVideo({
   videoKey: string | null;
 }) {
   const t = useTranslations("dashboard");
-  const player = useRef<HTMLVideoElement>(null);
-
-  // Next.js hides the page that was left instead of removing it, and a hidden video plays on.
-  useLayoutEffect(() => {
-    const video = player.current;
-    return () => video?.pause();
-  }, []);
 
   if (!videoKey) {
     return (
@@ -35,9 +36,9 @@ export function LessonVideo({
       <video
         // Another video needs a new player: it does not notice when its sources change.
         key={url}
-        ref={player}
+        ref={pauseWhenLeft}
         className="w-full h-full object-cover"
-        poster={storageUrl(thumbnailKey ?? "")}
+        poster={thumbnailKey ? storageUrl(thumbnailKey) : undefined}
         controls
       >
         <source src={url} type="video/mp4" />

@@ -45,13 +45,15 @@ function titleColor(completed: boolean, isActive: boolean) {
 }
 
 interface iAppProps {
-  lesson: { id: string; title: string; position: number };
+  lesson: { id: string; title: string };
+  /** Its place in the chapter, from 1. */
+  number: number;
   slug: string;
   isActive: boolean;
   completed: boolean;
 }
 
-export function LessonItem({ lesson, slug, isActive, completed }: iAppProps) {
+export function LessonItem({ lesson, number, slug, isActive, completed }: iAppProps) {
   const t = useTranslations("dashboard");
   const prefetchLesson = useLessonContentIntentPrefetch(lesson.id);
 
@@ -76,7 +78,7 @@ export function LessonItem({ lesson, slug, isActive, completed }: iAppProps) {
         </div>
         <div className="flex-1 text-left min-w-0">
           <p className={cn("text-xs font-medium truncate", titleColor(completed, isActive))}>
-            {lesson.position}. {lesson.title}
+            {number}. {lesson.title}
           </p>
           {completed && (
             <p className="text-[10px] text-green-700 dark:text-green-300 font-medium">

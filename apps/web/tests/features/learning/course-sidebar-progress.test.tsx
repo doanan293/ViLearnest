@@ -78,3 +78,34 @@ describe("CourseSidebar progress cache", () => {
     expect(screen.getByText("completed")).toBeInTheDocument();
   });
 });
+
+describe("the outline of a course beside a lesson", () => {
+  const lesson = (id: string, title: string, position: number) => ({
+    id,
+    title,
+    position,
+    completed: false,
+  });
+
+  it("counts without gaps and opens the chapter with the current lesson", () => {
+    const queryClient = createQueryClient();
+    // The first chapter and the first lesson of the last one were deleted.
+    queryClient.setQueryData(queryKeys.dashboard.courseSidebar("ai-fast", "en"), {
+      ...createLearnerCourse(),
+      chapters: [
+        { id: "c2", title: "Start", position: 2, lessons: [lesson("lesson-0", "Hello", 1)] },
+        { id: "c3", title: "End", position: 3, lessons: [lesson("lesson-1", "Bye", 2)] },
+      ],
+    });
+    render(
+      <QueryClientProvider client={queryClient}>
+        <CourseSidebar slug="ai-fast" />
+      </QueryClientProvider>,
+    );
+
+    expect(screen.getByText("1: Start")).toBeInTheDocument();
+    expect(screen.getByText("2: End")).toBeInTheDocument();
+    expect(screen.getByText("1. Bye")).toBeInTheDocument();
+    expect(screen.queryByText("1. Hello")).not.toBeInTheDocument();
+  });
+});
