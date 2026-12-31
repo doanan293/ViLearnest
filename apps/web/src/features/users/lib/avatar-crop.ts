@@ -6,7 +6,10 @@ type CropOptions = {
   sourceName: string;
 };
 
-/** Cuts a square out of a picture, the way somebody placed it in the frame. */
+/**
+ * Cuts a square out of a picture, the way somebody placed it in the frame. The offsets are pixels
+ * on the screen, where the shorter side of the picture is as long as its element.
+ */
 export async function cropAvatarImage(image: HTMLImageElement, options: CropOptions) {
   const canvas = document.createElement("canvas");
   canvas.width = options.outputSize;
@@ -18,8 +21,9 @@ export async function cropAvatarImage(image: HTMLImageElement, options: CropOpti
   }
 
   const sourceSize = Math.min(image.naturalWidth, image.naturalHeight) / options.zoom;
-  const sourceX = (image.naturalWidth - sourceSize) / 2 - options.offsetX / options.zoom;
-  const sourceY = (image.naturalHeight - sourceSize) / 2 - options.offsetY / options.zoom;
+  const scale = sourceSize / image.clientWidth;
+  const sourceX = (image.naturalWidth - sourceSize) / 2 - options.offsetX * scale;
+  const sourceY = (image.naturalHeight - sourceSize) / 2 - options.offsetY * scale;
 
   context.drawImage(
     image,

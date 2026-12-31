@@ -27,14 +27,16 @@ describe("cropAvatarImage", () => {
     }) as typeof document.createElement;
 
     const image = {
-      naturalWidth: 1200,
-      naturalHeight: 800,
+      naturalWidth: 4800,
+      naturalHeight: 3200,
+      clientWidth: 256,
     } as HTMLImageElement;
 
+    // One pixel on the screen is 3200 / 256 / 2 = 6.25 pixels of the picture.
     const file = await cropAvatarImage(image, {
       outputSize: 320,
-      zoom: 1.5,
-      offsetX: 20,
+      zoom: 2,
+      offsetX: 100,
       offsetY: -10,
       sourceName: "avatar.png",
     });
@@ -44,10 +46,10 @@ describe("cropAvatarImage", () => {
     expect(file.type).toBe("image/jpeg");
     expect(drawImage).toHaveBeenCalledWith(
       image,
-      expect.any(Number),
-      expect.any(Number),
-      expect.any(Number),
-      expect.any(Number),
+      1600 - 625,
+      800 + 62.5,
+      1600,
+      1600,
       0,
       0,
       320,
@@ -70,13 +72,16 @@ describe("cropAvatarImage", () => {
     }) as typeof document.createElement;
 
     await expect(
-      cropAvatarImage({ naturalWidth: 100, naturalHeight: 100 } as HTMLImageElement, {
-        outputSize: 512,
-        zoom: 1,
-        offsetX: 0,
-        offsetY: 0,
-        sourceName: "avatar.png",
-      }),
+      cropAvatarImage(
+        { naturalWidth: 100, naturalHeight: 100, clientWidth: 256 } as HTMLImageElement,
+        {
+          outputSize: 512,
+          zoom: 1,
+          offsetX: 0,
+          offsetY: 0,
+          sourceName: "avatar.png",
+        },
+      ),
     ).rejects.toThrow("Could not edit avatar");
   });
 });
