@@ -22,6 +22,7 @@ Learning platform: a Next.js web app, a Rust API, and later a React Native app, 
 - `npm run openapi` then `npm run openapi:types`: after a change to the API, renew its document and types
 - `npm run dev`: start PostgreSQL, the file storage, the API and the web, all on this computer
 - `npm run test:backend:db`, `test:e2e`, `test:api:core`: need the database of `npm run dev:stack`, see `docs/testing/`
+- Trying something on the live site: `docs/testing/live-admin.md`
 
 ### API, in `apps/backend`
 
