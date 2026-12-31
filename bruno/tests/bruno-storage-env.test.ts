@@ -5,22 +5,22 @@ describe("bruno storage env", () => {
   it("returns no missing names when all storage variables are present", () => {
     expect(
       getMissingBrunoStorageEnv({
-        AWS_ACCESS_KEY_ID: "key",
-        AWS_SECRET_ACCESS_KEY: "secret",
-        AWS_ENDPOINT_URL_S3: "http://localhost:9000",
-        AWS_REGION: "us-east-1",
-        NEXT_PUBLIC_S3_BUCKET_NAME_IMAGES: "andv-lms-test",
+        STORAGE_ACCESS_KEY_ID: "key",
+        STORAGE_SECRET_ACCESS_KEY: "secret",
+        STORAGE_ENDPOINT: "http://localhost:9000",
+        STORAGE_REGION: "us-east-1",
+        STORAGE_BUCKET: "andv-lms-test",
       }),
     ).toEqual([]);
   });
 
-  it("reports the bucket alternative when both bucket variables are missing", () => {
+  it("names every variable that is missing", () => {
     expect(getMissingBrunoStorageEnv({})).toEqual([
-      "AWS_ACCESS_KEY_ID",
-      "AWS_SECRET_ACCESS_KEY",
-      "AWS_ENDPOINT_URL_S3",
-      "AWS_REGION",
-      "NEXT_PUBLIC_S3_BUCKET_NAME_IMAGES or AWS_BUCKET_NAME",
+      "STORAGE_ACCESS_KEY_ID",
+      "STORAGE_SECRET_ACCESS_KEY",
+      "STORAGE_ENDPOINT",
+      "STORAGE_REGION",
+      "STORAGE_BUCKET",
     ]);
   });
 });

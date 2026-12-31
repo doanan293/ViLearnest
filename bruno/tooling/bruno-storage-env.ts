@@ -1,20 +1,15 @@
 type StorageEnv = Record<string, string | undefined>;
 
 const requiredStorageVars = [
-  "AWS_ACCESS_KEY_ID",
-  "AWS_SECRET_ACCESS_KEY",
-  "AWS_ENDPOINT_URL_S3",
-  "AWS_REGION",
+  "STORAGE_ACCESS_KEY_ID",
+  "STORAGE_SECRET_ACCESS_KEY",
+  "STORAGE_ENDPOINT",
+  "STORAGE_REGION",
+  "STORAGE_BUCKET",
 ] as const;
 
 export function getMissingBrunoStorageEnv(env: StorageEnv = process.env) {
-  const missing: string[] = requiredStorageVars.filter((name) => !env[name]?.trim());
-
-  if (!env.NEXT_PUBLIC_S3_BUCKET_NAME_IMAGES?.trim() && !env.AWS_BUCKET_NAME?.trim()) {
-    missing.push("NEXT_PUBLIC_S3_BUCKET_NAME_IMAGES or AWS_BUCKET_NAME");
-  }
-
-  return missing;
+  return requiredStorageVars.filter((name) => !env[name]?.trim());
 }
 
 export function assertBrunoStorageEnv(env: StorageEnv = process.env) {

@@ -29,8 +29,8 @@ Add the new address there and keep the old one.
 
 The names that must be there already: `FRONTEND_URL`, `AUTH_GITHUB_CLIENT_ID`,
 `AUTH_GITHUB_CLIENT_SECRET`, `AUTH_GOOGLE_CLIENT_ID`, `AUTH_GOOGLE_CLIENT_SECRET`, `RESEND_API_KEY`,
-`EMAIL_FROM`, `AWS_ACCESS_KEY_ID`, `AWS_SECRET_ACCESS_KEY`, `AWS_REGION`, `AWS_ENDPOINT_URL_S3`,
-`AWS_BUCKET_NAME` (or its older name `NEXT_PUBLIC_S3_BUCKET_NAME_IMAGES`), `STRIPE_SECRET_KEY` and
+`EMAIL_FROM`, `STORAGE_ACCESS_KEY_ID`, `STORAGE_SECRET_ACCESS_KEY`, `STORAGE_REGION`, `STORAGE_ENDPOINT`,
+`STORAGE_BUCKET`, `STRIPE_SECRET_KEY` and
 `STRIPE_WEBHOOK_SECRET`. The API and the build of the web stop and name what is missing.
 
 ## 2. The new database
@@ -84,8 +84,8 @@ uploads the videos there:
 
 ```sh
 export APP_ENV=development DATABASE_URL='<direct address of the new database>'
-export AWS_ACCESS_KEY_ID=... AWS_SECRET_ACCESS_KEY=... AWS_REGION=...
-export AWS_ENDPOINT_URL_S3=... AWS_BUCKET_NAME=...
+export STORAGE_ACCESS_KEY_ID=... STORAGE_SECRET_ACCESS_KEY=... STORAGE_REGION=...
+export STORAGE_ENDPOINT=... STORAGE_BUCKET=...
 cd apps/backend
 cargo run --locked --bin import_courses -- --database-host '<host in the address>' --author '<your address>'
 ```

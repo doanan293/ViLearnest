@@ -430,11 +430,11 @@ impl Dashboard {
 
 fn file_storage(settings: &Settings) -> S3Storage {
     S3Storage::new(Bucket {
-        name: settings.aws_bucket_name.clone(),
-        region: settings.aws_region.clone(),
-        endpoint: settings.aws_endpoint_url_s3.clone(),
-        access_key_id: settings.aws_access_key_id.clone(),
-        secret_access_key: settings.aws_secret_access_key.clone(),
+        name: settings.storage_bucket.clone(),
+        region: settings.storage_region.clone(),
+        endpoint: settings.storage_endpoint.clone(),
+        access_key_id: settings.storage_access_key_id.clone(),
+        secret_access_key: settings.storage_secret_access_key.clone(),
     })
 }
 

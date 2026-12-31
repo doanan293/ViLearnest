@@ -99,18 +99,18 @@ export class BrunoStorageProbe {
 const { env } = process;
 const storageProbe = new BrunoStorageProbe(
   new S3Client({
-    region: env.AWS_REGION || "us-east-1",
-    ...(env.AWS_ENDPOINT_URL_S3 ? { endpoint: env.AWS_ENDPOINT_URL_S3 } : {}),
-    ...(env.AWS_ACCESS_KEY_ID && env.AWS_SECRET_ACCESS_KEY
+    region: env.STORAGE_REGION || "us-east-1",
+    ...(env.STORAGE_ENDPOINT ? { endpoint: env.STORAGE_ENDPOINT } : {}),
+    ...(env.STORAGE_ACCESS_KEY_ID && env.STORAGE_SECRET_ACCESS_KEY
       ? {
           credentials: {
-            accessKeyId: env.AWS_ACCESS_KEY_ID,
-            secretAccessKey: env.AWS_SECRET_ACCESS_KEY,
+            accessKeyId: env.STORAGE_ACCESS_KEY_ID,
+            secretAccessKey: env.STORAGE_SECRET_ACCESS_KEY,
           },
         }
       : {}),
   }),
-  env.NEXT_PUBLIC_S3_BUCKET_NAME_IMAGES || env.AWS_BUCKET_NAME || "",
+  env.STORAGE_BUCKET || "",
 );
 
 export const trackOwnedStorage = (ref: RunRef, key: string) =>

@@ -32,8 +32,8 @@ The API stores only hashes of emailed codes, so the helper finds a code by tryin
 Core suites need the backend, database and helper. They do not preflight or contact S3/Stripe. Payment needs a real Stripe **test** secret key and webhook secret. Storage uses the local one of `npm run dev:stack`. The API knows it; give the helper the same values:
 
 ```sh
-export AWS_ACCESS_KEY_ID=mock-access-key AWS_SECRET_ACCESS_KEY=mock-secret-key AWS_REGION=us-east-1
-export AWS_ENDPOINT_URL_S3=http://127.0.0.1:9000 AWS_BUCKET_NAME=mock-bucket
+export STORAGE_ACCESS_KEY_ID=mock-access-key STORAGE_SECRET_ACCESS_KEY=mock-secret-key STORAGE_REGION=us-east-1
+export STORAGE_ENDPOINT=http://127.0.0.1:9000 STORAGE_BUCKET=mock-bucket
 ```
 
 Run one CLI command at a time: the admin suite compares totals of the whole database.

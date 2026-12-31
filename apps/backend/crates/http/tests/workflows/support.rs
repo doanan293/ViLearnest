@@ -176,9 +176,9 @@ fn settings() -> Settings {
         ("AUTH_GOOGLE_CLIENT_SECRET", "unused"),
         ("RESEND_API_KEY", "unused"),
         ("EMAIL_FROM", "unused"),
-        ("AWS_ACCESS_KEY_ID", "unused"),
-        ("AWS_SECRET_ACCESS_KEY", "unused"),
-        ("AWS_BUCKET_NAME", "unused"),
+        ("STORAGE_ACCESS_KEY_ID", "unused"),
+        ("STORAGE_SECRET_ACCESS_KEY", "unused"),
+        ("STORAGE_BUCKET", "unused"),
         ("STRIPE_SECRET_KEY", "unused"),
         ("STRIPE_WEBHOOK_SECRET", "unused"),
     ];

@@ -22,24 +22,22 @@ const DEVELOPMENT: [(&str, &str); 14] = [
     ("auth_google_client_secret", "mock-google-secret"),
     ("resend_api_key", "mock-resend-key"),
     ("email_from", "onboarding@resend.dev"),
-    ("aws_access_key_id", "mock-access-key"),
-    ("aws_secret_access_key", "mock-secret-key"),
-    ("aws_bucket_name", "mock-bucket"),
+    ("storage_access_key_id", "mock-access-key"),
+    ("storage_secret_access_key", "mock-secret-key"),
+    ("storage_bucket", "mock-bucket"),
     ("stripe_secret_key", "mock-secret-key"),
     ("stripe_webhook_secret", "mock-webhook-secret"),
 ];
 /// The storage in `docker-compose.yml`, used in development unless another one is given.
 /// With a name instead of a number, S3 clients would look for the bucket at `mock-bucket.localhost`.
-const DEVELOPMENT_STORAGE: (&str, &str) = ("aws_endpoint_url_s3", "http://127.0.0.1:9000");
+const DEVELOPMENT_STORAGE: (&str, &str) = ("storage_endpoint", "http://127.0.0.1:9000");
 /// Used everywhere when nothing else is given.
 const DEFAULTS: [(&str, &str); 4] = [
     ("app_env", "production"),
     ("port", "5000"),
-    ("aws_region", "us-east-1"),
+    ("storage_region", "us-east-1"),
     ("trusted_origins", ""),
 ];
-/// The older name of `AWS_BUCKET_NAME`, which wins when both are set.
-const OLD_BUCKET_NAME: &str = "next_public_s3_bucket_name_images";
 
 /// Where the server runs.
 #[derive(Clone, Copy, Debug, Deserialize, Eq, PartialEq)]
@@ -93,15 +91,15 @@ pub struct Settings {
     /// Sender of every email.
     pub email_from: String,
     /// File storage.
-    pub aws_access_key_id: String,
+    pub storage_access_key_id: String,
     /// File storage.
-    pub aws_secret_access_key: SecretString,
+    pub storage_secret_access_key: SecretString,
     /// Region of the bucket.
-    pub aws_region: String,
+    pub storage_region: String,
     /// Address of a storage service that is not AWS.
-    pub aws_endpoint_url_s3: Option<Url>,
+    pub storage_endpoint: Option<Url>,
     /// Bucket of course files and pictures.
-    pub aws_bucket_name: String,
+    pub storage_bucket: String,
     /// Payments.
     pub stripe_secret_key: SecretString,
     /// Proves that a payment event comes from Stripe.
@@ -126,10 +124,7 @@ impl Settings {
     pub fn read(
         variables: impl IntoIterator<Item = (String, String)>,
     ) -> Result<Self, SettingsError> {
-        let mut given = normalize(variables);
-        if let Some(bucket) = given.remove(OLD_BUCKET_NAME) {
-            given.insert("aws_bucket_name".to_owned(), bucket);
-        }
+        let given = normalize(variables);
         let is_development = given
             .get("app_env")
             .is_some_and(|value| value == "development");
@@ -292,11 +287,11 @@ mod tests {
         let given = [
             ("APP_ENV", "development"),
             ("DATABASE_URL", "postgres://localhost/app"),
-            ("AWS_ENDPOINT_URL_S3", "https://storage.example"),
+            ("STORAGE_ENDPOINT", "https://storage.example"),
         ];
         let settings = Settings::read(variables(&given)).unwrap();
         let address = Url::parse("https://storage.example").unwrap();
-        assert_eq!(settings.aws_endpoint_url_s3, Some(address));
+        assert_eq!(settings.storage_endpoint, Some(address));
     }
 
     #[test]
@@ -307,9 +302,9 @@ mod tests {
         ];
         let local = Settings::read(variables(&given)).unwrap();
         let address = Url::parse("http://127.0.0.1:9000").unwrap();
-        assert_eq!(local.aws_endpoint_url_s3, Some(address));
+        assert_eq!(local.storage_endpoint, Some(address));
         let live = Settings::read(production()).unwrap();
-        assert_eq!(live.aws_endpoint_url_s3, None);
+        assert_eq!(live.storage_endpoint, None);
     }
 
     #[test]
@@ -338,17 +333,6 @@ mod tests {
             Settings::read(given).unwrap().auth_github_client_id,
             "0012e5"
         );
-    }
-
-    #[test]
-    fn the_old_bucket_name_wins() {
-        let given = with(production(), &[("AWS_BUCKET_NAME", "new")]);
-        assert_eq!(
-            Settings::read(given.clone()).unwrap().aws_bucket_name,
-            "new"
-        );
-        let given = with(given, &[("NEXT_PUBLIC_S3_BUCKET_NAME_IMAGES", "old")]);
-        assert_eq!(Settings::read(given).unwrap().aws_bucket_name, "old");
     }
 
     #[test]
