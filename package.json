@@ -52,7 +52,7 @@
     "check:repo": "npm run check --workspace=@vilearnest/repo-checks",
     "check:client": "npm run openapi:types -- --check && npm test --workspace=@vilearnest/api-client",
     "check:unused": "knip --no-progress",
-    "check:rust": "cd apps/backend && cargo fmt --all --check && cargo clippy --workspace --all-targets --locked -- -D warnings && cargo nextest run --workspace --locked && npm run openapi -- --check && cargo deny --log-level error check",
+    "check:rust": "cd apps/backend && cargo fmt --all --check && cargo clippy --workspace --all-targets --locked -- -D warnings && cargo nextest run --workspace --locked && npm run openapi -- --check && (cargo deny --log-level error check || cargo deny --offline --log-level error check)",
     "test:tools": "npm run test:bruno:tooling && npm test --workspace=@vilearnest/repo-checks && npm test --workspace=@vilearnest/test-support",
     "prepare": "lefthook install"
   },

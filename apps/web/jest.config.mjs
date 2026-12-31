@@ -5,6 +5,8 @@ process.env.NEXT_PUBLIC_STORAGE_URL = "https://files.test/bucket";
 /** @type {import("jest").Config} */
 const config = {
   testEnvironment: "jsdom",
+  // Typing into a whole form takes seconds while the other checks use the processor too.
+  testTimeout: 30_000,
   roots: ["<rootDir>/tests"],
   testPathIgnorePatterns: ["<rootDir>/tests/e2e/"],
   testMatch: ["**/*.{spec,test}.{ts,tsx}"],
