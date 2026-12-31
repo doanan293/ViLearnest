@@ -8,6 +8,7 @@ import type {
   SocialSignInBody,
   VerifyEmailBody,
 } from "@vilearnest/api-client";
+import { useRef } from "react";
 import { browserApi } from "@/lib/api/browser";
 
 function normalizeEmail(email: string) {
@@ -89,12 +90,20 @@ export function useResetPasswordMutation() {
   });
 }
 
-/** Confirms the email address of a new account with an emailed code, and signs in. */
+/**
+ * Confirms the email address of a new account with an emailed code, and signs in. A code works
+ * once, so another try after a failed sign-in only signs in.
+ */
 export function useVerifyEmailMutation() {
+  const confirmedEmail = useRef<string>(undefined);
+
   return useMutation({
     mutationFn: async (body: VerifyEmailBody) => {
       const { email, password } = body;
-      await browserApi.POST("/api/v1/auth/verify-email", { body });
+      if (confirmedEmail.current !== email) {
+        await browserApi.POST("/api/v1/auth/verify-email", { body });
+        confirmedEmail.current = email;
+      }
       await browserApi.POST("/api/v1/auth/sign-in/password", { body: { email, password } });
     },
     onSuccess: useRefreshAfterSignIn(),

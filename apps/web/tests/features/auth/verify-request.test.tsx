@@ -96,3 +96,28 @@ describe("signing in with Google or GitHub", () => {
     expect(github).toBeDisabled();
   });
 });
+
+describe("confirming a new account", () => {
+  it("does not send the spent code again when only signing in failed", async () => {
+    jest.resetAllMocks();
+    let isOnline = false;
+    apiMock.POST.mockImplementation(async (path: string) => {
+      if (path.endsWith("/sign-in/password") && !isOnline) throw new Error("offline");
+    });
+    const user = show(<VerifyRequestForm />, `/?email=${email}&type=signup`);
+    await user.type(await screen.findByLabelText("The password you signed up with"), password);
+    await user.type(screen.getByRole("textbox"), "123456");
+
+    await user.click(screen.getByRole("button", { name: "Verify Email" }));
+    await waitFor(() => expect(apiMock.POST).toHaveBeenCalledTimes(2));
+    isOnline = true;
+    await user.click(await screen.findByRole("button", { name: "Verify Email" }));
+
+    await waitFor(() => expect(mockPush).toHaveBeenCalledWith("/"));
+    expect(apiMock.POST.mock.calls.map(([path]) => path)).toEqual([
+      "/api/v1/auth/verify-email",
+      "/api/v1/auth/sign-in/password",
+      "/api/v1/auth/sign-in/password",
+    ]);
+  });
+});
