@@ -51,7 +51,7 @@
   "ai-in-100-seconds": {
     "category": "IT & Software",
     "level": "Beginner",
-    "price": 19,
+    "price": 0,
     "chapters": [
       {
         "title": {
@@ -79,7 +79,7 @@
   "github-copilot-cli": {
     "category": "Development",
     "level": "Beginner",
-    "price": 19,
+    "price": 0,
     "chapters": [
       {
         "title": {

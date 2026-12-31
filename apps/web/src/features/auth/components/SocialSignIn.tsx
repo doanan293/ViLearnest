@@ -17,6 +17,8 @@ export function SocialSignIn() {
   const locale = useLocale() as Locale;
   const socialSignIn = useSocialSignInMutation();
 
+  const waitingFor = socialSignIn.isPending ? socialSignIn.variables.provider : null;
+
   function signInWith(provider: "google" | "github") {
     socialSignIn.mutate(
       { provider, ...getReturnPages(window.location.origin, locale) },
@@ -45,7 +47,7 @@ export function SocialSignIn() {
             onClick={() => signInWith(provider)}
             disabled={socialSignIn.isPending}
           >
-            {socialSignIn.isPending ? (
+            {waitingFor === provider ? (
               <Loader2 className="mr-2 h-4 w-4 animate-spin" />
             ) : (
               <Icon className="mr-2 h-4 w-4" />

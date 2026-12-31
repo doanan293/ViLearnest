@@ -27,13 +27,16 @@ function Fact({ icon: Icon, label, value }: { icon: Icon; label: string; value: 
 /** Price and contents of a course. `children` is the button to enroll. */
 export function CourseOffer({ children, course }: { children: ReactNode; course: CourseDetail }) {
   const t = useTranslations("courses");
+  const isFree = course.price === 0;
 
   return (
     <Card className="py-0">
       <CardContent className="p-6">
         <div className="flex items-center justify-between mb-6">
           <span className="text-lg font-medium">{t("price")}</span>
-          <span className="text-2xl font-bold text-primary">{price.format(course.price)}</span>
+          <span className="text-2xl font-bold text-primary">
+            {isFree ? t("free") : price.format(course.price)}
+          </span>
         </div>
         <div className="mb-6 space-y-3 rounded-lg bg-muted p-4">
           <h4 className="font-medium">{t("whatYouWillGet")}</h4>
@@ -74,7 +77,11 @@ export function CourseOffer({ children, course }: { children: ReactNode; course:
           </ul>
         </div>
         {children}
-        <p className="mt-3 text-center text-xs text-muted-foreground">{t("moneyBackGuarantee")}</p>
+        {!isFree && (
+          <p className="mt-3 text-center text-xs text-muted-foreground">
+            {t("moneyBackGuarantee")}
+          </p>
+        )}
       </CardContent>
     </Card>
   );

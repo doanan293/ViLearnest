@@ -80,3 +80,19 @@ describe("a code that did not arrive", () => {
     await waitFor(() => expect(mockPush).toHaveBeenCalledWith(verifyPage));
   });
 });
+
+describe("signing in with Google or GitHub", () => {
+  it("shows the wait only on the button that was pressed", async () => {
+    jest.resetAllMocks();
+    apiMock.POST.mockReturnValue(new Promise(() => undefined));
+    const user = show(<LoginForm />, "/en/login");
+    const google = screen.getByRole("button", { name: /google/i });
+    const github = screen.getByRole("button", { name: /github/i });
+
+    await user.click(google);
+
+    await waitFor(() => expect(google.querySelector(".animate-spin")).not.toBeNull());
+    expect(github.querySelector(".animate-spin")).toBeNull();
+    expect(github).toBeDisabled();
+  });
+});

@@ -42,3 +42,10 @@ it("shows only the lessons of the first chapter at first", () => {
   expect(screen.getByText("Hello")).toBeInTheDocument();
   expect(screen.queryByText("Deep")).not.toBeInTheDocument();
 });
+
+it("calls a course without a price free", () => {
+  render(<CourseOffer course={{ ...course, price: 0 }}>enroll here</CourseOffer>);
+  expect(screen.getByText("free")).toBeInTheDocument();
+  expect(screen.queryByText("$0.00")).toBeNull();
+  expect(screen.queryByText("moneyBackGuarantee")).toBeNull();
+});
