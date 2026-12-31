@@ -30,6 +30,8 @@ export function AppSidebar({ items, quickCreateUrl, user, ...props }: AppSidebar
     { title: t("settings"), url: "/dashboard/settings/profile", icon: IconSettings },
   ];
 
+  const pages = [...items, ...secondaryItems].map(({ url }) => url);
+
   return (
     <Sidebar collapsible="offcanvas" {...props}>
       <SidebarHeader>
@@ -45,8 +47,8 @@ export function AppSidebar({ items, quickCreateUrl, user, ...props }: AppSidebar
         </SidebarMenu>
       </SidebarHeader>
       <SidebarContent>
-        <NavMain items={items} quickCreateUrl={quickCreateUrl} />
-        <NavSecondary items={secondaryItems} className="mt-auto" />
+        <NavMain items={items} pages={pages} quickCreateUrl={quickCreateUrl} />
+        <NavSecondary items={secondaryItems} pages={pages} className="mt-auto" />
       </SidebarContent>
       <SidebarFooter>{user}</SidebarFooter>
     </Sidebar>

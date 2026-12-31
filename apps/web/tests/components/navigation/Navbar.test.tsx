@@ -10,7 +10,7 @@ jest.mock("@/i18n/navigation", () => ({
       {children}
     </a>
   ),
-  usePathname: () => "/",
+  usePathname: () => "/vi/courses/rust",
   useRouter: () => ({ replace: jest.fn() }),
 }));
 
@@ -29,4 +29,11 @@ it("offers a phone the pages, the language and the account", async () => {
 
   const pages = screen.getAllByRole("menuitem").map((item) => item.getAttribute("href"));
   expect(pages).toEqual(["/", "/courses", "/dashboard"]);
+});
+
+it("shows which page is open", () => {
+  render(<Navbar account={null} />, { wrapper: EnglishTexts });
+
+  expect(screen.getByRole("link", { name: "Courses" })).toHaveAttribute("aria-current", "page");
+  expect(screen.getByRole("link", { name: "Home" })).not.toHaveAttribute("aria-current");
 });

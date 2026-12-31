@@ -35,7 +35,7 @@ export function AdminCourseCard({ data }: iAppProps) {
   const prefetchAdminCourse = useAdminCourseIntentPrefetch(data.id);
 
   return (
-    <Card className="group relative py-0">
+    <Card className="group relative py-0 transition-shadow hover:shadow-md">
       <div className="absolute top-2 right-2 z-10">
         <DropdownMenu>
           <DropdownMenuTrigger asChild>
@@ -86,7 +86,7 @@ export function AdminCourseCard({ data }: iAppProps) {
       <CardContent className="p-4">
         <Link
           href={`/admin/courses/${data.id}/edit`}
-          className="font-medium text-lg line-clamp-2 hover:underline group-hover:text-primary transition-colors"
+          className="font-medium text-lg line-clamp-2 after:absolute after:inset-0 after:rounded-xl group-hover:underline"
           onFocus={prefetchAdminCourse}
           onPointerEnter={prefetchAdminCourse}
           onTouchStart={prefetchAdminCourse}
@@ -110,7 +110,7 @@ export function AdminCourseCard({ data }: iAppProps) {
         </div>
 
         <Link
-          className={buttonVariants({ className: "w-full mt-4" })}
+          className={buttonVariants({ className: "relative w-full mt-4" })}
           href={`/admin/courses/${data.id}/edit`}
           onFocus={prefetchAdminCourse}
           onPointerEnter={prefetchAdminCourse}

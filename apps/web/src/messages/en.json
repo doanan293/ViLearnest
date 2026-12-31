@@ -27,7 +27,8 @@
     "logout": "Log out",
     "quickCreate": "Quick Create",
     "team": "Team",
-    "openMenu": "Open menu"
+    "openMenu": "Open menu",
+    "toggleSidebar": "Show or hide the menu"
   },
   "auth": {
     "terms": "Terms of service",

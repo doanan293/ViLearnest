@@ -24,8 +24,10 @@ export function CourseProgressCard({ data }: iAppProps) {
   const { completedLessons, totalLessons } = data;
   const percentage = progressPercentage(completedLessons, totalLessons);
   return (
-    <Card className="group relative py-0 gap-0">
-      <Badge className="absolute top-2 right-2 z-10">{levelLabel(tCourses, data.level)}</Badge>
+    <Card className="group relative py-0 gap-0 transition-shadow hover:shadow-md">
+      <Badge className="pointer-events-none absolute top-2 right-2 z-10">
+        {levelLabel(tCourses, data.level)}
+      </Badge>
       <Image
         width={600}
         height={400}
@@ -36,7 +38,7 @@ export function CourseProgressCard({ data }: iAppProps) {
       />
       <CardContent className="p-4">
         <Link
-          className="font-medium text-lg line-clamp-2 hover:underline group-hover:text-primary transition-colors"
+          className="font-medium text-lg line-clamp-2 after:absolute after:inset-0 after:rounded-xl group-hover:underline"
           href={`/dashboard/${data.slug}`}
           onFocus={prefetchCourseSidebar}
           onPointerEnter={prefetchCourseSidebar}
@@ -59,7 +61,7 @@ export function CourseProgressCard({ data }: iAppProps) {
         </div>
         <Link
           href={`/dashboard/${data.slug}`}
-          className={buttonVariants({ className: "w-full mt-4" })}
+          className={buttonVariants({ className: "relative w-full mt-4" })}
           onFocus={prefetchCourseSidebar}
           onPointerEnter={prefetchCourseSidebar}
           onTouchStart={prefetchCourseSidebar}

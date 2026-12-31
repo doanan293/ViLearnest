@@ -11,15 +11,17 @@ import {
 } from "@/components/ui/sidebar";
 import { Link, usePathname } from "@/i18n/navigation";
 import { stripLocaleFromPathname } from "@/i18n/pathname";
-import { cn } from "@/lib/utils";
+import { currentPage } from "@/lib/current-page";
 
 interface NavMainProps {
   items: { title: string; url: string; icon?: Icon }[];
+  /** All pages of the sidebar, so that only the closest one counts as the current one. */
+  pages: string[];
   /** Where the button above the links leads. Without it there is no button. */
   quickCreateUrl?: string | undefined;
 }
 
-export function NavMain({ items, quickCreateUrl }: NavMainProps) {
+export function NavMain({ items, pages, quickCreateUrl }: NavMainProps) {
   const t = useTranslations("navigation");
 
   return (
@@ -42,28 +44,29 @@ export function NavMain({ items, quickCreateUrl }: NavMainProps) {
           </SidebarMenu>
         )}
         <Suspense fallback={<NavLinks items={items} />}>
-          <CurrentNavLinks items={items} />
+          <CurrentNavLinks items={items} pages={pages} />
         </Suspense>
       </SidebarGroupContent>
     </SidebarGroup>
   );
 }
 
-function CurrentNavLinks({ items }: Pick<NavMainProps, "items">) {
-  return <NavLinks items={items} current={stripLocaleFromPathname(usePathname())} />;
+function CurrentNavLinks({ items, pages }: Pick<NavMainProps, "items" | "pages">) {
+  const pathname = stripLocaleFromPathname(usePathname());
+  return <NavLinks items={items} current={currentPage(pathname, pages)} />;
 }
 
-function NavLinks({ current, items }: Pick<NavMainProps, "items"> & { current?: string }) {
+function NavLinks({
+  current,
+  items,
+}: Pick<NavMainProps, "items"> & { current?: string | undefined }) {
   return (
     <SidebarMenu>
       {items.map((item) => (
         <SidebarMenuItem key={item.title}>
-          <SidebarMenuButton tooltip={item.title} asChild>
-            <Link
-              href={item.url}
-              className={cn(current === item.url && "bg-accent text-accent-foreground")}
-            >
-              {item.icon && <item.icon className={cn(current === item.url && "text-primary")} />}
+          <SidebarMenuButton tooltip={item.title} isActive={current === item.url} asChild>
+            <Link href={item.url} aria-current={current === item.url ? "page" : undefined}>
+              {item.icon && <item.icon />}
               <span>{item.title}</span>
             </Link>
           </SidebarMenuButton>

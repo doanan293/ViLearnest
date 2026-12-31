@@ -29,14 +29,17 @@ function LessonRow({ chapterId, courseId, lesson }: LessonRowProps) {
             <Button
               variant="ghost"
               size="icon"
-              className="touch-none"
+              className="cursor-grab touch-none"
               aria-label={t("moveNamed", { title: lesson.title })}
               {...listeners}
             >
               <GripVertical className="size-4" />
             </Button>
             <FileText className="size-4" />
-            <Link href={`/admin/courses/${courseId}/${chapterId}/${lesson.id}`}>
+            <Link
+              href={`/admin/courses/${courseId}/${chapterId}/${lesson.id}`}
+              className="hover:underline"
+            >
               {lesson.title}
             </Link>
           </div>
@@ -78,16 +81,11 @@ export function ChapterCard({ chapter, courseId, listeners, onToggle }: ChapterC
               <GripVertical className="size-4" />
             </Button>
             <CollapsibleTrigger asChild>
-              <Button
-                size="icon"
-                variant="ghost"
-                className="flex items-center"
-                aria-label={t("lessonsNamed", { title: chapter.title })}
-              >
+              <Button variant="ghost" aria-label={t("lessonsNamed", { title: chapter.title })}>
                 <Chevron className="size-4" />
+                {chapter.title}
               </Button>
             </CollapsibleTrigger>
-            <p className="cursor-pointer hover:text-primary pl-2">{chapter.title}</p>
           </div>
           <DeleteChapter chapterId={chapter.id} courseId={courseId} title={chapter.title} />
         </div>

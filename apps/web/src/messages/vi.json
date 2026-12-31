@@ -27,7 +27,8 @@
     "logout": "Đăng xuất",
     "quickCreate": "Tạo nhanh",
     "team": "Đội ngũ",
-    "openMenu": "Mở menu"
+    "openMenu": "Mở menu",
+    "toggleSidebar": "Ẩn hoặc hiện menu"
   },
   "auth": {
     "terms": "Điều khoản dịch vụ",

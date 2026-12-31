@@ -58,9 +58,9 @@ export function CourseSidebar({ slug }: { slug: string }) {
         {course.chapters.map((chapter, index) => (
           <Collapsible key={chapter.id} defaultOpen={index === Math.max(currentChapter, 0)}>
             <CollapsibleTrigger asChild>
-              <Button variant="outline" className="w-full p-3 h-auto flex items-center gap-2">
+              <Button variant="outline" className="group w-full p-3 h-auto flex items-center gap-2">
                 <div className="shrink-0">
-                  <ChevronDown className="size-4 text-primary" />
+                  <ChevronDown className="size-4 text-primary transition-transform group-data-[state=open]:rotate-180" />
                 </div>
                 <div className="flex-1 text-left min-w-0">
                   <p className="font-semibold text-sm truncate text-foreground">

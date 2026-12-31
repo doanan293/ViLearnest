@@ -12,9 +12,9 @@ function LessonRow({ title, number }: { title: string; number: number }) {
   const t = useTranslations("courses");
 
   return (
-    <div className="flex items-center gap-4 rounded-lg p-3 hover:bg-accent transition-colors">
+    <div className="flex items-center gap-4 rounded-lg p-3">
       <div className="flex size-8 items-center justify-center rounded-full bg-background border-2 border-primary/20">
-        <IconPlayerPlay className="size-4 text-muted-foreground group-hover:text-primary transition-colors" />
+        <IconPlayerPlay className="size-4 text-muted-foreground" />
       </div>
 
       <div className="flex-1">
@@ -32,10 +32,10 @@ function ChapterCard({ chapter, index }: { chapter: Chapter; index: number }) {
 
   return (
     <Collapsible defaultOpen={index === 0}>
-      <Card className="p-0 overflow-hidden border-2 transition-all duration-200 hover:shadow-md gap-0">
-        <CollapsibleTrigger>
+      <Card className="p-0 overflow-hidden border-2 gap-0">
+        <CollapsibleTrigger className="group w-full">
           <div>
-            <CardContent className="p-6 hover:bg-muted/50 transition-colors">
+            <CardContent className="p-6 transition-colors group-hover:bg-accent">
               <div className="flex items-center justify-between">
                 <div className="flex items-center gap-4">
                   <p className="flex size-10 items-center justify-center rounded-full bg-primary/10 text-primary font-semibold">
@@ -52,7 +52,7 @@ function ChapterCard({ chapter, index }: { chapter: Chapter; index: number }) {
                   <Badge variant="outline" className="text-xs">
                     {chapter.lessons.length} {t("lessons")}
                   </Badge>
-                  <IconChevronDown className="size-5 text-muted-foreground" />
+                  <IconChevronDown className="size-5 text-muted-foreground transition-transform group-data-[state=open]:rotate-180" />
                 </div>
               </div>
             </CardContent>

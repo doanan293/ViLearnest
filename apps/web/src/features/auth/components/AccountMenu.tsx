@@ -1,6 +1,7 @@
 "use client";
 import { useTranslations } from "next-intl";
 import { buttonVariants } from "@/components/ui/button";
+import { Skeleton } from "@/components/ui/skeleton";
 import { Link } from "@/i18n/navigation";
 import { avatarUrl } from "@/lib/avatar-url";
 import { useSession } from "../hooks/use-session";
@@ -11,7 +12,8 @@ export function AccountMenu() {
   const { data: session, isPending } = useSession();
   const t = useTranslations("auth.login");
 
-  if (isPending) return null;
+  // Keeps the place, so that the buttons beside it do not jump.
+  if (isPending) return <Skeleton className="h-9 w-16 rounded-full" />;
 
   if (session) {
     const { email, image, name } = session.user;

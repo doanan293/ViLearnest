@@ -30,7 +30,7 @@ export function UserDropdown({ email, name, image }: iAppProps) {
       <DropdownMenuTrigger asChild>
         <Button
           variant="ghost"
-          className="h-auto p-0 hover:bg-transparent"
+          className="h-auto rounded-full p-1"
           aria-label={tCommon("profileImage")}
         >
           <Avatar>
