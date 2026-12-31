@@ -54,12 +54,15 @@ export function AdminCourseCard({ data }: iAppProps) {
                 {t("editCourseAction")}
               </Link>
             </DropdownMenuItem>
-            <DropdownMenuItem asChild>
-              <Link href={`/courses/${data.slug}`}>
-                <Eye className="size-4 mr-2" />
-                {t("preview")}
-              </Link>
-            </DropdownMenuItem>
+            {/* Visitors, and so this page, only see published courses. */}
+            {data.status === "Published" && (
+              <DropdownMenuItem asChild>
+                <Link href={`/courses/${data.slug}`}>
+                  <Eye className="size-4 mr-2" />
+                  {t("preview")}
+                </Link>
+              </DropdownMenuItem>
+            )}
             <DropdownMenuSeparator />
             <DropdownMenuItem asChild>
               <Link href={`/admin/courses/${data.id}/delete`}>

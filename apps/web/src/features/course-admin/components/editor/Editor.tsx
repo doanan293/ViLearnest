@@ -1,7 +1,6 @@
 "use client";
-import TextAlign from "@tiptap/extension-text-align";
 import { EditorContent, useEditor } from "@tiptap/react";
-import StarterKit from "@tiptap/starter-kit";
+import { parseRichText, RICH_TEXT_EXTENSIONS } from "@/lib/rich-text";
 import { Menubar } from "./Menubar";
 
 export function RichTextEditor({
@@ -10,7 +9,7 @@ export function RichTextEditor({
   field: { value: string; onChange: (value: string) => void };
 }) {
   const editor = useEditor({
-    extensions: [StarterKit, TextAlign.configure({ types: ["heading", "paragraph"] })],
+    extensions: RICH_TEXT_EXTENSIONS,
     immediatelyRender: false,
 
     editorProps: {
@@ -25,7 +24,7 @@ export function RichTextEditor({
       field.onChange(editor.isEmpty ? "" : JSON.stringify(editor.getJSON()));
     },
 
-    content: field.value ? JSON.parse(field.value) : "",
+    content: parseRichText(field.value) ?? "",
   });
 
   return (

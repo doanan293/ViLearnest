@@ -1,4 +1,5 @@
 import type { CourseBody, CourseSummary, NameBody } from "@vilearnest/api-client";
+import slugify from "slugify";
 import { z } from "zod";
 
 export const courseLevels = [
@@ -28,7 +29,13 @@ export const courseCategories = [
   "Teaching & Academics",
 ] as const;
 
-const LENGTH = { title: { min: 3, max: 100 }, smallDescription: { max: 200 }, slug: { min: 3 } };
+const LENGTH = {
+  title: { min: 3, max: 100 },
+  smallDescription: { max: 200 },
+  slug: { min: 3, max: 100 },
+};
+/** Words of an address: anything else would lead to a page that does not exist. */
+const SLUG = /^[a-z0-9]+(-[a-z0-9]+)*$/;
 const DURATION = { min: 1, max: 500 };
 /** Whole dollars. The API refuses more, because Stripe cannot charge it. */
 const MAX_PRICE = 999_999;
@@ -60,9 +67,11 @@ function requireOneTitle(enKey: string, viKey: string) {
   };
 }
 
-/** The text that a slug is made from. */
-export function slugSource(titleEn?: string | null, titleVi?: string | null): string {
-  return titleEn?.trim() ? titleEn : (titleVi ?? "");
+/** Makes a slug from the English title, or without one from the Vietnamese title. */
+export function makeSlug(titleEn?: string | null, titleVi?: string | null): string {
+  const title = titleEn?.trim() ? titleEn : (titleVi ?? "");
+  const slug = slugify(title, { lower: true, strict: true, locale: "vi" });
+  return slug.slice(0, LENGTH.slug.max).replace(/^-+|-+$/g, "");
 }
 
 /** The form of a course. Its output is the body of the request. */
@@ -91,7 +100,11 @@ export const courseSchema = z
       .max(DURATION.max, { message: `hoursMax:${DURATION.max}` }),
     level: z.enum(courseLevels, { message: "required" }),
     category: z.enum(courseCategories, { message: "required" }),
-    slug: z.string().min(LENGTH.slug.min, { message: `tooShort:${LENGTH.slug.min}` }),
+    slug: z
+      .string()
+      .min(LENGTH.slug.min, { message: `tooShort:${LENGTH.slug.min}` })
+      .max(LENGTH.slug.max, { message: `tooLong:${LENGTH.slug.max}` })
+      .regex(SLUG, { message: "slug" }),
     status: z.enum(courseStatus, { message: "required" }),
   })
   .superRefine(requireOneTitle("titleEn", "titleVi")) satisfies z.ZodType<CourseBody>;

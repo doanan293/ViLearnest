@@ -3,13 +3,12 @@ import { SparkleIcon } from "lucide-react";
 import { useTranslations } from "next-intl";
 import { useState } from "react";
 import type { UseFormReturn } from "react-hook-form";
-import slugify from "slugify";
 import { Button } from "@/components/ui/button";
 import { FormControl, FormField, FormItem, FormLabel, FormMessage } from "@/components/ui/form";
 import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
 import type { Locale } from "@/i18n/pathname";
-import { type CourseSchemaType, slugSource } from "../lib/course-schemas";
+import { type CourseSchemaType, makeSlug } from "../lib/course-schemas";
 import { RichTextEditor } from "./editor/Editor";
 import { LocaleTabs, useShowErroredLocale } from "./LocaleTabs";
 
@@ -71,10 +70,8 @@ export function CourseTextFields({ form }: { form: UseFormReturn<CourseSchemaTyp
           type="button"
           className="mt-5.5 w-fit"
           onClick={() => {
-            const source = slugSource(form.getValues("titleEn"), form.getValues("titleVi"));
-            form.setValue("slug", slugify(source, { lower: true, strict: true, locale: "vi" }), {
-              shouldValidate: true,
-            });
+            const slug = makeSlug(form.getValues("titleEn"), form.getValues("titleVi"));
+            form.setValue("slug", slug, { shouldValidate: true });
           }}
         >
           {t("generateSlug")} <SparkleIcon className="ml-1" size={16} />

@@ -14,16 +14,21 @@ import {
   RenderUploadingState,
 } from "./UploadStates";
 
-interface UploaderProps {
+type UploaderProps = Pick<Parameters<typeof useUploader>[0], "onBusyChange" | "onChange"> & {
   value?: string | undefined;
   savedKey?: string | undefined;
-  onChange: (value: string) => void;
   fileTypeAccepted: "image" | "video";
-}
+};
 
-export function Uploader({ fileTypeAccepted, onChange, savedKey, value }: UploaderProps) {
+export function Uploader({
+  fileTypeAccepted,
+  onBusyChange,
+  onChange,
+  savedKey,
+  value,
+}: UploaderProps) {
   const tErrors = useTranslations("errors");
-  const { remove, state, upload } = useUploader({ onChange, savedKey, value });
+  const { remove, state, upload } = useUploader({ onBusyChange, onChange, savedKey, value });
   const limits = UPLOAD_LIMITS[fileTypeAccepted];
 
   function onDropRejected(rejections: FileRejection[]) {

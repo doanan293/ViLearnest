@@ -14,10 +14,12 @@ interface UploaderOptions {
   /** The file that the saved course or lesson uses. It stays until another one is saved. */
   savedKey: string | undefined;
   onChange: (key: string) => void;
+  /** Hears when a file starts to be sent or deleted, and when that ends. */
+  onBusyChange?: ((isBusy: boolean) => void) | undefined;
 }
 
 /** One file of a form: sends it to the storage at once and removes it again. */
-export function useUploader({ onChange, savedKey, value }: UploaderOptions) {
+export function useUploader({ onBusyChange, onChange, savedKey, value }: UploaderOptions) {
   const t = useTranslations("toasts");
   const storedUrl = storageUrl(value ?? "");
   const { mutateAsync: uploadFile } = useFileUploadMutation();
@@ -36,6 +38,7 @@ export function useUploader({ onChange, savedKey, value }: UploaderOptions) {
 
   async function upload(file: File) {
     setState({ status: "uploading", file, progress: 0 });
+    onBusyChange?.(true);
     try {
       const { key } = await uploadFile({
         file,
@@ -47,6 +50,8 @@ export function useUploader({ onChange, savedKey, value }: UploaderOptions) {
       toast.success(t("fileUploaded"));
     } catch {
       setState({ status: "failed" });
+    } finally {
+      onBusyChange?.(false);
     }
   }
 
@@ -58,6 +63,7 @@ export function useUploader({ onChange, savedKey, value }: UploaderOptions) {
       return;
     }
     setState({ ...state, status: "deleting" });
+    onBusyChange?.(true);
     try {
       await deleteFile(state.key);
       setState({ status: "empty" });
@@ -65,6 +71,8 @@ export function useUploader({ onChange, savedKey, value }: UploaderOptions) {
       toast.success(t("fileRemoved"));
     } catch {
       setState(state);
+    } finally {
+      onBusyChange?.(false);
     }
   }
 

@@ -1,8 +1,8 @@
 import {
   courseSchema,
   lessonSchema,
+  makeSlug,
   nameSchema,
-  slugSource,
 } from "@/features/course-admin/lib/course-schemas";
 
 const course = {
@@ -80,12 +80,40 @@ describe("bilingual course schemas", () => {
   });
 });
 
-describe("slugSource", () => {
-  it("uses the Vietnamese title when there is no English title", () => {
-    expect(slugSource("", "Khóa học AI")).toBe("Khóa học AI");
+describe("the slug of a course", () => {
+  it.each([
+    ["", "Khóa học AI", "khoa-hoc-ai"],
+    ["AI course", "Khóa", "ai-course"],
+    ["C/C++ basics?", "", "cc-basics"],
+    ["  Rust -- the   basics. ", "", "rust-the-basics"],
+    ["Node.js_2026", "", "nodejs2026"],
+    ["", "Đường đi: ưu tiên", "duong-di-uu-tien"],
+    ["\u65e5\u672c", "", ""],
+  ])("is made from %p or %p", (titleEn, titleVi, slug) => {
+    expect(makeSlug(titleEn, titleVi)).toBe(slug);
   });
 
-  it("prefers the English title", () => {
-    expect(slugSource("AI course", "Khóa")).toBe("AI course");
+  it("is not longer than the API accepts, and does not end with a hyphen", () => {
+    const slug = makeSlug(`${"a".repeat(99)} b`, "");
+    expect(slug).toBe("a".repeat(99));
+  });
+
+  it.each([
+    ["ai", "tooShort:3"],
+    ["what-is-ai?", "slug"],
+    ["c/c++", "slug"],
+    ["Learn-Rust", "slug"],
+    ["a--b", "slug"],
+    ["-abc", "slug"],
+    ["abc-", "slug"],
+    ["node.js", "slug"],
+    ["a".repeat(101), "tooLong:100"],
+  ])("cannot be %p", (slug, message) => {
+    const result = courseSchema.shape.slug.safeParse(slug);
+    expect(result.error?.issues[0]?.message).toBe(message);
+  });
+
+  it("can be words with hyphens", () => {
+    expect(courseSchema.shape.slug.safeParse("learn-rust-2").success).toBe(true);
   });
 });

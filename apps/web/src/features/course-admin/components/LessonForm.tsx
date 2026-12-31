@@ -22,6 +22,7 @@ import { Link } from "@/i18n/navigation";
 import type { Locale } from "@/i18n/pathname";
 import { adminLessonQueryOptions } from "../hooks/use-admin-course-queries";
 import { useUpdateLessonMutation } from "../hooks/use-admin-course-structure-mutations";
+import { useBusyFiles } from "../hooks/use-busy-files";
 import { type LessonSchemaType, lessonSchema } from "../lib/course-schemas";
 import { RichTextEditor } from "./editor/Editor";
 import { LocaleTabs, useShowErroredLocale } from "./LocaleTabs";
@@ -32,12 +33,30 @@ interface iAppProps {
   courseId: string;
 }
 
+function SaveButton({
+  isPending,
+  isWaitingForFile,
+}: {
+  isPending: boolean;
+  isWaitingForFile: boolean;
+}) {
+  const t = useTranslations("admin");
+  const label = isPending ? t("saving") : t("saveLesson");
+
+  return (
+    <Button disabled={isPending || isWaitingForFile} type="submit">
+      {isWaitingForFile ? t("waitingForFile") : label}
+    </Button>
+  );
+}
+
 export function LessonForm({ data, courseId }: iAppProps) {
   const { data: lesson = data } = useQuery(adminLessonQueryOptions(data.id));
   const updateLesson = useUpdateLessonMutation(courseId, lesson.id);
   const t = useTranslations("admin");
   const tToasts = useTranslations("toasts");
 
+  const { isBusy, onBusyChange } = useBusyFiles();
   const [locale, setLocale] = useState<Locale>("en");
   const suffix = locale === "en" ? "En" : "Vi";
 
@@ -124,6 +143,7 @@ export function LessonForm({ data, courseId }: iAppProps) {
                     <FormControl>
                       <Uploader
                         fileTypeAccepted="image"
+                        onBusyChange={onBusyChange}
                         onChange={field.onChange}
                         value={field.value}
                         savedKey={lesson.thumbnailKey ?? undefined}
@@ -145,15 +165,14 @@ export function LessonForm({ data, courseId }: iAppProps) {
                         value={field.value}
                         savedKey={lesson.videoKey ?? undefined}
                         fileTypeAccepted="video"
+                        onBusyChange={onBusyChange}
                       />
                     </FormControl>
                     <FormMessage />
                   </FormItem>
                 )}
               />
-              <Button disabled={updateLesson.isPending} type="submit">
-                {updateLesson.isPending ? t("saving") : t("saveLesson")}
-              </Button>
+              <SaveButton isPending={updateLesson.isPending} isWaitingForFile={isBusy} />
             </form>
           </Form>
         </CardContent>

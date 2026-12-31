@@ -29,6 +29,7 @@ function LessonRow({ chapterId, courseId, lesson }: LessonRowProps) {
             <Button
               variant="ghost"
               size="icon"
+              className="touch-none"
               aria-label={t("moveNamed", { title: lesson.title })}
               {...listeners}
             >
@@ -70,7 +71,7 @@ export function ChapterCard({ chapter, courseId, listeners, onToggle }: ChapterC
             <Button
               variant="ghost"
               size="icon"
-              className="cursor-grab opacity-60 hover:opacity-100"
+              className="cursor-grab touch-none opacity-60 hover:opacity-100"
               aria-label={t("moveNamed", { title: chapter.title })}
               {...listeners}
             >

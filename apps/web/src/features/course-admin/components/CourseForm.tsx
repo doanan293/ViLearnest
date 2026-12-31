@@ -16,6 +16,7 @@ import { Input } from "@/components/ui/input";
 import { Select, SelectContent, SelectItem, SelectTrigger } from "@/components/ui/select";
 import { useFormResolver } from "@/hooks/use-form-resolver";
 import { categoryLabel, levelLabel } from "@/lib/course-labels";
+import { useBusyFiles } from "../hooks/use-busy-files";
 import {
   type CourseSchemaType,
   courseCategories,
@@ -114,6 +115,7 @@ export function CourseForm({
     defaultValues,
   });
   const { control } = form;
+  const { isBusy, onBusyChange } = useBusyFiles();
 
   return (
     <Form {...form}>
@@ -131,6 +133,7 @@ export function CourseForm({
               <FormControl>
                 <Uploader
                   fileTypeAccepted="image"
+                  onBusyChange={onBusyChange}
                   onChange={field.onChange}
                   value={field.value}
                   savedKey={defaultValues.fileKey}
@@ -178,10 +181,10 @@ export function CourseForm({
           options={courseStatus}
           labelOf={(status) => t(`statuses.${status}`)}
         />
-        <Button type="submit" disabled={isPending}>
-          {isPending ? (
+        <Button type="submit" disabled={isPending || isBusy}>
+          {isPending || isBusy ? (
             <>
-              {pendingLabel}
+              {isBusy ? t("waitingForFile") : pendingLabel}
               <Loader2 className="animate-spin ml-1" />
             </>
           ) : (

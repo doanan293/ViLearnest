@@ -2,7 +2,6 @@ import { type QueryClient, useMutation, useQueryClient } from "@tanstack/react-q
 import type { AdminCourse, CourseBody } from "@vilearnest/api-client";
 import { browserApi } from "@/lib/api/browser";
 import { queryKeys } from "@/lib/query-keys";
-import { deleteReplacedFiles } from "../lib/delete-replaced-files";
 import { getCourseSlug, refreshPublicCourses } from "../lib/refresh-public-course";
 
 function invalidate(queryClient: QueryClient, keys: (readonly string[])[]) {
@@ -62,11 +61,8 @@ export function useEditAdminCourseMutation(courseId: string) {
       }),
     onMutate: () => getCourseSlug(queryClient, courseId),
     onSuccess: async (course, _body, oldSlug) => {
-      const detailKey = queryKeys.admin.courses.detail(courseId);
-      const before = queryClient.getQueryData<AdminCourse>(detailKey);
       await updateAdminCourseEdit(queryClient, course);
       await refreshPublicCourses(oldSlug, course.slug);
-      await deleteReplacedFiles([before?.fileKey], [course.fileKey]);
     },
   });
 }

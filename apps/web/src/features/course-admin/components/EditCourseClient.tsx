@@ -33,7 +33,8 @@ export function EditCourseClient({ courseId }: { courseId: string }) {
           <TabsTrigger value="basic-info">{t("basicInfo")}</TabsTrigger>
           <TabsTrigger value="course-structure">{t("courseStructure")}</TabsTrigger>
         </TabsList>
-        <TabsContent value="basic-info">
+        {/* Always there, so that what was typed survives a look at the other tab. */}
+        <TabsContent value="basic-info" forceMount className="data-[state=inactive]:hidden">
           <Card>
             <CardHeader>
               <CardTitle>{t("basicInfo")}</CardTitle>
