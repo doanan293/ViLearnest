@@ -42,6 +42,13 @@ describe("bilingual course schemas", () => {
     }
   });
 
+  it("rejects a price that Stripe cannot charge", () => {
+    const read = (price: number) => courseSchema.safeParse({ ...course, titleVi: "Khóa A", price });
+
+    expect(read(999_999).success).toBe(true);
+    expect(read(1_000_000).error?.issues).toMatchObject([{ message: "priceMax:999999" }]);
+  });
+
   it("rejects a course with no title in either language on titleEn", () => {
     const result = courseSchema.safeParse(course);
 

@@ -23,7 +23,7 @@ test("public pages arrive with their data", async ({ page, lms: { ids } }) => {
     "/": "Khóa học toàn diện",
     "/login": "name@example.com",
     "/verify-request": "Xác minh email",
-    "/payment/success": "/vi/dashboard",
+    "/payment/success": "Đang xác nhận thanh toán</h2>",
     [`/courses/${ids.publishedSlug}`]: "Bruno Published Fixture (vi)",
   };
 

@@ -42,9 +42,7 @@ export function CourseOverview({ course }: { course: CourseDetail }) {
           </Badge>
           <Badge className="flex items-center gap-1 px-3 py-1">
             <IconClock className="size-4" />
-            <span>
-              {course.duration} {t("hours")}
-            </span>
+            <span>{t("hours", { count: course.duration })}</span>
           </Badge>
         </div>
         <Separator className="my-8" />

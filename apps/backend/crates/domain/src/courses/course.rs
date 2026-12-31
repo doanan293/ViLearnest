@@ -149,6 +149,9 @@ pub struct Lesson {
     pub course: Course,
 }
 
+/// Whole dollars. Stripe charges at most 999,999.99.
+const MAX_PRICE: i32 = 999_999;
+
 /// What an admin writes about a course.
 #[derive(Clone, Debug, Eq, PartialEq)]
 pub struct CourseDraft {
@@ -178,6 +181,9 @@ impl CourseDraft {
         }
         if details.price < 0 || details.duration < 0 {
             return Err(invalid_course("price and duration cannot be negative"));
+        }
+        if details.price > MAX_PRICE {
+            return Err(invalid_course("price is more than Stripe can charge"));
         }
         Ok(())
     }
@@ -282,12 +288,13 @@ mod tests {
     #[test]
     fn a_course_needs_a_title_and_sensible_values() {
         type Break = fn(&mut CourseDetails);
-        let breaks: [(Break, &str); 6] = [
+        let breaks: [(Break, &str); 7] = [
             (|d| d.title.vi = Some(" ".to_owned()), "TITLE_REQUIRED"),
             (|d| d.file_key.clear(), "INVALID_COURSE"),
             (|d| d.category = " ".to_owned(), "INVALID_COURSE"),
             (|d| d.slug.clear(), "INVALID_COURSE"),
             (|d| d.price = -1, "INVALID_COURSE"),
+            (|d| d.price = 1_000_000, "INVALID_COURSE"),
             (|d| d.duration = -1, "INVALID_COURSE"),
         ];
         for (break_it, code) in breaks {

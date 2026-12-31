@@ -44,7 +44,7 @@ export function CourseOffer({ children, course }: { children: ReactNode; course:
             <Fact
               icon={IconClock}
               label={t("courseDuration")}
-              value={`${course.duration} ${t("hours")}`}
+              value={t("hours", { count: course.duration })}
             />
             <Fact
               icon={IconChartBar}

@@ -30,6 +30,8 @@ export const courseCategories = [
 
 const LENGTH = { title: { min: 3, max: 100 }, smallDescription: { max: 200 }, slug: { min: 3 } };
 const DURATION = { min: 1, max: 500 };
+/** Whole dollars. The API refuses more, because Stripe cannot charge it. */
+const MAX_PRICE = 999_999;
 
 // Translatable text is optional per language; an empty string means "not translated yet".
 const optionalTitle = z
@@ -79,7 +81,8 @@ export const courseSchema = z
       z.coerce
         .number({ message: "price" })
         .int({ message: "wholeNumber" })
-        .min(0, { message: "price" }),
+        .min(0, { message: "price" })
+        .max(MAX_PRICE, { message: `priceMax:${MAX_PRICE}` }),
     ),
     duration: z.coerce
       .number()
