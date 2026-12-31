@@ -74,20 +74,36 @@ describe("Uploader", () => {
     expect(mockUpload).not.toHaveBeenCalled();
   });
 
-  it("removes the saved file, and keeps it when that fails", async () => {
+  it("leaves the saved file in the storage, because the form is not saved yet", async () => {
+    render(
+      <Uploader fileTypeAccepted="image" onChange={onChange} value="a.png" savedKey="a.png" />,
+      {
+        wrapper: EnglishTexts,
+      },
+    );
+
+    await userEvent.click(screen.getByRole("button"));
+
+    expect(onChange).toHaveBeenCalledWith("");
+    expect(mockDelete).not.toHaveBeenCalled();
+  });
+
+  it("deletes a file that was never saved, and keeps it when that fails", async () => {
     mockDelete.mockRejectedValueOnce(new Error("network")).mockResolvedValue(undefined);
     render(
-      <Uploader fileTypeAccepted="image" onChange={onChange} value="https://files.test/a.png" />,
-      { wrapper: EnglishTexts },
+      <Uploader fileTypeAccepted="image" onChange={onChange} value="new.png" savedKey="a.png" />,
+      {
+        wrapper: EnglishTexts,
+      },
     );
 
     await userEvent.click(screen.getByRole("button"));
     await waitFor(() => expect(screen.getByRole("button")).toBeEnabled());
-    expect(screen.getByRole("img")).toHaveAccessibleName("https://files.test/a.png");
+    expect(screen.getByRole("img")).toBeInTheDocument();
     expect(onChange).not.toHaveBeenCalled();
 
     await userEvent.click(screen.getByRole("button"));
     await waitFor(() => expect(onChange).toHaveBeenCalledWith(""));
-    expect(mockDelete).toHaveBeenCalledWith("https://files.test/a.png");
+    expect(mockDelete).toHaveBeenCalledWith("new.png");
   });
 });

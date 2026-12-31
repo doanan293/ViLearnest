@@ -16,13 +16,14 @@ import {
 
 interface UploaderProps {
   value?: string | undefined;
+  savedKey?: string | undefined;
   onChange: (value: string) => void;
   fileTypeAccepted: "image" | "video";
 }
 
-export function Uploader({ fileTypeAccepted, onChange, value }: UploaderProps) {
+export function Uploader({ fileTypeAccepted, onChange, savedKey, value }: UploaderProps) {
   const tErrors = useTranslations("errors");
-  const { remove, state, upload } = useUploader({ onChange, value });
+  const { remove, state, upload } = useUploader({ onChange, savedKey, value });
   const limits = UPLOAD_LIMITS[fileTypeAccepted];
 
   function onDropRejected(rejections: FileRejection[]) {

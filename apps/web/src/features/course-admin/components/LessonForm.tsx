@@ -126,6 +126,7 @@ export function LessonForm({ data, courseId }: iAppProps) {
                         fileTypeAccepted="image"
                         onChange={field.onChange}
                         value={field.value}
+                        savedKey={lesson.thumbnailKey ?? undefined}
                       />
                     </FormControl>
                     <FormMessage />
@@ -142,6 +143,7 @@ export function LessonForm({ data, courseId }: iAppProps) {
                       <Uploader
                         onChange={field.onChange}
                         value={field.value}
+                        savedKey={lesson.videoKey ?? undefined}
                         fileTypeAccepted="video"
                       />
                     </FormControl>

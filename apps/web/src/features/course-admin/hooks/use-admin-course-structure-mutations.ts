@@ -2,6 +2,7 @@ import { type QueryClient, useMutation, useQueryClient } from "@tanstack/react-q
 import type {
   AdminChapter,
   AdminCourse,
+  AdminLesson,
   AdminLessonItem,
   LessonBody,
   NameBody,
@@ -9,6 +10,7 @@ import type {
 } from "@vilearnest/api-client";
 import { browserApi } from "@/lib/api/browser";
 import { queryKeys } from "@/lib/query-keys";
+import { deleteReplacedFiles } from "../lib/delete-replaced-files";
 import { getCourseSlug, refreshPublicCourses } from "../lib/refresh-public-course";
 
 type Positioned = { id: string; position: number };
@@ -256,9 +258,15 @@ export function useUpdateLessonMutation(courseId: string, lessonId: string) {
         params: { path: { lesson_id: lessonId } },
         body,
       }),
-    onSuccess: (lesson) => {
-      queryClient.setQueryData(queryKeys.admin.lesson(lessonId), lesson);
-      return refreshCourse(queryClient, courseId);
+    onSuccess: async (lesson) => {
+      const lessonKey = queryKeys.admin.lesson(lessonId);
+      const before = queryClient.getQueryData<AdminLesson>(lessonKey);
+      queryClient.setQueryData(lessonKey, lesson);
+      await refreshCourse(queryClient, courseId);
+      await deleteReplacedFiles(
+        [before?.videoKey, before?.thumbnailKey],
+        [lesson.videoKey, lesson.thumbnailKey],
+      );
     },
   });
 }

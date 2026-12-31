@@ -11,17 +11,19 @@ type UploaderState =
 
 interface UploaderOptions {
   value: string | undefined;
+  /** The file that the saved course or lesson uses. It stays until another one is saved. */
+  savedKey: string | undefined;
   onChange: (key: string) => void;
 }
 
 /** One file of a form: sends it to the storage at once and removes it again. */
-export function useUploader({ onChange, value }: UploaderOptions) {
+export function useUploader({ onChange, savedKey, value }: UploaderOptions) {
   const t = useTranslations("toasts");
-  const savedUrl = storageUrl(value ?? "");
+  const storedUrl = storageUrl(value ?? "");
   const { mutateAsync: uploadFile } = useFileUploadMutation();
   const { mutateAsync: deleteFile } = useDeleteFileMutation();
   const [state, setState] = useState<UploaderState>(
-    value ? { status: "uploaded", key: value, previewUrl: savedUrl } : { status: "empty" },
+    value ? { status: "uploaded", key: value, previewUrl: storedUrl } : { status: "empty" },
   );
 
   // A preview of a file from this computer stays in memory until it is released.
@@ -50,6 +52,11 @@ export function useUploader({ onChange, value }: UploaderOptions) {
 
   async function remove() {
     if (state.status !== "uploaded") return;
+    if (state.key === savedKey) {
+      setState({ status: "empty" });
+      onChange("");
+      return;
+    }
     setState({ ...state, status: "deleting" });
     try {
       await deleteFile(state.key);

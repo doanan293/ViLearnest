@@ -129,7 +129,12 @@ export function CourseForm({
             <FormItem className="w-full">
               <FormLabel>{t("thumbnailImage")}</FormLabel>
               <FormControl>
-                <Uploader fileTypeAccepted="image" onChange={field.onChange} value={field.value} />
+                <Uploader
+                  fileTypeAccepted="image"
+                  onChange={field.onChange}
+                  value={field.value}
+                  savedKey={defaultValues.fileKey}
+                />
               </FormControl>
               <FormMessage />
             </FormItem>

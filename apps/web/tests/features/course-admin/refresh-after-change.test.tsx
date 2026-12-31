@@ -1,5 +1,5 @@
-import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
-import { act, renderHook } from "@testing-library/react";
+import { QueryClient, QueryClientProvider, useQuery } from "@tanstack/react-query";
+import { act, renderHook, waitFor } from "@testing-library/react";
 import type { CourseBody } from "@vilearnest/api-client";
 import type { ReactNode } from "react";
 import { refreshCourseCache } from "@/features/course-admin/api/refresh-course-cache";
@@ -8,6 +8,7 @@ import {
   useDeleteAdminCourseMutation,
   useEditAdminCourseMutation,
 } from "@/features/course-admin/hooks/use-admin-course-mutations";
+import { adminLessonQueryOptions } from "@/features/course-admin/hooks/use-admin-course-queries";
 import {
   useCreateChapterMutation,
   useCreateLessonMutation,
@@ -99,8 +100,55 @@ describe("what visitors see after an admin's change", () => {
     expect(refresh).not.toHaveBeenCalled();
   });
 
+  it.each(changes)("saves %s when the course cannot be loaded", async (_name, useChange, input) => {
+    apiMock.GET.mockRejectedValue(new Error("offline"));
+    await expect(change(useChange, input)).resolves.toBeUndefined();
+    expect(refresh.mock.calls).toEqual([[[]]]);
+  });
+
   it("counts a change as saved even when visitors do not see it yet", async () => {
     refresh.mockRejectedValue(new Error("offline"));
     await expect(change(useCreateAdminCourseMutation, body)).resolves.toBeUndefined();
+  });
+});
+
+describe("files that a saved change replaced", () => {
+  const deleted = () => apiMock.DELETE.mock.calls.map(([, request]) => request.body.key);
+
+  it("deletes the old cover of a course, once the new one is saved", async () => {
+    apiMock.PUT.mockResolvedValue({ ...saved, fileKey: "new.png" });
+    await change(() => useEditAdminCourseMutation("course-1"), body);
+    expect(deleted()).toEqual(["cover.png"]);
+  });
+
+  it("deletes the old video of a lesson and keeps its picture", async () => {
+    const lesson = { id: "lesson-1", videoKey: "old.mp4", thumbnailKey: "same.png" };
+    apiMock.GET.mockImplementation(async (path: string) =>
+      path.includes("lessons") ? lesson : saved,
+    );
+    apiMock.PUT.mockResolvedValue({ ...lesson, videoKey: null });
+    const { result } = renderHook(
+      () => ({
+        lesson: useQuery(adminLessonQueryOptions("lesson-1")).data,
+        update: useUpdateLessonMutation("course-1", "lesson-1"),
+      }),
+      { wrapper },
+    );
+    await waitFor(() => expect(result.current.lesson).toEqual(lesson));
+
+    await act(() => result.current.update.mutateAsync(names as never));
+
+    expect(deleted()).toEqual(["old.mp4"]);
+  });
+
+  it("deletes nothing when the change was refused, and still saves when deleting fails", async () => {
+    apiMock.PUT.mockRejectedValueOnce(new Error("refused"));
+    const edit = () => change(() => useEditAdminCourseMutation("course-1"), body);
+    await expect(edit()).rejects.toThrow("refused");
+    expect(deleted()).toEqual([]);
+
+    apiMock.PUT.mockResolvedValue({ ...saved, fileKey: "new.png" });
+    apiMock.DELETE.mockRejectedValue(new Error("offline"));
+    await expect(edit()).resolves.toBeUndefined();
   });
 });
