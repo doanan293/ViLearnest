@@ -11,23 +11,22 @@ describe("avatarUrl", () => {
   it("keeps absolute image URLs", async () => {
     const { avatarUrl } = await import("@/lib/avatar-url");
 
-    expect(avatarUrl("https://example.com/avatar.png", "an@example.com")).toBe(
-      "https://example.com/avatar.png",
-    );
+    expect(avatarUrl("https://example.com/avatar.png")).toBe("https://example.com/avatar.png");
   });
 
   it("constructs an S3 URL for stored image keys", async () => {
     const { avatarUrl } = await import("@/lib/avatar-url");
 
-    expect(avatarUrl("uploads/avatar.png", "an@example.com")).toBe(
+    expect(avatarUrl("uploads/avatar.png")).toBe(
       "https://andv-images.t3.storage.dev/uploads/avatar.png",
     );
   });
 
-  it("uses the generated avatar when no image is saved", async () => {
+  it("has no address without a picture, and never sends one to an outside service", async () => {
     const { avatarUrl } = await import("@/lib/avatar-url");
 
-    expect(avatarUrl(null, "an@example.com")).toBe("https://avatar.vercel.sh/an@example.com");
+    expect(avatarUrl(null)).toBeUndefined();
+    expect(avatarUrl("")).toBeUndefined();
   });
 
   it("constructs a same-origin source URL for editing current avatars", async () => {

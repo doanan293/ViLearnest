@@ -157,3 +157,51 @@ describe("ProfileForm", () => {
     expect(toast.success).not.toHaveBeenCalled();
   });
 });
+
+describe("birthday and gender", () => {
+  const sentBody = () => apiMock.PUT.mock.calls[0]?.[1]?.body;
+
+  beforeEach(() => {
+    jest.clearAllMocks();
+    apiMock.PUT.mockResolvedValue(profile);
+  });
+
+  it("can be removed again", async () => {
+    const user = userEvent.setup();
+    renderWithClient(<ProfileForm profile={profile} />);
+
+    await user.click(screen.getByRole("button", { name: /date of birth/i }));
+    await user.click(await screen.findByRole("button", { name: "Remove date" }));
+    await user.click(screen.getByRole("combobox", { name: /gender/i }));
+    await user.click(await screen.findByRole("option", { name: "Not specified" }));
+    await user.click(screen.getByRole("button", { name: "Save changes" }));
+
+    await waitFor(() => expect(apiMock.PUT).toHaveBeenCalled());
+    expect(sentBody()).toMatchObject({ dateOfBirth: null, gender: null });
+  });
+
+  it("offers every year since 1900", async () => {
+    const user = userEvent.setup();
+    renderWithClient(<ProfileForm profile={profile} />);
+
+    await user.click(screen.getByRole("button", { name: /date of birth/i }));
+    const year = await screen.findByRole("combobox", { name: /year/i });
+
+    expect(year).toHaveValue("1995");
+    expect(year.querySelector("option")).toHaveValue("1900");
+  });
+
+  it("keeps a gender that the form does not offer", async () => {
+    const user = userEvent.setup();
+    const details = { ...(profile.profile as NonNullable<UserProfile["profile"]>) };
+    renderWithClient(
+      <ProfileForm profile={{ ...profile, profile: { ...details, gender: "Other" } }} />,
+    );
+
+    expect(screen.getByRole("combobox", { name: /gender/i })).toHaveTextContent("Other");
+    await user.click(screen.getByRole("button", { name: "Save changes" }));
+
+    await waitFor(() => expect(apiMock.PUT).toHaveBeenCalled());
+    expect(sentBody()).toMatchObject({ gender: "Other" });
+  });
+});

@@ -33,7 +33,7 @@ export function NavUser() {
     return null;
   }
 
-  const imageUrl = avatarUrl(session?.user.image, session?.user.email);
+  const imageUrl = avatarUrl(session?.user.image);
 
   return (
     <SidebarMenu>

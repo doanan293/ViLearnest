@@ -1,6 +1,7 @@
 import type { ProfileBody } from "@vilearnest/api-client";
 import { z } from "zod";
 
+/** What the form offers. Older profiles can hold something else, which stays. */
 export const profileGenderOptions = ["Male", "Female"] as const;
 
 /** The most characters that the API accepts. A test compares them with the API's document. */
@@ -8,6 +9,7 @@ const MAX_LENGTH = {
   name: 100,
   image: 500,
   date: 20,
+  gender: 40,
   phone: 30,
   place: 100,
   addressLine: 240,
@@ -29,8 +31,10 @@ const nullableText = (max: number) =>
 const nullableUrl = nullableText(MAX_LENGTH.url).transform((value, context) => {
   if (!value) return null;
   const address = /^https?:\/\//i.test(value) ? value : `https://${value}`;
-  if (URL.canParse(address)) return new URL(address).href;
-  context.addIssue({ code: "custom", message: "link" });
+  const href = URL.canParse(address) ? new URL(address).href : null;
+  // Letters such as "ộ" get longer in an address.
+  if (href && href.length <= MAX_LENGTH.url) return href;
+  context.addIssue({ code: "custom", message: href ? `tooLong:${MAX_LENGTH.url}` : "link" });
   return z.NEVER;
 });
 
@@ -46,10 +50,7 @@ export const profileSchema = z.object({
     (value) => !value || new Date(`${value}T00:00:00.000Z`).getTime() <= Date.now(),
     { message: "dateInFuture" },
   ),
-  gender: z
-    .enum(profileGenderOptions)
-    .nullish()
-    .transform((value) => value ?? null),
+  gender: nullableText(MAX_LENGTH.gender),
   phoneNumber: nullableText(MAX_LENGTH.phone).refine(
     (value) => !value || /^\+?[0-9][0-9\s().-]{7,28}$/.test(value),
     { message: "phone" },

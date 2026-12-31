@@ -7,6 +7,7 @@ import { toast } from "sonner";
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
 import { Button } from "@/components/ui/button";
 import { avatarSourceUrl, avatarUrl } from "@/lib/avatar-url";
+import { isStorageUrl } from "@/lib/storage-url";
 import { UPLOAD_LIMITS } from "@/lib/upload-limits";
 import { useAvatarEditor } from "../hooks/use-avatar-editor";
 import { AvatarCropDialog } from "./AvatarCropDialog";
@@ -31,7 +32,9 @@ export function ProfileAvatarUploader({
   const inputRef = useRef<HTMLInputElement>(null);
   const editor = useAvatarEditor({ onChange, userId });
   const { isUploading } = editor;
-  const imageUrl = avatarUrl(value, email);
+  const imageUrl = avatarUrl(value);
+  // The browser may only crop pictures of our own storage, not those of Google or GitHub.
+  const editableUrl = imageUrl && isStorageUrl(new URL(imageUrl)) ? imageUrl : undefined;
 
   function chooseFile(event: ChangeEvent<HTMLInputElement>) {
     const file = event.target.files?.[0];
@@ -48,8 +51,8 @@ export function ProfileAvatarUploader({
   }
 
   function editCurrentAvatar() {
-    if (!value || isUploading) return;
-    editor.show({ url: avatarSourceUrl(imageUrl), sourceName: "current-avatar.jpg" });
+    if (!editableUrl || isUploading) return;
+    editor.show({ url: avatarSourceUrl(editableUrl), sourceName: "current-avatar.jpg" });
   }
 
   return (
@@ -57,10 +60,10 @@ export function ProfileAvatarUploader({
       <button
         type="button"
         aria-label={t("label")}
-        aria-disabled={!value || isUploading}
-        className={`rounded-lg bg-transparent p-0 text-left ${value ? "cursor-pointer" : "cursor-default"}`}
+        aria-disabled={!editableUrl || isUploading}
+        className={`rounded-lg bg-transparent p-0 text-left ${editableUrl ? "cursor-pointer" : "cursor-default"}`}
         onDoubleClick={editCurrentAvatar}
-        title={value ? t("editCurrent") : undefined}
+        title={editableUrl ? t("editCurrent") : undefined}
       >
         <Avatar className="size-20 rounded-lg">
           <AvatarImage src={imageUrl} alt={name} />

@@ -19,12 +19,16 @@ import {
 } from "@/components/ui/select";
 import { Textarea } from "@/components/ui/textarea";
 import { cn } from "@/lib/utils";
-import { formatDay, parseDay, toGender } from "../lib/profile-form-values";
+import { formatDay, parseDay } from "../lib/profile-form-values";
 import {
   type ProfileSchemaInput,
   type ProfileSchemaType,
   profileGenderOptions,
 } from "../lib/profile-schema";
+
+const FIRST_BIRTH_MONTH = new Date(1900, 0);
+/** A choice needs a value, and an empty one is reserved for "nothing chosen yet". */
+const NOT_SPECIFIED = "not-specified";
 
 type ProfileControl = Control<ProfileSchemaInput, unknown, ProfileSchemaType>;
 
@@ -88,8 +92,7 @@ export function DateOfBirthField({ control }: { control: ProfileControl }) {
   const label = t("fields.dateOfBirth");
 
   function choose(date: Date | undefined) {
-    if (!date) return;
-    field.onChange(formatDay(date));
+    field.onChange(date ? formatDay(date) : null);
     field.onBlur();
     setOpen(false);
   }
@@ -117,12 +120,27 @@ export function DateOfBirthField({ control }: { control: ProfileControl }) {
         <PopoverContent className="w-auto p-0" align="start">
           <Calendar
             mode="single"
+            captionLayout="dropdown"
+            startMonth={FIRST_BIRTH_MONTH}
+            endMonth={new Date()}
             selected={selected}
             {...(selected ? { defaultMonth: selected } : {})}
             {...(locale === "vi" ? { locale: vi } : {})}
             disabled={(date) => date > new Date()}
-            onSelect={choose}
+            onSelect={(date) => date && choose(date)}
           />
+          {selected && (
+            <div className="border-t p-2">
+              <Button
+                type="button"
+                variant="ghost"
+                className="w-full"
+                onClick={() => choose(undefined)}
+              >
+                {t("removeDate")}
+              </Button>
+            </div>
+          )}
         </PopoverContent>
       </Popover>
     </Field>
@@ -133,19 +151,26 @@ export function GenderField({ control }: { control: ProfileControl }) {
   const t = useTranslations("profile");
   const { field, fieldState } = useController({ control, name: "gender" });
   const label = t("fields.gender");
+  const known = profileGenderOptions.find((option) => option === field.value);
+  const stored = known ? null : field.value;
 
   return (
     <Field id={field.name} label={label} error={fieldState.error?.message}>
-      <Select value={toGender(field.value) ?? undefined} onValueChange={field.onChange}>
+      <Select
+        value={field.value ?? ""}
+        onValueChange={(value) => field.onChange(value === NOT_SPECIFIED ? null : value)}
+      >
         <SelectTrigger id={field.name} aria-label={label} className="w-full">
           <SelectValue placeholder={t("selectGender")} />
         </SelectTrigger>
         <SelectContent>
+          <SelectItem value={NOT_SPECIFIED}>{t("notSpecified")}</SelectItem>
           {profileGenderOptions.map((gender) => (
             <SelectItem key={gender} value={gender}>
               {t(`genders.${gender}`)}
             </SelectItem>
           ))}
+          {stored && <SelectItem value={stored}>{stored}</SelectItem>}
         </SelectContent>
       </Select>
     </Field>

@@ -42,7 +42,7 @@ export function AdminUsersClientSection() {
               <TableCell>
                 <div className="flex items-center gap-3">
                   <Avatar className="size-9 rounded-lg">
-                    <AvatarImage src={avatarUrl(user.image, user.email)} alt={user.name} />
+                    <AvatarImage src={avatarUrl(user.image)} alt={user.name} />
                     <AvatarFallback className="rounded-lg">
                       {user.name.charAt(0).toUpperCase()}
                     </AvatarFallback>

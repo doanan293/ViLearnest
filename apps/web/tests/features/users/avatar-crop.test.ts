@@ -9,7 +9,9 @@ describe("cropAvatarImage", () => {
   });
 
   it("exports a square jpeg file from the selected crop", async () => {
-    const drawImage = jest.fn();
+    const drawn: string[] = [];
+    const drawImage = jest.fn(() => drawn.push("picture"));
+    const fillRect = jest.fn(() => drawn.push("background"));
     const toBlob = jest.fn((callback: BlobCallback) => {
       callback(new Blob(["cropped"], { type: "image/jpeg" }));
     });
@@ -19,42 +21,24 @@ describe("cropAvatarImage", () => {
         return {
           width: 0,
           height: 0,
-          getContext: () => ({ drawImage }),
+          getContext: () => ({ drawImage, fillRect }),
           toBlob,
         } as unknown as HTMLCanvasElement;
       }
       return originalCreateElement(tagName);
     }) as typeof document.createElement;
 
-    const image = {
-      naturalWidth: 4800,
-      naturalHeight: 3200,
-      clientWidth: 256,
-    } as HTMLImageElement;
-
-    // One pixel on the screen is 3200 / 256 / 2 = 6.25 pixels of the picture.
-    const file = await cropAvatarImage(image, {
-      outputSize: 320,
-      zoom: 2,
-      offsetX: 100,
-      offsetY: -10,
-      sourceName: "avatar.png",
-    });
+    const image = document.createElement("img");
+    const area = { x: 975, y: 862, width: 1600, height: 1600 };
+    const file = await cropAvatarImage(image, area, "avatar.png");
 
     expect(file).toBeInstanceOf(File);
     expect(file.name).toBe("avatar-cropped.jpg");
     expect(file.type).toBe("image/jpeg");
-    expect(drawImage).toHaveBeenCalledWith(
-      image,
-      1600 - 625,
-      800 + 62.5,
-      1600,
-      1600,
-      0,
-      0,
-      320,
-      320,
-    );
+    expect(drawImage).toHaveBeenCalledWith(image, 975, 862, 1600, 1600, 0, 0, 320, 320);
+    // A JPEG has no transparency: what is see-through would turn black.
+    expect(drawn).toEqual(["background", "picture"]);
+    expect(fillRect).toHaveBeenCalledWith(0, 0, 320, 320);
     expect(toBlob).toHaveBeenCalledWith(expect.any(Function), "image/jpeg", 0.82);
   });
 
@@ -64,24 +48,16 @@ describe("cropAvatarImage", () => {
         return {
           width: 0,
           height: 0,
-          getContext: () => ({ drawImage: jest.fn() }),
+          getContext: () => ({ drawImage: jest.fn(), fillRect: jest.fn() }),
           toBlob: (callback: BlobCallback) => callback(null),
         } as unknown as HTMLCanvasElement;
       }
       return originalCreateElement(tagName);
     }) as typeof document.createElement;
 
+    const area = { x: 0, y: 0, width: 100, height: 100 };
     await expect(
-      cropAvatarImage(
-        { naturalWidth: 100, naturalHeight: 100, clientWidth: 256 } as HTMLImageElement,
-        {
-          outputSize: 512,
-          zoom: 1,
-          offsetX: 0,
-          offsetY: 0,
-          sourceName: "avatar.png",
-        },
-      ),
+      cropAvatarImage(document.createElement("img"), area, "avatar.png"),
     ).rejects.toThrow("Could not edit avatar");
   });
 });

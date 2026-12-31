@@ -21,10 +21,19 @@ describe("profileSchema", () => {
     expect(() => profileSchema.parse({ name: "An Nguyen", dateOfBirth: "2999-01-01" })).toThrow();
   });
 
-  it("accepts only supported profile genders", () => {
-    expect(profileSchema.parse({ name: "An Nguyen", gender: "Male" }).gender).toBe("Male");
-    expect(profileSchema.parse({ name: "An Nguyen", gender: "Female" }).gender).toBe("Female");
-    expect(() => profileSchema.parse({ name: "An Nguyen", gender: "Other" })).toThrow();
+  it("keeps a gender that the form does not offer", () => {
+    for (const gender of ["Male", "Female", "Other"]) {
+      expect(profileSchema.parse({ name: "An Nguyen", gender }).gender).toBe(gender);
+    }
+  });
+
+  it("measures a link as it will be sent", () => {
+    const result = profileSchema.safeParse({
+      name: "An Nguyen",
+      websiteUrl: `a.vn/${"\u1ed9".repeat(100)}`,
+    });
+
+    expect(result.error?.issues[0]).toMatchObject({ path: ["websiteUrl"], message: "tooLong:240" });
   });
 
   it("normalizes social links with missing protocol", () => {
@@ -56,7 +65,7 @@ describe("limits of the forms and the API's document", () => {
     websiteUrl: (length) => "https://a.vn/".padEnd(length, "a"),
   };
   const limits = Object.entries(ProfileBody?.properties ?? {}).flatMap(([field, schema]) =>
-    schema.maxLength !== undefined && !["dateOfBirth", "gender", "phoneNumber"].includes(field)
+    schema.maxLength !== undefined && !["dateOfBirth", "phoneNumber"].includes(field)
       ? [{ field, max: schema.maxLength }]
       : [],
   );

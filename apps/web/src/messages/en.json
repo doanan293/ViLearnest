@@ -23,13 +23,9 @@
     "dashboard": "Dashboard",
     "admin": "Admin",
     "settings": "Settings",
-    "getHelp": "Get Help",
-    "search": "Search",
     "homepage": "Homepage",
     "logout": "Log out",
     "quickCreate": "Quick Create",
-    "analytics": "Analytics",
-    "projects": "Projects",
     "team": "Team",
     "openMenu": "Open menu"
   },
@@ -267,7 +263,8 @@
     "deleteChapterNamed": "Delete the chapter {title}",
     "moveNamed": "Move {title}",
     "lessonsNamed": "Lessons of {title}",
-    "actionsNamed": "Actions for {title}"
+    "actionsNamed": "Actions for {title}",
+    "waitingForFile": "Waiting for the file..."
   },
   "payment": {
     "successTitle": "Payment Successful",
@@ -311,6 +308,8 @@
       "EMAIL_NOT_VERIFIED": "Verify your email address before you sign in. Check your inbox.",
       "ENROLLMENT_NOT_FOUND": "We could not find this enrollment.",
       "FILE_EMPTY": "This file is empty.",
+      "FILE_IN_USE": "A course or lesson still uses this file.",
+      "FILE_MISSING": "This file is gone. Upload it again.",
       "FILE_NOT_YOURS": "You cannot delete this file.",
       "FILE_TOO_LARGE": "This file is too large. An image can have 5 MB and a video 5000 MB.",
       "FILE_TYPE_NOT_ALLOWED": "This type of file is not allowed.",
@@ -377,7 +376,9 @@
     "saving": "Saving...",
     "saved": "Profile saved",
     "pickDate": "Pick a date",
+    "removeDate": "Remove date",
     "selectGender": "Select gender",
+    "notSpecified": "Not specified",
     "genders": {
       "Male": "Male",
       "Female": "Female"
@@ -486,7 +487,8 @@
     "hoursMax": "Duration must be at most {limit} hours",
     "link": "Enter a valid link",
     "phone": "Enter a valid phone number",
-    "dateInFuture": "Date of birth cannot be in the future"
+    "dateInFuture": "Date of birth cannot be in the future",
+    "slug": "Use lowercase letters, digits and single hyphens, such as learn-rust"
   },
   "metadata": {
     "title": "ViLearnest - Learn anything you want",

@@ -18,7 +18,7 @@ export function AccountMenu() {
     return (
       <UserDropdown
         email={email}
-        image={avatarUrl(image, email)}
+        image={avatarUrl(image)}
         name={name || email.replace(/@.*$/, "")}
       />
     );

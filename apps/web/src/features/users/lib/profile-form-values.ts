@@ -1,5 +1,5 @@
 import type { UserProfile } from "@vilearnest/api-client";
-import { type ProfileSchemaType, profileGenderOptions } from "./profile-schema";
+import type { ProfileSchemaType } from "./profile-schema";
 
 const ISO_DATE_LENGTH = "2026-01-31".length;
 
@@ -22,11 +22,6 @@ const EMPTY_DETAILS = {
   education: null,
 } satisfies Omit<ProfileSchemaType, "name" | "image">;
 
-/** The gender as the form knows it; anything else counts as not chosen. */
-export function toGender(gender: string | null | undefined): ProfileSchemaType["gender"] {
-  return profileGenderOptions.find((option) => option === gender) ?? null;
-}
-
 /** What the form shows at first. */
 export function toFormValues({ image, name, profile }: UserProfile): ProfileSchemaType {
   if (!profile) return { ...EMPTY_DETAILS, name, image };
@@ -36,7 +31,6 @@ export function toFormValues({ image, name, profile }: UserProfile): ProfileSche
     name,
     image,
     dateOfBirth: details.dateOfBirth?.slice(0, ISO_DATE_LENGTH) ?? null,
-    gender: toGender(details.gender),
   };
 }
 

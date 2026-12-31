@@ -1,6 +1,6 @@
 import { Loader2 } from "lucide-react";
-import Image from "next/image";
 import { useTranslations } from "next-intl";
+import Cropper from "react-easy-crop";
 import { Button } from "@/components/ui/button";
 import {
   Dialog,
@@ -12,10 +12,12 @@ import {
 } from "@/components/ui/dialog";
 import type { useAvatarEditor } from "../hooks/use-avatar-editor";
 
+const MAX_ZOOM = 3;
+
 export function AvatarCropDialog({ editor }: { editor: ReturnType<typeof useAvatarEditor> }) {
   const t = useTranslations("profile.avatar");
   const tCommon = useTranslations("common");
-  const { frameProps, imageRef, isUploading, offset, setZoom, source, zoom } = editor;
+  const { canApply, crop, imageRef, isUploading, setZoom, source, zoom } = editor;
   const close = () => editor.show(null);
 
   return (
@@ -26,21 +28,23 @@ export function AvatarCropDialog({ editor }: { editor: ReturnType<typeof useAvat
           <DialogDescription>{t("editDescription")}</DialogDescription>
         </DialogHeader>
         <div className="space-y-4">
-          <div
-            className="mx-auto size-64 cursor-grab touch-none overflow-hidden rounded-lg border bg-muted active:cursor-grabbing"
-            {...frameProps}
-          >
+          <div className="relative mx-auto size-64 overflow-hidden rounded-lg border bg-muted">
             {source && (
-              <Image
-                ref={imageRef}
-                src={source.url}
-                alt={t("previewAlt")}
-                width={256}
-                height={256}
-                unoptimized
-                className="size-full select-none object-cover"
-                draggable={false}
-                style={{ transform: `translate(${offset.x}px, ${offset.y}px) scale(${zoom})` }}
+              <Cropper
+                image={source.url}
+                aspect={1}
+                objectFit="cover"
+                crop={crop}
+                zoom={zoom}
+                maxZoom={MAX_ZOOM}
+                showGrid={false}
+                onCropChange={editor.setCrop}
+                onZoomChange={setZoom}
+                onCropAreaChange={(_percent, pixels) => editor.setArea(pixels)}
+                setImageRef={(ref) => {
+                  imageRef.current = ref.current;
+                }}
+                mediaProps={{ alt: t("previewAlt") }}
               />
             )}
           </div>
@@ -52,7 +56,7 @@ export function AvatarCropDialog({ editor }: { editor: ReturnType<typeof useAvat
               id="avatar-zoom"
               type="range"
               min="1"
-              max="3"
+              max={MAX_ZOOM}
               step="0.05"
               value={zoom}
               onChange={(event) => setZoom(Number(event.target.value))}
@@ -64,7 +68,7 @@ export function AvatarCropDialog({ editor }: { editor: ReturnType<typeof useAvat
           <Button type="button" variant="outline" onClick={close} disabled={isUploading}>
             {tCommon("cancel")}
           </Button>
-          <Button type="button" onClick={() => void editor.apply()} disabled={isUploading}>
+          <Button type="button" onClick={() => void editor.apply()} disabled={!canApply}>
             {isUploading ? (
               <>
                 <Loader2 className="size-4 animate-spin" />

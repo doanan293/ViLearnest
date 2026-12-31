@@ -17,7 +17,7 @@ import { useSignOut } from "../hooks/use-sign-out";
 interface iAppProps {
   name: string;
   email: string;
-  image: string;
+  image: string | undefined;
 }
 
 export function UserDropdown({ email, name, image }: iAppProps) {
@@ -28,9 +28,13 @@ export function UserDropdown({ email, name, image }: iAppProps) {
   return (
     <DropdownMenu>
       <DropdownMenuTrigger asChild>
-        <Button variant="ghost" className="h-auto p-0 hover:bg-transparent">
+        <Button
+          variant="ghost"
+          className="h-auto p-0 hover:bg-transparent"
+          aria-label={tCommon("profileImage")}
+        >
           <Avatar>
-            <AvatarImage src={image} alt={tCommon("profileImage")} />
+            <AvatarImage src={image} alt="" />
             <AvatarFallback>{name.charAt(0).toUpperCase()}</AvatarFallback>
           </Avatar>
           <ChevronDownIcon size={16} className="opacity-60" aria-hidden="true" />

@@ -43,7 +43,17 @@ function Calendar({
         months: cn("relative flex flex-col gap-4 sm:flex-row", classNames?.months),
         month: cn("w-full space-y-4", classNames?.month),
         month_caption: cn("flex h-7 items-center justify-center", classNames?.month_caption),
-        caption_label: cn("text-sm font-medium", classNames?.caption_label),
+        caption_label: cn(
+          "text-sm font-medium",
+          captionLayout !== "label" && "flex h-7 items-center gap-1 rounded-md border px-2",
+          classNames?.caption_label,
+        ),
+        dropdowns: cn("flex items-center justify-center gap-1.5", classNames?.dropdowns),
+        dropdown_root: cn(
+          "has-focus-visible:ring-ring/50 relative rounded-md has-focus-visible:ring-[3px]",
+          classNames?.dropdown_root,
+        ),
+        dropdown: cn("bg-popover absolute inset-0 cursor-pointer opacity-0", classNames?.dropdown),
         nav: cn("absolute inset-x-0 top-0 flex items-center justify-between", classNames?.nav),
         button_previous: cn(
           buttonVariants({ variant: "outline" }),
