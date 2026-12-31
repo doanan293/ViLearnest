@@ -50,9 +50,10 @@ fn prepared_folders_are_read() {
     // Without decisions, everything comes from the manifest.
     let other = folder().read("other").unwrap();
     assert_eq!(
-        (other.price, other.category.as_str(), other.cover),
-        (0, "Web Development", None)
+        (other.price, other.duration, other.category.as_str()),
+        (0, 1, "Development")
     );
+    assert_eq!(other.cover, None);
     assert_eq!(other.title.en.as_deref(), Some("Plain title"));
     assert!(folder().read("missing").is_err());
 }

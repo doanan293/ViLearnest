@@ -8,6 +8,7 @@ import { parseArgs } from "node:util";
 const ROOT_DIR = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
 const DEFAULT_OUTPUT_ROOT = path.join(ROOT_DIR, "scripts", "sample-courses");
 const OUTPUT_TEMPLATE = "%(playlist_index)03d-%(title).200B.%(ext)s";
+const SECONDS_IN_AN_HOUR = 3600;
 const DEFAULT_CHAPTER_TITLE = "Nội dung khóa học";
 const DEFAULT_SMALL_DESCRIPTION =
   "Khóa học gồm các bài học video được sắp xếp theo lộ trình, giúp người học nắm vững nội dung từ nền tảng đến thực hành.";
@@ -144,11 +145,11 @@ function buildManifest({
       slug: slugifyTitle(courseTitle),
       smallDescription: firstSentence(playlistDescription, DEFAULT_SMALL_DESCRIPTION),
       descriptionMarkdownPath: "course.md",
-      category: "Web Development",
+      category: "Development",
       level: "Beginner",
       status: "Draft",
       price: 0,
-      duration: Math.ceil(durationSeconds / 60),
+      duration: Math.max(1, Math.ceil(durationSeconds / SECONDS_IN_AN_HOUR)),
     },
     chapters: [
       {

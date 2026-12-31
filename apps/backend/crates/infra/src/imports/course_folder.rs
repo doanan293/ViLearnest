@@ -59,6 +59,14 @@ impl From<ManifestText> for LocalizedText {
     }
 }
 
+/// One of the categories that the admin form offers.
+const DEFAULT_CATEGORY: &str = "Development";
+
+/// The admin form accepts whole hours, from 1.
+fn shortest_duration() -> i32 {
+    1
+}
+
 /// What people decided about a course, which its manifest cannot know.
 #[derive(Clone, Debug, Deserialize)]
 struct CourseSettings {
@@ -95,7 +103,8 @@ struct ManifestCourse {
     level: Option<String>,
     #[serde(default)]
     price: i32,
-    #[serde(default)]
+    /// Hours.
+    #[serde(default = "shortest_duration")]
     duration: i32,
 }
 
@@ -154,7 +163,7 @@ impl CourseSource for CourseFolder {
         let settings = settings.unwrap_or_else(|| CourseSettings {
             category: course
                 .category
-                .unwrap_or_else(|| "Web Development".to_owned()),
+                .unwrap_or_else(|| DEFAULT_CATEGORY.to_owned()),
             level: course.level.unwrap_or_else(|| "Beginner".to_owned()),
             price: course.price,
             chapters: Vec::new(),
