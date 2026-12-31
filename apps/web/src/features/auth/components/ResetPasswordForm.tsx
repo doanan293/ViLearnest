@@ -54,8 +54,13 @@ function CodeField({ control }: { control: Control<ResetPasswordSchemaType> }) {
   );
 }
 
+interface ResetPasswordFormProps {
+  email: string;
+  signInPage: string;
+}
+
 /** Second step: the emailed code and the new password. */
-export function ResetPasswordForm({ email }: { email: string }) {
+export function ResetPasswordForm({ email, signInPage }: ResetPasswordFormProps) {
   const router = useRouter();
   const t = useTranslations("auth.forgotPassword");
   const tLogin = useTranslations("auth.login");
@@ -73,7 +78,7 @@ export function ResetPasswordForm({ email }: { email: string }) {
       {
         onSuccess: () => {
           toast.success(tToasts("passwordReset"));
-          router.push("/login");
+          router.push(signInPage);
         },
       },
     );

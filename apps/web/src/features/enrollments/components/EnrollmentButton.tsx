@@ -5,7 +5,9 @@ import { useTranslations } from "next-intl";
 import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
 import { useRouter } from "@/i18n/navigation";
+import { stripLocaleFromPathname } from "@/i18n/pathname";
 import { HttpStatus } from "@/lib/constants/http";
+import { loginPage } from "@/lib/return-path";
 import { useEnrollCourseMutation } from "../hooks/use-enrollment-mutations";
 
 export function EnrollmentButton({ courseId }: { courseId: string }) {
@@ -23,7 +25,7 @@ export function EnrollmentButton({ courseId }: { courseId: string }) {
       },
       onError: (error) => {
         const isSignedOut = error instanceof ApiError && error.status === HttpStatus.UNAUTHORIZED;
-        if (isSignedOut) router.push("/login");
+        if (isSignedOut) router.push(loginPage(stripLocaleFromPathname(window.location.pathname)));
       },
     });
   }

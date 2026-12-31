@@ -5,6 +5,8 @@ import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/com
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { useRouter } from "@/i18n/navigation";
 import { errorCodeMessage } from "@/lib/api/error-message";
+import { loginPage } from "@/lib/return-path";
+import { useReturnPath } from "../hooks/use-return-path";
 import { useSignInForm } from "../hooks/use-sign-in-form";
 import { useSignUpForm } from "../hooks/use-sign-up-form";
 import { SignInForm } from "./SignInForm";
@@ -19,6 +21,7 @@ type Tab = "signin" | "signup";
  */
 function useLoginAddress() {
   const router = useRouter();
+  const returnPath = useReturnPath();
   const [tab, setTab] = useState<Tab>("signin");
   const [socialError, setSocialError] = useState<string | null>(null);
 
@@ -30,7 +33,7 @@ function useLoginAddress() {
 
   function openTab(value: string) {
     setTab(value as Tab);
-    router.replace(value === "signup" ? "/login?tab=signup" : "/login");
+    router.replace(loginPage(returnPath, value === "signup" ? value : undefined));
   }
 
   return { tab, openTab, socialError };

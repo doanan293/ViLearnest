@@ -5,6 +5,7 @@ import { useRouter } from "@/i18n/navigation";
 import { PASSWORD_LENGTH } from "../lib/schemas";
 import { verifyEmailPage } from "../lib/verify-email-page";
 import { useSignUpEmailMutation } from "./use-auth-command-mutations";
+import { useReturnPath } from "./use-return-path";
 
 const EMPTY = { name: "", email: "", password: "", confirmPassword: "" };
 
@@ -17,6 +18,7 @@ function findProblem({ confirmPassword, ...values }: typeof EMPTY) {
 /** What the visitor typed to create an account, and what happens when they send it. */
 export function useSignUpForm() {
   const router = useRouter();
+  const returnPath = useReturnPath();
   const tErrors = useTranslations("errors");
   const tToasts = useTranslations("toasts");
   const [values, setValues] = useState(EMPTY);
@@ -41,7 +43,7 @@ export function useSignUpForm() {
           }
           if (account.isCodeSent) toast.success(tToasts("accountCreated"));
           else toast.error(tErrors("codes.EMAIL_NOT_SENT"));
-          router.push(verifyEmailPage(account.email));
+          router.push(verifyEmailPage(account.email, returnPath));
         },
       },
     );

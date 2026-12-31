@@ -1,6 +1,7 @@
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { render, screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
+import { ApiError } from "@vilearnest/api-client";
 import { toast } from "sonner";
 import { EnrollmentButton } from "@/features/enrollments/components/EnrollmentButton";
 import { queryKeys } from "@/lib/query-keys";
@@ -11,8 +12,10 @@ jest.mock("next-intl", () => ({
   useTranslations: () => (key: string) => key,
 }));
 
+const mockPush = jest.fn();
+
 jest.mock("@/i18n/navigation", () => ({
-  useRouter: () => ({ push: jest.fn() }),
+  useRouter: () => ({ push: mockPush }),
 }));
 
 jest.mock("sonner", () => ({
@@ -65,5 +68,15 @@ describe("EnrollmentButton", () => {
     });
     expect(queryClient.getQueryData(queryKeys.courses.enrollmentStatus("course-1"))).toBe(true);
     expect(toast.success).toHaveBeenCalledWith("enrolled");
+  });
+
+  it("remembers the course when the visitor has to sign in first", async () => {
+    window.history.replaceState(null, "", "/en/courses/ai-fast");
+    apiMock.POST.mockRejectedValue(new ApiError(401, "SESSION_REQUIRED", "Sign in first"));
+    renderWithClient();
+
+    await userEvent.click(screen.getByRole("button", { name: "enrollNow" }));
+
+    await waitFor(() => expect(mockPush).toHaveBeenCalledWith("/login?next=%2Fcourses%2Fai-fast"));
   });
 });

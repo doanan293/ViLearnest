@@ -5,6 +5,7 @@ import { Button } from "@/components/ui/button";
 import { GithubIcon } from "@/components/ui/github-icon";
 import type { Locale } from "@/i18n/pathname";
 import { useSocialSignInMutation } from "../hooks/use-auth-command-mutations";
+import { useReturnPath } from "../hooks/use-return-path";
 import { getReturnPages } from "../lib/auth-callback";
 
 const PROVIDERS = [
@@ -15,13 +16,14 @@ const PROVIDERS = [
 export function SocialSignIn() {
   const t = useTranslations("auth.login");
   const locale = useLocale() as Locale;
+  const returnPath = useReturnPath();
   const socialSignIn = useSocialSignInMutation();
 
   const waitingFor = socialSignIn.isPending ? socialSignIn.variables.provider : null;
 
   function signInWith(provider: "google" | "github") {
     socialSignIn.mutate(
-      { provider, ...getReturnPages(window.location.origin, locale) },
+      { provider, ...getReturnPages(window.location.origin, locale, returnPath) },
       { onSuccess: ({ url }) => window.location.assign(url) },
     );
   }

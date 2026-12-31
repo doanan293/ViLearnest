@@ -10,7 +10,9 @@ import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/com
 import { Form } from "@/components/ui/form";
 import { useFormResolver } from "@/hooks/use-form-resolver";
 import { Link } from "@/i18n/navigation";
+import { loginPage } from "@/lib/return-path";
 import { useRequestPasswordResetMutation } from "../hooks/use-auth-command-mutations";
+import { useReturnPath } from "../hooks/use-return-path";
 import { type ForgotPasswordRequestSchemaType, forgotPasswordRequestSchema } from "../lib/schemas";
 import { IconInputField, PendingButton } from "./IconInputField";
 import { ResetPasswordForm } from "./ResetPasswordForm";
@@ -60,6 +62,7 @@ function RequestCodeForm({ onSent }: { onSent: (email: string) => void }) {
 export function ForgotPasswordForm() {
   const t = useTranslations("auth.forgotPassword");
   const [email, setEmail] = useState<string>();
+  const signInPage = loginPage(useReturnPath());
 
   return (
     <Card className="w-full max-w-md mx-auto shadow-xl border-border bg-card/60 backdrop-blur-md">
@@ -68,9 +71,13 @@ export function ForgotPasswordForm() {
         <CardDescription>{email ? t("resetDescription") : t("requestDescription")}</CardDescription>
       </CardHeader>
       <CardContent className="space-y-4">
-        {email ? <ResetPasswordForm email={email} /> : <RequestCodeForm onSent={setEmail} />}
+        {email ? (
+          <ResetPasswordForm email={email} signInPage={signInPage} />
+        ) : (
+          <RequestCodeForm onSent={setEmail} />
+        )}
         <Button variant="link" className="w-full" asChild>
-          <Link href="/login">{t("backToSignIn")}</Link>
+          <Link href={signInPage}>{t("backToSignIn")}</Link>
         </Button>
       </CardContent>
     </Card>

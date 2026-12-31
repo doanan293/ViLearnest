@@ -8,6 +8,7 @@ import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/com
 import { InputOTP, InputOTPGroup, InputOTPSlot } from "@/components/ui/input-otp";
 import { useRouter } from "@/i18n/navigation";
 import { useSignInCodeMutation, useVerifyEmailMutation } from "../hooks/use-auth-command-mutations";
+import { useReturnPath } from "../hooks/use-return-path";
 import { AuthField } from "./AuthField";
 import { ResendCode } from "./ResendCode";
 
@@ -34,6 +35,7 @@ export function VerifyRequestForm() {
   const tToasts = useTranslations("toasts");
   const [otp, setOtp] = useState("");
   const [password, setPassword] = useState("");
+  const returnPath = useReturnPath();
   const { email, isSignUp } = useVerifyRequest();
   const verifyEmail = useVerifyEmailMutation();
   const signInWithCode = useSignInCodeMutation();
@@ -44,7 +46,7 @@ export function VerifyRequestForm() {
     event.preventDefault();
     const onSuccess = () => {
       toast.success(tToasts("emailVerified"));
-      router.push("/");
+      router.push(returnPath);
     };
     if (isSignUp) verifyEmail.mutate({ email, code: otp, password }, { onSuccess });
     else signInWithCode.mutate({ email, code: otp }, { onSuccess });
