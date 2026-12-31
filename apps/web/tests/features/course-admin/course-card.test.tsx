@@ -25,16 +25,18 @@ function show(page: ReactNode) {
 }
 
 it.each([
-  ["Published", 1],
-  ["Draft", 0],
-  ["Archived", 0],
-] as const)("offers the public page of a %s course %i times", async (status, count) => {
-  show(<AdminCourseCard data={{ ...createCourseSummary(), status } as never} />);
+  ["Published", "/courses/"],
+  ["Draft", "/dashboard/"],
+  ["Archived", "/dashboard/"],
+] as const)("previews a %s course at %s", async (status, page) => {
+  const course = createCourseSummary();
+  show(<AdminCourseCard data={{ ...course, status } as never} />);
 
   await userEvent.click(screen.getByRole("button", { name: /AI Fast/ }));
 
   expect(await screen.findByText("Delete Course")).toBeInTheDocument();
-  expect(screen.queryAllByText("Preview")).toHaveLength(count);
+  const preview = screen.getByText("Preview").closest("a");
+  expect(preview).toHaveAttribute("href", `${page}${course.slug}`);
 });
 
 it("lets a finger scroll the structure, except on the handle", () => {

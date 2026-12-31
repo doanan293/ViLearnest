@@ -68,14 +68,22 @@ async fn a_learner_finishes_a_lesson_of_an_archived_course() {
 #[tokio::test]
 async fn nobody_else_gets_in() {
     let room = Classroom::new().await;
-    for stranger in [actor("other", Role::User), actor("admin", Role::Admin)] {
-        let results = [
-            room.complete(&stranger, &room.lesson.id).await.unwrap_err(),
-            room.is_completed(&stranger).await.unwrap_err(),
-            room.open(&stranger, "rust").await.unwrap_err(),
-        ];
-        assert!(results.iter().all(|error| error.code == "NOT_ENROLLED"));
-    }
+    let stranger = actor("other", Role::User);
+    let results = [
+        room.complete(&stranger, &room.lesson.id).await.unwrap_err(),
+        room.is_completed(&stranger).await.unwrap_err(),
+        room.open(&stranger, "rust").await.unwrap_err(),
+    ];
+    assert!(results.iter().all(|error| error.code == "NOT_ENROLLED"));
+}
+
+#[tokio::test]
+async fn an_admin_opens_every_course_without_having_it() {
+    let room = Classroom::new().await;
+    let admin = actor("admin", Role::Admin);
+    assert_eq!(room.open(&admin, "rust").await.unwrap(), 0);
+    room.complete(&admin, &room.lesson.id).await.unwrap();
+    assert!(room.is_completed(&admin).await.unwrap());
 }
 
 #[tokio::test]

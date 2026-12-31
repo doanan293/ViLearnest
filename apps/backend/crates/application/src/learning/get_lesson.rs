@@ -8,7 +8,7 @@ use backend_domain::{
     error::AppError,
     ids::LessonId,
     learning::{
-        access::require_enrollment,
+        access::require_access,
         ports::{EnrollmentReader, ProgressRepository},
     },
 };
@@ -51,7 +51,8 @@ impl GetLesson {
     pub async fn execute(&self, actor: &Actor, id: &LessonId) -> Result<LearnerLesson, AppError> {
         let user = &actor.user_id;
         let lesson = self.lessons.find(id).await?.ok_or_else(lesson_not_found)?;
-        require_enrollment(self.enrollments.is_active(user, &lesson.course.id).await?)?;
+        let is_enrolled = self.enrollments.is_active(user, &lesson.course.id).await?;
+        require_access(actor, is_enrolled)?;
         let is_completed = self.progress.completed(user).await?.contains(id);
         Ok(LearnerLesson {
             lesson,

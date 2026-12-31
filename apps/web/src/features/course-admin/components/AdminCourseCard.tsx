@@ -23,6 +23,11 @@ interface iAppProps {
   data: AdminCourseSummary;
 }
 
+/** The public page only shows published courses. The lessons are open to admins in every status. */
+function previewPage({ slug, status }: AdminCourseSummary) {
+  return status === "Published" ? `/courses/${slug}` : `/dashboard/${slug}`;
+}
+
 export function AdminCourseCard({ data }: iAppProps) {
   const thumbnailUrl = storageUrl(data.fileKey);
   const t = useTranslations("admin");
@@ -54,15 +59,12 @@ export function AdminCourseCard({ data }: iAppProps) {
                 {t("editCourseAction")}
               </Link>
             </DropdownMenuItem>
-            {/* Visitors, and so this page, only see published courses. */}
-            {data.status === "Published" && (
-              <DropdownMenuItem asChild>
-                <Link href={`/courses/${data.slug}`}>
-                  <Eye className="size-4 mr-2" />
-                  {t("preview")}
-                </Link>
-              </DropdownMenuItem>
-            )}
+            <DropdownMenuItem asChild>
+              <Link href={previewPage(data)}>
+                <Eye className="size-4 mr-2" />
+                {t("preview")}
+              </Link>
+            </DropdownMenuItem>
             <DropdownMenuSeparator />
             <DropdownMenuItem asChild>
               <Link href={`/admin/courses/${data.id}/delete`}>

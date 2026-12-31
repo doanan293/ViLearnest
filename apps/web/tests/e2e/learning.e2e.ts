@@ -54,3 +54,11 @@ test("lesson titles follow the page locale", async ({ page, lms }) => {
     page.getByRole("heading", { name: "Lesson active (vi)", exact: true }),
   ).toBeVisible();
 });
+
+test("an admin opens the lessons of a course without enrolling", async ({ page, lms }) => {
+  await signIn(page.context(), lms.actors.admin);
+  await page.goto(`/vi/dashboard/${lms.ids.unenrolledSlug}`);
+  await expect(
+    page.getByRole("heading", { name: "Lesson unenrolled (vi)", exact: true }),
+  ).toBeVisible();
+});

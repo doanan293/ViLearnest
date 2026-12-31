@@ -8,7 +8,7 @@ use backend_domain::{
     error::AppError,
     ids::LessonId,
     learning::{
-        access::require_enrollment,
+        access::require_access,
         ports::{EnrollmentReader, ProgressRepository},
     },
 };
@@ -43,7 +43,7 @@ impl GetLearnerCourse {
         }
     }
 
-    /// The course in any status, as long as the learner has it.
+    /// The course in any status, as long as the learner has it or is an admin.
     ///
     /// # Errors
     ///
@@ -55,7 +55,8 @@ impl GetLearnerCourse {
             .find_by_slug(slug)
             .await?
             .ok_or_else(course_not_found)?;
-        require_enrollment(self.enrollments.is_active(user, &outline.course.id).await?)?;
+        let is_enrolled = self.enrollments.is_active(user, &outline.course.id).await?;
+        require_access(actor, is_enrolled)?;
         let completed = self.progress.completed(user).await?;
         Ok(LearnerCourse { outline, completed })
     }

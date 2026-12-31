@@ -1,15 +1,18 @@
 //! Who may open the lessons of a course.
 
-use crate::error::AppError;
+use crate::{
+    actor::{Actor, Role},
+    error::AppError,
+};
 
-/// Lets only learners with an active enrollment through. The status of the course does not matter:
+/// Lets learners with an active enrollment through, and admins into every course. The status of the course does not matter:
 /// who has a course keeps it when it is archived.
 ///
 /// # Errors
 ///
-/// `NOT_ENROLLED` for everyone else, admins included.
-pub fn require_enrollment(is_enrolled: bool) -> Result<(), AppError> {
-    if is_enrolled {
+/// `NOT_ENROLLED` for everyone else.
+pub fn require_access(actor: &Actor, is_enrolled: bool) -> Result<(), AppError> {
+    if is_enrolled || actor.role == Role::Admin {
         Ok(())
     } else {
         Err(AppError::forbidden(

@@ -137,6 +137,11 @@ async fn a_learner_works_through_a_course(pool: PgPool) {
             .get(path)
             .await
             .expect_problem(401, "SESSION_REQUIRED");
+        school.admin.get(path).await.expect(StatusCode::OK);
+    }
+    // From here on a learner.
+    school.api.execute(r#"UPDATE "user" SET role = NULL"#).await;
+    for path in [sidebar, &lesson] {
         school
             .admin
             .get(path)
