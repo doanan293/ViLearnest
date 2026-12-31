@@ -296,10 +296,10 @@ Baseline and safety tests; dependencies declared per workspace; Jest through SWC
 
 **Files:**
 - Modify: `apps/web/next.config.ts`, links that skill identifies, `README.md`, `AGENTS.md`, `docs/engineering-guide.md`, `docs/testing/*.md`
-- Create: `.agents/skills/{new-api-use-case,new-web-feature}/SKILL.md` with links in `.claude/skills`, `docs/release-runbook.md`
+- Create: `docs/release-runbook.md`
 
 - [ ] **Step 1:** Enable `partialPrefetching` following the skill, with its tests. All suites pass. Commit `feat(web): enable partial prefetching`.
-- [ ] **Step 2:** Use superpowers:writing-skills for the two project skills. `new-api-use-case` walks through domain, port, use case, fake, SQLx adapter, container, route, OpenAPI export, client and Bruno request, pointing to `complete_lesson.rs`. `new-web-feature` points to `features/enrollments`. Both end with `npm run verify`. Try each with a fresh agent in a scratch worktree on a small made-up feature; it must pass `npm run verify` with no extra help. Discard the worktree.
+- [x] **Step 2:** Dropped on 2026-12-31: skills come from the community only, the project writes none.
 - [ ] **Step 3:** `.env.example` files list every variable the API settings and web `env.ts` read, with no real values. README covers setup, layout, commands and tests.
 - [ ] **Step 4:** `docs/release-runbook.md` contains Tasks 20 and 21 as exact steps, plus rollback.
 - [ ] **Step 5:** Commit `docs: document the refactored repository`.

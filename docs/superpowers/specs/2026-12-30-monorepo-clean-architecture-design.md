@@ -433,8 +433,7 @@ PostgreSQL service, browser E2E, the API container build, and gitleaks. No real 
 Bruno suites that need Stripe and S3 test keys stay local. One person works here, so there are no pull requests.
 
 **Skills** stay in `.agents/skills` with links in `.claude/skills`. When a skill and the guide
-disagree, the guide wins. Two project skills are written once the structure is real **(proposed)**:
-`new-api-use-case` and `new-web-feature`.
+disagree, the guide wins. All of them come from the community; the project writes none of its own.
 
 ## Dependency upgrades
 
