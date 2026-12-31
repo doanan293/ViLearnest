@@ -141,22 +141,18 @@ fn metadata(name: &str, value: &str) -> (String, String) {
     (format!("metadata[{name}]"), value.to_owned())
 }
 
-/// What is sold: a price that Stripe knows, or a name and an amount.
+/// What is sold: a name and an amount.
 fn line_item(request: &CheckoutRequest) -> Vec<(String, String)> {
     let field = |name: &str, value: String| (format!("line_items[0]{name}"), value);
-    let mut fields = match &request.price_id {
-        Some(price) => vec![field("[price]", price.clone())],
-        None => vec![
-            field("[price_data][currency]", "usd".to_owned()),
-            field("[price_data][product_data][name]", request.title.clone()),
-            field(
-                "[price_data][unit_amount]",
-                request.amount_minor.to_string(),
-            ),
-        ],
-    };
-    fields.push(field("[quantity]", "1".to_owned()));
-    fields
+    vec![
+        field("[price_data][currency]", "usd".to_owned()),
+        field("[price_data][product_data][name]", request.title.clone()),
+        field(
+            "[price_data][unit_amount]",
+            request.amount_minor.to_string(),
+        ),
+        field("[quantity]", "1".to_owned()),
+    ]
 }
 
 /// Keeps anything out of the path that is not an id.

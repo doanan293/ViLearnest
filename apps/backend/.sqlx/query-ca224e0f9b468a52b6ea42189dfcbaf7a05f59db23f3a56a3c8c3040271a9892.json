@@ -1,6 +1,6 @@
 {
   "db_name": "PostgreSQL",
-  "query": "SELECT \"createdAt\"::date AS \"day!\", count(*) AS \"enrollments!\" FROM \"Enrollment\"\n               WHERE status = 'Active' AND \"createdAt\" >= $1::date GROUP BY 1",
+  "query": "SELECT COALESCE(\"activatedAt\", \"createdAt\")::date AS \"day!\",\n                      count(*) AS \"enrollments!\"\n               FROM \"Enrollment\"\n               WHERE status = 'Active' AND COALESCE(\"activatedAt\", \"createdAt\") >= $1::date\n               GROUP BY 1",
   "describe": {
     "columns": [
       {
@@ -26,5 +26,5 @@
       null
     ]
   },
-  "hash": "e4d0100336c9a2c67a54107b706af0fcf4f89ac7017007969cce4c47d9ac37f4"
+  "hash": "ca224e0f9b468a52b6ea42189dfcbaf7a05f59db23f3a56a3c8c3040271a9892"
 }

@@ -10,7 +10,7 @@ use backend_domain::{
         ports::CourseReader,
     },
     enrollments::{
-        checkout::{CheckoutRequest, real_price_id},
+        checkout::CheckoutRequest,
         enrollment::EnrollmentStatus,
         money::dollars_to_cents,
         ports::{CustomerRepository, EnrollmentRepository, PaymentGateway},
@@ -97,7 +97,6 @@ impl StartEnrollment {
         let (course_id, details) = (&outline.course.id, &outline.course.details);
         let amount_minor = dollars_to_cents(details.price)?;
         let customer_id = self.customer(user).await?;
-        let price_id = self.enrollments.stored_price_id(course_id).await?;
         let enrollment = self
             .enrollments
             .start_pending(user, course_id, amount_minor)
@@ -107,10 +106,6 @@ impl StartEnrollment {
         }
         let request = CheckoutRequest {
             customer_id,
-            price_id: price_id
-                .as_deref()
-                .and_then(real_price_id)
-                .map(str::to_owned),
             title: details
                 .title
                 .pick(locale)

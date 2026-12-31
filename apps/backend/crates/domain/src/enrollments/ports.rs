@@ -34,9 +34,6 @@ pub trait EnrollmentRepository: Send + Sync {
 
     /// The courses that the learner has.
     async fn list_active_courses(&self, user: &UserId) -> Result<Vec<EnrolledCourse>, AppError>;
-
-    /// What is stored as the price of a course at the provider.
-    async fn stored_price_id(&self, course: &CourseId) -> Result<Option<String>, AppError>;
 }
 
 /// Remembers who a learner is at the payment provider.

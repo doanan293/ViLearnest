@@ -9,15 +9,18 @@ use backend_domain::{
     ids::CourseId,
 };
 
+use crate::courses::CourseFiles;
+
 /// Deletes courses.
 pub struct DeleteCourse {
     writer: Arc<dyn CourseWriter>,
+    files: CourseFiles,
 }
 
 impl DeleteCourse {
-    /// Needs the way to change them.
-    pub fn new(writer: Arc<dyn CourseWriter>) -> Self {
-        Self { writer }
+    /// Needs the way to change them, and their files.
+    pub fn new(writer: Arc<dyn CourseWriter>, files: CourseFiles) -> Self {
+        Self { writer, files }
     }
 
     /// Deletes the course with everything in it.
@@ -27,10 +30,8 @@ impl DeleteCourse {
     /// `ADMIN_REQUIRED`, `COURSE_NOT_FOUND` or `COURSE_HAS_ENROLLMENTS`.
     pub async fn execute(&self, actor: &Actor, id: &CourseId) -> Result<(), AppError> {
         actor.require_admin()?;
-        if self.writer.delete(id).await? {
-            Ok(())
-        } else {
-            Err(course_not_found())
-        }
+        let files = self.writer.delete(id).await?;
+        self.files.clean(files.ok_or_else(course_not_found)?).await;
+        Ok(())
     }
 }

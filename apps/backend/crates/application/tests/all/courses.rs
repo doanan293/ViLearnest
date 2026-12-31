@@ -1,14 +1,18 @@
 //! Browsing courses, and managing them as an admin.
 
-use std::sync::{Arc, atomic::Ordering};
+use std::{
+    collections::HashSet,
+    sync::{Arc, atomic::Ordering},
+};
 
 use backend_application::courses::{
-    create_chapter::CreateChapter, create_course::CreateCourse, create_lesson::CreateLesson,
-    delete_chapter::DeleteChapter, delete_course::DeleteCourse, delete_lesson::DeleteLesson,
-    get_admin_course::GetAdminCourse, get_admin_lesson::GetAdminLesson, get_course::GetCourse,
-    list_admin_courses::ListAdminCourses, list_courses::ListCourses,
-    list_recent_courses::ListRecentCourses, reorder_chapters::ReorderChapters,
-    reorder_lessons::ReorderLessons, update_course::UpdateCourse, update_lesson::UpdateLesson,
+    CourseFiles, create_chapter::CreateChapter, create_course::CreateCourse,
+    create_lesson::CreateLesson, delete_chapter::DeleteChapter, delete_course::DeleteCourse,
+    delete_lesson::DeleteLesson, get_admin_course::GetAdminCourse,
+    get_admin_lesson::GetAdminLesson, get_course::GetCourse, list_admin_courses::ListAdminCourses,
+    list_courses::ListCourses, list_recent_courses::ListRecentCourses,
+    reorder_chapters::ReorderChapters, reorder_lessons::ReorderLessons,
+    update_course::UpdateCourse, update_lesson::UpdateLesson,
 };
 use backend_domain::{
     actor::{Actor, Role},
@@ -24,7 +28,7 @@ use backend_domain::{
     locale::LocalizedText,
 };
 
-use crate::fakes::{FakeIds, courses::FakeCourses};
+use crate::fakes::{FakeIds, courses::FakeCourses, profiles::FakeFiles};
 
 pub(crate) fn actor(id: &str, role: Role) -> Actor {
     Actor {
@@ -61,13 +65,22 @@ pub(crate) fn draft(slug: &str, status: CourseStatus) -> CourseDraft {
 /// An admin at work.
 pub(crate) struct Studio {
     pub(crate) store: Arc<FakeCourses>,
+    storage: Arc<FakeFiles>,
+    files: CourseFiles,
     ids: Arc<FakeIds>,
     admin: Actor,
 }
 
 impl Studio {
     pub(crate) fn new() -> Self {
+        Self::with(FakeFiles::default())
+    }
+
+    fn with(storage: FakeFiles) -> Self {
+        let storage = Arc::new(storage);
         Self {
+            files: CourseFiles::new(storage.clone(), storage.clone()),
+            storage,
             store: Arc::default(),
             ids: Arc::default(),
             admin: actor("admin", Role::Admin),
@@ -136,10 +149,10 @@ async fn visitors_see_only_published_courses() {
 #[tokio::test]
 async fn a_course_needs_a_title_and_a_free_slug() {
     let studio = Studio::new();
-    let mut only_vietnamese = draft("a", CourseStatus::Draft);
+    let mut only_vietnamese = draft("one", CourseStatus::Draft);
     only_vietnamese.details.title = text("", "Tiếng Việt");
     studio.create(only_vietnamese.clone()).await.unwrap();
-    let again = studio.create(draft("a", CourseStatus::Draft)).await;
+    let again = studio.create(draft("one", CourseStatus::Draft)).await;
     assert_eq!(code(again), "COURSE_SLUG_TAKEN");
     only_vietnamese.details.title = text(" ", "");
     assert_eq!(code(studio.create(only_vietnamese).await), "TITLE_REQUIRED");
@@ -148,9 +161,13 @@ async fn a_course_needs_a_title_and_a_free_slug() {
 #[tokio::test]
 async fn updating_a_course_replaces_both_languages() {
     let studio = Studio::new();
-    let id = studio.course("a", CourseStatus::Draft).await.course.id;
-    let update = UpdateCourse::new(studio.store.clone(), studio.store.clone());
-    let mut change = draft("b", CourseStatus::Published);
+    let id = studio.course("one", CourseStatus::Draft).await.course.id;
+    let update = UpdateCourse::new(
+        studio.store.clone(),
+        studio.store.clone(),
+        studio.files.clone(),
+    );
+    let mut change = draft("two", CourseStatus::Published);
     change.details.title = text("New", "Mới");
     let updated = update.execute(&studio.admin, &id, &change).await.unwrap();
     assert_eq!(updated.course.details, change.details);
@@ -165,7 +182,7 @@ async fn updating_a_course_replaces_both_languages() {
 #[tokio::test]
 async fn chapters_and_lessons_are_added_at_the_end() {
     let studio = Studio::new();
-    let id = studio.course("a", CourseStatus::Draft).await.course.id;
+    let id = studio.course("one", CourseStatus::Draft).await.course.id;
     for position in 1..=2 {
         let chapter = studio
             .chapter(id.as_str(), text("", "Chương"))
@@ -181,13 +198,13 @@ async fn chapters_and_lessons_are_added_at_the_end() {
         "TITLE_REQUIRED"
     );
     assert_eq!(
-        code(studio.chapter("nothing", text("A", "")).await),
+        code(studio.chapter("nothing", text("Abc", "")).await),
         "COURSE_NOT_FOUND"
     );
     let lessons = CreateLesson::new(studio.store.clone(), studio.ids.clone());
     let nowhere = ChapterId::new("nothing");
     let result = lessons
-        .execute(&studio.admin, &nowhere, text("A", ""))
+        .execute(&studio.admin, &nowhere, text("Abc", ""))
         .await;
     assert_eq!(code(result), "CHAPTER_NOT_FOUND");
 }
@@ -195,9 +212,13 @@ async fn chapters_and_lessons_are_added_at_the_end() {
 #[tokio::test]
 async fn saving_one_language_of_a_lesson_keeps_the_other() {
     let studio = Studio::new();
-    let id = studio.course("a", CourseStatus::Draft).await.course.id;
+    let id = studio.course("one", CourseStatus::Draft).await.course.id;
     let lesson = studio.lesson(&id).await.id;
-    let update = UpdateLesson::new(studio.store.clone(), studio.store.clone());
+    let update = UpdateLesson::new(
+        studio.store.clone(),
+        studio.store.clone(),
+        studio.files.clone(),
+    );
     let changes = LessonChanges {
         title: text("Welcome", ""),
         video_key: Some("courses/a.mp4".to_owned()),
@@ -232,7 +253,7 @@ async fn saving_one_language_of_a_lesson_keeps_the_other() {
 #[tokio::test]
 async fn an_order_is_checked_against_the_course() {
     let studio = Studio::new();
-    let id = studio.course("a", CourseStatus::Draft).await.course.id;
+    let id = studio.course("one", CourseStatus::Draft).await.course.id;
     let first = studio
         .chapter(id.as_str(), text("One", ""))
         .await
@@ -264,6 +285,67 @@ async fn an_order_is_checked_against_the_course() {
     }
 }
 
+#[tokio::test]
+async fn files_that_are_replaced_or_deleted_are_cleared_away() {
+    let studio = Studio::with(FakeFiles {
+        missing: HashSet::from(["courses/gone.mp4".to_owned()]),
+        ..FakeFiles::default()
+    });
+    let id = studio.course("one", CourseStatus::Draft).await.course.id;
+    let lesson = studio.lesson(&id).await.id;
+    let update = UpdateLesson::new(
+        studio.store.clone(),
+        studio.store.clone(),
+        studio.files.clone(),
+    );
+    let video = |key: &str| LessonChanges {
+        video_key: Some(key.to_owned()),
+        ..LessonChanges::default()
+    };
+    for key in ["courses/1.mp4", "courses/1.mp4", "courses/2.mp4"] {
+        let saved = update.execute(&studio.admin, &lesson, &video(key)).await;
+        assert_eq!(saved.unwrap().video_key.as_deref(), Some(key));
+    }
+    let deleted = || studio.storage.deleted.lock().unwrap().clone();
+    assert_eq!(deleted(), ["courses/1.mp4"]);
+
+    // A page that was open since then still names an old file.
+    let stale = video("courses/gone.mp4");
+    let result = update.execute(&studio.admin, &lesson, &stale).await;
+    assert_eq!(code(result), "FILE_MISSING");
+    let only_title = LessonChanges {
+        title: text("Welcome", ""),
+        ..LessonChanges::default()
+    };
+    update
+        .execute(&studio.admin, &lesson, &only_title)
+        .await
+        .unwrap();
+    assert_eq!(deleted(), ["courses/1.mp4"]);
+
+    DeleteLesson::new(studio.store.clone(), studio.files.clone())
+        .execute(&studio.admin, &lesson)
+        .await
+        .unwrap();
+    let mut change = draft("one", CourseStatus::Draft);
+    change.details.file_key = "bruno-fixtures/other.png".to_owned();
+    UpdateCourse::new(
+        studio.store.clone(),
+        studio.store.clone(),
+        studio.files.clone(),
+    )
+    .execute(&studio.admin, &id, &change)
+    .await
+    .unwrap();
+    // The second picture was not uploaded for a course, so it stays when the course goes.
+    DeleteCourse::new(studio.store.clone(), studio.files.clone())
+        .execute(&studio.admin, &id)
+        .await
+        .unwrap();
+    let expected = ["courses/1.mp4", "courses/2.mp4", "courses/rust.png"];
+    assert_eq!(deleted(), expected);
+}
+
 /// The name of a use case and the code of its answer.
 type Reply = (&'static str, &'static str);
 
@@ -278,16 +360,26 @@ macro_rules! ask {
 /// Every use case around courses, asked about one that does not exist.
 async fn try_courses(studio: &Studio, actor: &Actor) -> Vec<Reply> {
     let (store, id) = (&studio.store, CourseId::new("x"));
-    let change = draft("x", CourseStatus::Draft);
+    let change = draft("xyz", CourseStatus::Draft);
     let order = [OrderItem {
         id: "x".to_owned(),
         position: 1,
     }];
     vec![
         ask!(actor, GetAdminCourse(store), &id),
-        ask!(actor, UpdateCourse(store, store), &id, &change),
-        ask!(actor, DeleteCourse(store), &id),
-        ask!(actor, CreateChapter(store, studio.ids), &id, text("A", "")),
+        ask!(
+            actor,
+            UpdateCourse(store, store, studio.files),
+            &id,
+            &change
+        ),
+        ask!(actor, DeleteCourse(store, studio.files), &id),
+        ask!(
+            actor,
+            CreateChapter(store, studio.ids),
+            &id,
+            text("Abc", "")
+        ),
         ask!(actor, ReorderChapters(store), &id, &order),
     ]
 }
@@ -300,8 +392,8 @@ async fn try_chapters(studio: &Studio, actor: &Actor) -> Vec<Reply> {
         position: 1,
     }];
     vec![
-        ask!(actor, DeleteChapter(store), &id),
-        ask!(actor, CreateLesson(store, studio.ids), &id, text("A", "")),
+        ask!(actor, DeleteChapter(store, studio.files), &id),
+        ask!(actor, CreateLesson(store, studio.ids), &id, text("Abc", "")),
         ask!(actor, ReorderLessons(store), &id, &order),
     ]
 }
@@ -313,11 +405,11 @@ async fn try_lessons(studio: &Studio, actor: &Actor) -> Vec<Reply> {
         ask!(actor, GetAdminLesson(store), &id),
         ask!(
             actor,
-            UpdateLesson(store, store),
+            UpdateLesson(store, store, studio.files),
             &id,
             &LessonChanges::default()
         ),
-        ask!(actor, DeleteLesson(store), &id),
+        ask!(actor, DeleteLesson(store, studio.files), &id),
     ]
 }
 
@@ -330,7 +422,7 @@ async fn try_others(studio: &Studio, actor: &Actor) -> Vec<Reply> {
         ask!(
             actor,
             CreateCourse(store, store, studio.ids),
-            draft("x", CourseStatus::Draft)
+            draft("xyz", CourseStatus::Draft)
         ),
     ]
 }

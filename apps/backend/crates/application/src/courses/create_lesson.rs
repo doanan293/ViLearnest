@@ -5,7 +5,7 @@ use std::sync::Arc;
 use backend_domain::{
     actor::Actor,
     courses::{
-        course::{LessonTitle, require_title},
+        course::{LessonTitle, check_name},
         errors::chapter_not_found,
         ports::CourseWriter,
     },
@@ -31,7 +31,7 @@ impl CreateLesson {
     ///
     /// # Errors
     ///
-    /// `ADMIN_REQUIRED`, `TITLE_REQUIRED` or `CHAPTER_NOT_FOUND`.
+    /// `ADMIN_REQUIRED`, `TITLE_REQUIRED`, `INVALID_COURSE` or `CHAPTER_NOT_FOUND`.
     pub async fn execute(
         &self,
         actor: &Actor,
@@ -39,7 +39,7 @@ impl CreateLesson {
         title: LocalizedText,
     ) -> Result<LessonTitle, AppError> {
         actor.require_admin()?;
-        require_title(&title)?;
+        check_name(&title)?;
         let id = LessonId::new(self.ids.new_id());
         let position = self
             .writer

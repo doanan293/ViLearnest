@@ -44,8 +44,11 @@ impl DashboardReader for PgDashboardReader {
 
     async fn enrollments_by_day(&self, first: Date) -> Result<BTreeMap<Date, i64>, AppError> {
         let rows = sqlx::query!(
-            r#"SELECT "createdAt"::date AS "day!", count(*) AS "enrollments!" FROM "Enrollment"
-               WHERE status = 'Active' AND "createdAt" >= $1::date GROUP BY 1"#,
+            r#"SELECT COALESCE("activatedAt", "createdAt")::date AS "day!",
+                      count(*) AS "enrollments!"
+               FROM "Enrollment"
+               WHERE status = 'Active' AND COALESCE("activatedAt", "createdAt") >= $1::date
+               GROUP BY 1"#,
             first
         )
         .fetch_all(&self.pool)

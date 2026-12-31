@@ -3,7 +3,7 @@
 use async_trait::async_trait;
 use backend_domain::{
     accounts::{
-        code::{CodePurpose, MAX_ATTEMPTS, RESEND_WAIT, StoredCode},
+        code::{COUNTED_FOR, CodePurpose, MAX_ATTEMPTS, MAX_CODES, RESEND_WAIT, StoredCode},
         email::Email,
         ports::CodeRepository,
     },
@@ -36,16 +36,21 @@ impl CodeRepository for PgCodeRepository {
         code: &StoredCode,
     ) -> Result<bool, AppError> {
         let saved = sqlx::query!(
-            r#"INSERT INTO "EmailCode" AS e (email, purpose, "codeHash", "expiresAt")
-               VALUES ($1, $2, $3, $4)
+            r#"INSERT INTO "EmailCode" AS e (email, purpose, "codeHash", "expiresAt", "countedFrom")
+               VALUES ($1, $2, $3, $4, $6)
                ON CONFLICT (email, purpose) DO UPDATE
-               SET "codeHash" = excluded."codeHash", "expiresAt" = excluded."expiresAt", attempts = 0
-               WHERE e."expiresAt" <= $5"#,
+               SET "codeHash" = excluded."codeHash", "expiresAt" = excluded."expiresAt", attempts = 0,
+                   "sentCount" = CASE WHEN e."countedFrom" <= $7 THEN 1 ELSE e."sentCount" + 1 END,
+                   "countedFrom" = CASE WHEN e."countedFrom" <= $7 THEN $6 ELSE e."countedFrom" END
+               WHERE e."expiresAt" <= $5 AND (e."sentCount" < $8 OR e."countedFrom" <= $7)"#,
             email.as_str(),
             purpose.as_str(),
             code.code_hash,
             to_column(code.expires_at),
-            to_column(code.expires_at - RESEND_WAIT)
+            to_column(code.expires_at - RESEND_WAIT),
+            to_column(code.sent_at()),
+            to_column(code.sent_at() - COUNTED_FOR),
+            MAX_CODES
         )
         .execute(&self.pool)
         .await

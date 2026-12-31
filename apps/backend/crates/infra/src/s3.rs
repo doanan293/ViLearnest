@@ -9,6 +9,7 @@ use aws_sdk_s3::{
         BehaviorVersion, Credentials, Region, RequestChecksumCalculation, timeout::TimeoutConfig,
     },
     error::BoxError,
+    operation::head_object::HeadObjectError,
     presigning::PresigningConfig,
     primitives::ByteStream,
 };
@@ -98,6 +99,21 @@ impl FileStorage for S3Storage {
             .await
             .map_err(AppError::internal)?;
         Url::parse(request.uri()).map_err(AppError::internal)
+    }
+
+    async fn exists(&self, key: &str) -> Result<bool, AppError> {
+        let request = self.client.head_object().bucket(&self.bucket).key(key);
+        match request.send().await {
+            Ok(_) => Ok(true),
+            Err(error)
+                if error
+                    .as_service_error()
+                    .is_some_and(HeadObjectError::is_not_found) =>
+            {
+                Ok(false)
+            }
+            Err(error) => Err(storage_error(error)),
+        }
     }
 
     async fn delete(&self, key: &str) -> Result<(), AppError> {

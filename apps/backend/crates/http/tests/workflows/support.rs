@@ -71,6 +71,10 @@ impl FileStorage for Files {
         Url::parse(&format!("https://files.example/{}", plan.key)).map_err(AppError::internal)
     }
 
+    async fn exists(&self, _: &str) -> Result<bool, AppError> {
+        Ok(true)
+    }
+
     async fn delete(&self, key: &str) -> Result<(), AppError> {
         self.0.lock().unwrap().push(key.to_owned());
         Ok(())

@@ -2,7 +2,7 @@
 
 use backend_domain::{
     accounts::{
-        code::{CodePurpose, RESEND_WAIT, StoredCode},
+        code::{COUNTED_FOR, CodePurpose, MAX_CODES, RESEND_WAIT, StoredCode},
         email::Email,
         ports::{CodeRepository, NewUser, SecretGenerator, SessionRepository, UserRepository},
         session::Session,
@@ -234,6 +234,25 @@ async fn ten_guesses_at_once_use_exactly_three_attempts(pool: PgPool) {
             .unwrap()
             .is_none()
     );
+}
+
+#[sqlx::test(migrations = "../../migrations")]
+async fn an_address_gets_ten_codes_a_day(pool: PgPool) {
+    let codes = PgCodeRepository::new(pool);
+    let first = soon();
+    let ask = async |later: Duration| {
+        let code = StoredCode {
+            code_hash: "h".to_owned(),
+            expires_at: first + later,
+        };
+        codes.save(&email(), PURPOSE, &code).await.unwrap()
+    };
+    for number in 0..MAX_CODES {
+        assert!(ask(RESEND_WAIT * number).await, "code {number}");
+    }
+    assert!(!ask(COUNTED_FOR - Duration::SECOND).await);
+    assert!(ask(COUNTED_FOR).await);
+    assert!(ask(COUNTED_FOR + RESEND_WAIT).await);
 }
 
 #[sqlx::test(migrations = "../../migrations")]

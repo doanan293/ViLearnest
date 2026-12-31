@@ -5,7 +5,7 @@ use std::sync::Arc;
 use backend_domain::{
     actor::Actor,
     courses::{
-        course::{Chapter, require_title},
+        course::{Chapter, check_name},
         errors::course_not_found,
         ports::CourseWriter,
     },
@@ -31,7 +31,7 @@ impl CreateChapter {
     ///
     /// # Errors
     ///
-    /// `ADMIN_REQUIRED`, `TITLE_REQUIRED` or `COURSE_NOT_FOUND`.
+    /// `ADMIN_REQUIRED`, `TITLE_REQUIRED`, `INVALID_COURSE` or `COURSE_NOT_FOUND`.
     pub async fn execute(
         &self,
         actor: &Actor,
@@ -39,7 +39,7 @@ impl CreateChapter {
         title: LocalizedText,
     ) -> Result<Chapter, AppError> {
         actor.require_admin()?;
-        require_title(&title)?;
+        check_name(&title)?;
         let id = ChapterId::new(self.ids.new_id());
         let position = self
             .writer

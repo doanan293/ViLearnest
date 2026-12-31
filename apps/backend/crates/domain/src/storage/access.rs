@@ -17,6 +17,12 @@ pub fn is_legacy_upload(key: &str) -> bool {
     key.starts_with("uploads/")
 }
 
+/// Whether `key` was uploaded for a course.
+#[must_use]
+pub fn is_course_file(key: &str) -> bool {
+    key.starts_with("courses/") || is_legacy_upload(key)
+}
+
 /// Checks a new profile picture. Otherwise somebody could claim a course file as their picture and
 /// then delete it.
 ///
@@ -43,6 +49,18 @@ pub fn check_avatar(
 #[must_use]
 pub fn file_not_yours() -> AppError {
     AppError::forbidden("FILE_NOT_YOURS", "This file is not yours to delete")
+}
+
+/// Somebody deleted the file after the page was opened.
+#[must_use]
+pub fn file_missing() -> AppError {
+    AppError::invalid_input("FILE_MISSING", "This file is gone. Upload it again")
+}
+
+/// A course or lesson still shows the file.
+#[must_use]
+pub fn file_in_use() -> AppError {
+    AppError::conflict("FILE_IN_USE", "A course or lesson still uses this file")
 }
 
 #[cfg(test)]

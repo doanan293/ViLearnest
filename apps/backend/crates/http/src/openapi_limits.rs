@@ -1,7 +1,16 @@
 //! The lengths that requests may have, so that forms can check them before they ask the API.
 
-use backend_domain::{accounts::password, accounts::user::MAX_NAME_LENGTH, profiles::profile};
-use utoipa::openapi::{Components, RefOr, Schema};
+use std::ops::RangeInclusive;
+
+use backend_domain::{
+    accounts::{password, user::MAX_NAME_LENGTH},
+    courses::limits,
+    profiles::profile,
+};
+use utoipa::{
+    Number,
+    openapi::{Components, Object, RefOr, Schema},
+};
 
 /// A type of request, one of its fields, and the fewest and most characters of that field.
 type Limit = (&'static str, &'static str, Option<usize>, usize);
@@ -46,19 +55,51 @@ const LIMITS: &[Limit] = &[
         profile::MAX_ORGANIZATION,
     ),
     ("ProfileBody", "education", None, profile::MAX_ORGANIZATION),
+    // A title may also be empty, when the course has one in the other language.
+    ("CourseBody", "titleEn", None, *limits::TITLE.end()),
+    ("CourseBody", "titleVi", None, *limits::TITLE.end()),
+    ("CourseBody", "smallDescriptionEn", None, SMALL_DESCRIPTION),
+    ("CourseBody", "smallDescriptionVi", None, SMALL_DESCRIPTION),
+    (
+        "CourseBody",
+        "slug",
+        Some(*limits::SLUG.start()),
+        *limits::SLUG.end(),
+    ),
+    ("NameBody", "nameEn", None, *limits::TITLE.end()),
+    ("NameBody", "nameVi", None, *limits::TITLE.end()),
+];
+const SMALL_DESCRIPTION: usize = limits::MAX_SMALL_DESCRIPTION;
+/// A type of request, one of its numbers, and the values that it may have.
+const RANGES: &[(&str, &str, RangeInclusive<i32>)] = &[
+    ("CourseBody", "price", limits::PRICE),
+    ("CourseBody", "duration", limits::DURATION),
 ];
 const PASSWORD_MIN: Option<usize> = Some(password::MIN_LENGTH);
 
 /// Writes the limits into the types that requests have.
 pub(crate) fn describe(components: &mut Components) {
     for (name, field, min, max) in LIMITS {
-        let schema = components.schemas.get_mut(*name);
-        if let Some(RefOr::T(Schema::Object(body))) = schema
-            && let Some(RefOr::T(Schema::Object(text))) = body.properties.get_mut(*field)
-        {
+        if let Some(text) = property(components, name, field) {
             text.min_length = *min;
             text.max_length = Some(*max);
         }
+    }
+    for (name, field, range) in RANGES {
+        if let Some(number) = property(components, name, field) {
+            number.minimum = Some(Number::from(*range.start()));
+            number.maximum = Some(Number::from(*range.end()));
+        }
+    }
+}
+
+fn property<'a>(components: &'a mut Components, name: &str, field: &str) -> Option<&'a mut Object> {
+    let Some(RefOr::T(Schema::Object(body))) = components.schemas.get_mut(name) else {
+        return None;
+    };
+    match body.properties.get_mut(field) {
+        Some(RefOr::T(Schema::Object(property))) => Some(property),
+        _ => None,
     }
 }
 
@@ -73,6 +114,11 @@ mod tests {
             let text = &document["components"]["schemas"][name]["properties"][field];
             assert_eq!(text["maxLength"], *max, "{name}.{field}");
             assert_eq!(text["minLength"].as_u64(), min.map(|min| min as u64));
+        }
+        for (name, field, range) in RANGES {
+            let number = &document["components"]["schemas"][name]["properties"][field];
+            assert_eq!(number["minimum"], *range.start(), "{name}.{field}");
+            assert_eq!(number["maximum"], *range.end(), "{name}.{field}");
         }
     }
 }

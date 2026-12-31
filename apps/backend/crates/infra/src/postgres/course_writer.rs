@@ -163,7 +163,7 @@ impl CourseWriter for PgCourseWriter {
         Ok(result.rows_affected() > 0)
     }
 
-    async fn delete(&self, id: &CourseId) -> Result<bool, AppError> {
+    async fn delete(&self, id: &CourseId) -> Result<Option<Vec<String>>, AppError> {
         let mut transaction = self.pool.begin().await.map_err(database_error)?;
         // The lock keeps everybody from enrolling until the course is gone.
         sqlx::query!(
@@ -174,10 +174,21 @@ impl CourseWriter for PgCourseWriter {
         .await
         .map_err(database_error)?;
         refuse_enrolled(&mut transaction, id.as_str()).await?;
+        let files = sqlx::query_scalar!(
+            r#"SELECT "fileKey" AS "key!" FROM "Course" WHERE id = $1
+               UNION ALL
+               SELECT f.key FROM "Lesson" l JOIN "Chapter" c ON c.id = l."chapterId"
+               CROSS JOIN LATERAL (VALUES (l."thumbnailKey"), (l."videoKey")) AS f (key)
+               WHERE c."courseId" = $1 AND f.key IS NOT NULL"#,
+            id.as_str()
+        )
+        .fetch_all(&mut *transaction)
+        .await
+        .map_err(database_error)?;
         let query = sqlx::query!(r#"DELETE FROM "Course" WHERE id = $1"#, id.as_str());
         let found = was_found(query.execute(&mut *transaction).await)?;
         transaction.commit().await.map_err(database_error)?;
-        Ok(found)
+        Ok(found.then_some(files))
     }
 
     async fn add_chapter(
@@ -211,9 +222,21 @@ impl CourseWriter for PgCourseWriter {
         Ok(position)
     }
 
-    async fn delete_chapter(&self, id: &ChapterId) -> Result<bool, AppError> {
+    async fn delete_chapter(&self, id: &ChapterId) -> Result<Option<Vec<String>>, AppError> {
+        let mut transaction = self.pool.begin().await.map_err(database_error)?;
+        let files = sqlx::query_scalar!(
+            r#"SELECT f.key AS "key!" FROM "Lesson" l
+               CROSS JOIN LATERAL (VALUES (l."thumbnailKey"), (l."videoKey")) AS f (key)
+               WHERE l."chapterId" = $1 AND f.key IS NOT NULL"#,
+            id.as_str()
+        )
+        .fetch_all(&mut *transaction)
+        .await
+        .map_err(database_error)?;
         let query = sqlx::query!(r#"DELETE FROM "Chapter" WHERE id = $1"#, id.as_str());
-        was_found(query.execute(&self.pool).await)
+        let found = was_found(query.execute(&mut *transaction).await)?;
+        transaction.commit().await.map_err(database_error)?;
+        Ok(found.then_some(files))
     }
 
     async fn reorder_chapters(
@@ -311,9 +334,18 @@ impl CourseWriter for PgCourseWriter {
         was_found(query.execute(&self.pool).await)
     }
 
-    async fn delete_lesson(&self, id: &LessonId) -> Result<bool, AppError> {
-        let query = sqlx::query!(r#"DELETE FROM "Lesson" WHERE id = $1"#, id.as_str());
-        was_found(query.execute(&self.pool).await)
+    async fn delete_lesson(&self, id: &LessonId) -> Result<Option<Vec<String>>, AppError> {
+        let deleted = sqlx::query!(
+            r#"DELETE FROM "Lesson" WHERE id = $1 RETURNING "thumbnailKey", "videoKey""#,
+            id.as_str()
+        )
+        .fetch_optional(&self.pool)
+        .await
+        .map_err(database_error)?;
+        Ok(deleted.map(|row| {
+            let files = [row.thumbnailKey, row.videoKey];
+            files.into_iter().flatten().collect()
+        }))
     }
 
     async fn reorder_lessons(

@@ -1,6 +1,7 @@
 //! Enrollments in a real database. Every test gets its own.
 
 use backend_domain::{
+    dashboard::ports::DashboardReader,
     enrollments::{
         checkout::{Activation, PaidCheckout},
         enrollment::EnrollmentStatus,
@@ -9,9 +10,11 @@ use backend_domain::{
     ids::{CourseId, EnrollmentId, UserId},
 };
 use backend_infra::postgres::{
-    customer_repository::PgCustomerRepository, enrollment_repository::PgEnrollmentRepository,
+    customer_repository::PgCustomerRepository, dashboard_reader::PgDashboardReader,
+    enrollment_repository::PgEnrollmentRepository,
 };
 use sqlx::PgPool;
+use time::Date;
 
 /// Learners `an` and `bo`, and courses `rust` and `go` with two lessons each.
 const ROWS: &str = r#"
@@ -153,7 +156,7 @@ async fn an_old_payment_does_not_bring_back_a_cancelled_course(pool: PgPool) {
     desk.activate(&checkout).await;
     desk.execute(r#"UPDATE "Enrollment" SET status = 'Cancelled'"#)
         .await;
-    assert_eq!(desk.activate(&checkout).await, Activation::Missing);
+    assert_eq!(desk.activate(&checkout).await, Activation::TakenAway);
     let second = desk.paid("cs_2").await;
     assert_eq!(desk.activate(&checkout).await, Activation::Missing);
     assert_eq!(desk.row().await.0, "Pending");
@@ -183,8 +186,24 @@ async fn a_free_course_is_active_at_once(pool: PgPool) {
             .unwrap();
         assert_eq!(desk.row().await, row("Active", 0, None));
     }
-    let price = desk.repository.stored_price_id(&desk.rust).await.unwrap();
-    assert_eq!(price.as_deref(), Some("price_rust"));
+}
+
+#[sqlx::test(migrations = "../../migrations")]
+async fn the_chart_shows_the_day_of_the_payment(pool: PgPool) {
+    let desk = Desk::new(pool.clone()).await;
+    let checkout = desk.paid("cs_1").await;
+    desk.execute(r#"UPDATE "Enrollment" SET "createdAt" = '2020-01-01'"#)
+        .await;
+    desk.activate(&checkout).await;
+    let today: Date = sqlx::query_scalar("SELECT now()::date")
+        .fetch_one(&pool)
+        .await
+        .unwrap();
+    let days = PgDashboardReader::new(pool)
+        .enrollments_by_day(today)
+        .await
+        .unwrap();
+    assert_eq!(days.into_iter().collect::<Vec<_>>(), [(today, 1)]);
 }
 
 #[sqlx::test(migrations = "../../migrations")]

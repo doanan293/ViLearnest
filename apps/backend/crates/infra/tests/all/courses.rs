@@ -396,6 +396,9 @@ async fn an_abandoned_checkout_does_not_keep_a_course_for_ever(pool: PgPool) {
 async fn deleting_takes_what_is_inside_and_leaves_the_neighbours(pool: PgPool) {
     let shelf = Shelf::new(pool).await;
     shelf
+        .execute(r#"UPDATE "Lesson" SET "videoKey" = id || '.mp4', "thumbnailKey" = NULL"#)
+        .await;
+    shelf
         .execute(
             r#"INSERT INTO "Enrollment" (id, "amountMinor", "userId", "courseId")
                VALUES ('e', 1, 'u', 'a'), ('f', 1, 'u', 'b')"#,
@@ -409,21 +412,19 @@ async fn deleting_takes_what_is_inside_and_leaves_the_neighbours(pool: PgPool) {
             .await
             .unwrap();
     }
-    assert!(
-        shelf
-            .writer
-            .delete_lesson(&LessonId::new("a11"))
-            .await
-            .unwrap()
-    );
+    let files = shelf
+        .writer
+        .delete_lesson(&LessonId::new("a11"))
+        .await
+        .unwrap();
+    assert_eq!(files.unwrap(), ["a11.mp4"]);
     assert_eq!(shelf.lessons("a").await, ["a12", "a21", "a22"]);
-    assert!(
-        shelf
-            .writer
-            .delete_chapter(&ChapterId::new("a1"))
-            .await
-            .unwrap()
-    );
+    let files = shelf
+        .writer
+        .delete_chapter(&ChapterId::new("a1"))
+        .await
+        .unwrap();
+    assert_eq!(files.unwrap(), ["a12.mp4"]);
     assert_eq!(shelf.lessons("a").await, ["a21", "a22"]);
     assert_eq!(shelf.learning.completed(&user).await.unwrap().len(), 2);
     let refused = shelf.writer.delete(&CourseId::new("a")).await.unwrap_err();
@@ -433,7 +434,8 @@ async fn deleting_takes_what_is_inside_and_leaves_the_neighbours(pool: PgPool) {
         .execute(&shelf.pool)
         .await
         .unwrap();
-    assert!(shelf.writer.delete(&CourseId::new("a")).await.unwrap());
+    let files = shelf.writer.delete(&CourseId::new("a")).await.unwrap();
+    assert_eq!(files.unwrap(), ["courses/a.png", "a21.mp4", "a22.mp4"]);
     let left = shelf.learning.completed(&user).await.unwrap();
     assert_eq!(left.into_iter().collect::<Vec<_>>(), [LessonId::new("b11")]);
     let enrollments: Vec<String> = sqlx::query_scalar(r#"SELECT id FROM "Enrollment""#)
@@ -442,20 +444,29 @@ async fn deleting_takes_what_is_inside_and_leaves_the_neighbours(pool: PgPool) {
         .unwrap();
     assert_eq!(enrollments, ["f"]);
     assert_eq!(shelf.chapters("b").await, ["b1", "b2"]);
-    assert!(!shelf.writer.delete(&CourseId::new("a")).await.unwrap());
     assert!(
-        !shelf
+        shelf
+            .writer
+            .delete(&CourseId::new("a"))
+            .await
+            .unwrap()
+            .is_none()
+    );
+    assert!(
+        shelf
             .writer
             .delete_chapter(&ChapterId::new("a1"))
             .await
             .unwrap()
+            .is_none()
     );
     assert!(
-        !shelf
+        shelf
             .writer
             .delete_lesson(&LessonId::new("a11"))
             .await
             .unwrap()
+            .is_none()
     );
 }
 

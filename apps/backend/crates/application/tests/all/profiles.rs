@@ -14,7 +14,10 @@ use backend_domain::{
 
 use crate::{
     courses::actor,
-    fakes::{FakeClock, profiles::FakeProfiles},
+    fakes::{
+        FakeClock,
+        profiles::{FakeFiles, FakeProfiles},
+    },
 };
 
 const GOOGLE: &str = "https://lh3.example/an";
@@ -29,12 +32,22 @@ async fn update(
     target: &str,
     image: Option<&str>,
 ) -> Result<UserProfile, AppError> {
+    update_and_clear(users, &Arc::default(), who, target, image).await
+}
+
+async fn update_and_clear(
+    users: &Arc<FakeProfiles>,
+    files: &Arc<FakeFiles>,
+    who: (&str, Role),
+    target: &str,
+    image: Option<&str>,
+) -> Result<UserProfile, AppError> {
     let input = ProfileInput {
         name: " New name ".to_owned(),
         image: image.map(str::to_owned),
         ..ProfileInput::default()
     };
-    UpdateProfile::new(users.clone(), Arc::new(FakeClock::new()))
+    UpdateProfile::new(users.clone(), Arc::new(FakeClock::new()), files.clone())
         .execute(&actor(who.0, who.1), &UserId::new(target), input)
         .await
 }
@@ -60,6 +73,24 @@ async fn people_edit_their_own_profile_and_admins_any() {
         .await
         .unwrap_err();
     assert_eq!(error.code, "USER_NOT_FOUND");
+}
+
+#[tokio::test]
+async fn an_own_picture_is_deleted_when_it_is_replaced_or_removed() {
+    let (users, files) = (users(), Arc::<FakeFiles>::default());
+    for image in [
+        Some("avatars/an/1.png"),
+        Some("avatars/an/1.png"),
+        Some("avatars/an/2.png"),
+        None,
+    ] {
+        update_and_clear(&users, &files, ("an", Role::User), "an", image)
+            .await
+            .unwrap();
+    }
+    // The picture from Google is not ours.
+    let expected = ["avatars/an/1.png", "avatars/an/2.png"];
+    assert_eq!(*files.deleted.lock().unwrap(), expected);
 }
 
 #[tokio::test]

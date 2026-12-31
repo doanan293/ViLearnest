@@ -31,6 +31,8 @@ pub const CODES: &[&str] = &[
     "EMAIL_NOT_VERIFIED",
     "ENROLLMENT_NOT_FOUND",
     "FILE_EMPTY",
+    "FILE_IN_USE",
+    "FILE_MISSING",
     "FILE_NOT_YOURS",
     "FILE_TOO_LARGE",
     "FILE_TYPE_NOT_ALLOWED",

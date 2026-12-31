@@ -1,0 +1,21 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "INSERT INTO \"EmailCode\" AS e (email, purpose, \"codeHash\", \"expiresAt\", \"countedFrom\")\n               VALUES ($1, $2, $3, $4, $6)\n               ON CONFLICT (email, purpose) DO UPDATE\n               SET \"codeHash\" = excluded.\"codeHash\", \"expiresAt\" = excluded.\"expiresAt\", attempts = 0,\n                   \"sentCount\" = CASE WHEN e.\"countedFrom\" <= $7 THEN 1 ELSE e.\"sentCount\" + 1 END,\n                   \"countedFrom\" = CASE WHEN e.\"countedFrom\" <= $7 THEN $6 ELSE e.\"countedFrom\" END\n               WHERE e.\"expiresAt\" <= $5 AND (e.\"sentCount\" < $8 OR e.\"countedFrom\" <= $7)",
+  "describe": {
+    "columns": [],
+    "parameters": {
+      "Left": [
+        "Text",
+        "Text",
+        "Text",
+        "Timestamp",
+        "Timestamp",
+        "Timestamp",
+        "Timestamp",
+        "Int4"
+      ]
+    },
+    "nullable": []
+  },
+  "hash": "ab8bdaba8abc5a9f453f3877bb3c26fdae6275af863ef3f6d3795fb48b52f213"
+}

@@ -1,0 +1,23 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "SELECT f.key AS \"key!\" FROM \"Lesson\" l\n               CROSS JOIN LATERAL (VALUES (l.\"thumbnailKey\"), (l.\"videoKey\")) AS f (key)\n               WHERE l.\"chapterId\" = $1 AND f.key IS NOT NULL",
+  "describe": {
+    "columns": [
+      {
+        "ordinal": 0,
+        "name": "key!",
+        "type_info": "Text",
+        "origin": "Expression"
+      }
+    ],
+    "parameters": {
+      "Left": [
+        "Text"
+      ]
+    },
+    "nullable": [
+      null
+    ]
+  },
+  "hash": "369ca0f19fcf74289dcf0f2135073d1ff3b390c0cc312a6773410c255791caee"
+}

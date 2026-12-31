@@ -17,6 +17,12 @@ export type ProductFixtures = {
   ids: Record<string, string>;
 };
 
+/** The address of a course has no capital letters. */
+function fixtureId(scope: string, name: string) {
+  const id = `test-${scope}-${name}`;
+  return name.endsWith("Slug") ? id.toLowerCase() : id;
+}
+
 /** Names the rows of a scope without touching the database. Throws unless `scope` is a UUID. */
 export function describeProductFixtures(scope: string): ProductFixtures {
   if (!UUID.test(scope)) throw new Error("The scope of fixtures must be a UUID");
@@ -28,7 +34,7 @@ export function describeProductFixtures(scope: string): ProductFixtures {
   return {
     scope,
     actors: { admin: actor("admin"), learnerA: actor("learnerA"), learnerB: actor("learnerB") },
-    ids: Object.fromEntries(NAMES.map((name) => [name, `test-${scope}-${name}`])),
+    ids: Object.fromEntries(NAMES.map((name) => [name, fixtureId(scope, name)])),
   };
 }
 

@@ -1,0 +1,23 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "SELECT \"fileKey\" AS \"key!\" FROM \"Course\" WHERE id = $1\n               UNION ALL\n               SELECT f.key FROM \"Lesson\" l JOIN \"Chapter\" c ON c.id = l.\"chapterId\"\n               CROSS JOIN LATERAL (VALUES (l.\"thumbnailKey\"), (l.\"videoKey\")) AS f (key)\n               WHERE c.\"courseId\" = $1 AND f.key IS NOT NULL",
+  "describe": {
+    "columns": [
+      {
+        "ordinal": 0,
+        "name": "key!",
+        "type_info": "Text",
+        "origin": "Expression"
+      }
+    ],
+    "parameters": {
+      "Left": [
+        "Text"
+      ]
+    },
+    "nullable": [
+      null
+    ]
+  },
+  "hash": "f56ed26a1cc3756aa5c2fc6b67d512d0d572fc2222590c478c96c714391b4537"
+}

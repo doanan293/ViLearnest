@@ -37,11 +37,17 @@ impl ScryptHasher {
     }
 
     async fn derive(&self, password: &Password, salt: String) -> Result<String, AppError> {
-        let _slot = self.slots.acquire().await.map_err(AppError::internal)?;
+        let slot = self.slots.clone().acquire_owned().await;
+        let slot = slot.map_err(AppError::internal)?;
         let password = password.clone();
-        spawn_blocking(move || derive_key(&password, &salt))
-            .await
-            .map_err(AppError::internal)?
+        // The slot goes along: the work goes on when the visitor leaves and nobody waits for it.
+        spawn_blocking(move || {
+            let key = derive_key(&password, &salt);
+            drop(slot);
+            key
+        })
+        .await
+        .map_err(AppError::internal)?
     }
 }
 
@@ -127,6 +133,20 @@ mod tests {
             hasher.hash(&password).await.unwrap(),
             hasher.hash(&password).await.unwrap()
         );
+    }
+
+    #[tokio::test]
+    async fn a_visitor_who_leaves_does_not_make_room_for_more_work() {
+        let hasher = ScryptHasher::new();
+        let password = password("correct horse");
+        let mut hash = hasher.hash(&password);
+        tokio::select! {
+            biased;
+            _ = &mut hash => panic!("the hash was ready at once"),
+            () = std::future::ready(()) => {}
+        }
+        drop(hash);
+        assert_eq!(hasher.slots.available_permits(), AT_ONCE - 1);
     }
 
     #[tokio::test]

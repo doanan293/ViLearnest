@@ -1,5 +1,8 @@
 //! What a course is made of.
 
+use super::limits::{
+    DURATION, MAX_SMALL_DESCRIPTION, PRICE, check_document, check_title, filled, is_slug, require,
+};
 use crate::{
     error::AppError,
     ids::{ChapterId, CourseId, LessonId, UserId},
@@ -149,9 +152,6 @@ pub struct Lesson {
     pub course: Course,
 }
 
-/// Whole dollars. Stripe charges at most 999,999.99.
-const MAX_PRICE: i32 = 999_999;
-
 /// What an admin writes about a course.
 #[derive(Clone, Debug, Eq, PartialEq)]
 pub struct CourseDraft {
@@ -173,19 +173,24 @@ impl CourseDraft {
         for (name, value) in [
             ("fileKey", &details.file_key),
             ("category", &details.category),
-            ("slug", &details.slug),
         ] {
-            if value.trim().is_empty() {
-                return Err(invalid_course(&format!("{name} is required")));
-            }
+            require(!value.trim().is_empty(), &format!("{name} is required"))?;
         }
-        if details.price < 0 || details.duration < 0 {
-            return Err(invalid_course("price and duration cannot be negative"));
-        }
-        if details.price > MAX_PRICE {
-            return Err(invalid_course("price is more than Stripe can charge"));
-        }
-        Ok(())
+        check_title(&details.title)?;
+        let is_short = filled(&details.small_description)
+            .all(|text| text.chars().count() <= MAX_SMALL_DESCRIPTION);
+        require(is_short, "the short description is too long")?;
+        let slug = "a slug needs 3 to 100 lowercase letters and digits, with single hyphens";
+        require(is_slug(&details.slug), slug)?;
+        require(
+            PRICE.contains(&details.price),
+            "the price must be 0 to 999999",
+        )?;
+        require(
+            DURATION.contains(&details.duration),
+            "the duration must be 1 to 500 hours",
+        )?;
+        check_document(&self.description)
     }
 }
 
@@ -201,8 +206,8 @@ pub struct NewCourse {
 }
 
 impl NewCourse {
-    /// Fills the required column for a price at Stripe. A name that does not start with `price_`
-    /// means that the checkout uses the price of the course.
+    /// Fills the required column for a price at Stripe. Nothing reads it: a
+    /// checkout always asks for the price of the course.
     #[must_use]
     pub fn placeholder_price_id(&self) -> String {
         format!("mock-price-id-{}", self.id)
@@ -224,17 +229,29 @@ pub struct LessonChanges {
 }
 
 impl LessonChanges {
-    /// Checks that the lesson still has a title afterwards.
+    /// Checks the new texts, and that the lesson still has a title afterwards.
     ///
     /// # Errors
     ///
-    /// `TITLE_REQUIRED`.
+    /// `TITLE_REQUIRED` or `INVALID_COURSE`.
     pub fn check(&self, lesson: &Lesson) -> Result<(), AppError> {
+        check_title(&self.title)?;
+        check_document(&self.description)?;
         require_title(&LocalizedText {
             en: self.title.en.clone().or_else(|| lesson.title.en.clone()),
             vi: self.title.vi.clone().or_else(|| lesson.title.vi.clone()),
         })
     }
+}
+
+/// Checks the title of a new chapter or lesson.
+///
+/// # Errors
+///
+/// `TITLE_REQUIRED` or `INVALID_COURSE`.
+pub fn check_name(title: &LocalizedText) -> Result<(), AppError> {
+    require_title(title)?;
+    check_title(title)
 }
 
 /// Courses, chapters and lessons need a title in at least one language.
@@ -252,10 +269,6 @@ pub fn require_title(title: &LocalizedText) -> Result<(), AppError> {
     }
 }
 
-fn invalid_course(detail: &str) -> AppError {
-    AppError::invalid_input("INVALID_COURSE", detail)
-}
-
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -270,7 +283,7 @@ mod tests {
                 small_description: LocalizedText::default(),
                 file_key: "courses/a.png".to_owned(),
                 price: 0,
-                duration: 0,
+                duration: 1,
                 level: CourseLevel::Beginner,
                 category: "Design".to_owned(),
                 slug: "khoa-hoc".to_owned(),
@@ -288,14 +301,21 @@ mod tests {
     #[test]
     fn a_course_needs_a_title_and_sensible_values() {
         type Break = fn(&mut CourseDetails);
-        let breaks: [(Break, &str); 7] = [
+        let breaks: [(Break, &str); 11] = [
             (|d| d.title.vi = Some(" ".to_owned()), "TITLE_REQUIRED"),
             (|d| d.file_key.clear(), "INVALID_COURSE"),
             (|d| d.category = " ".to_owned(), "INVALID_COURSE"),
             (|d| d.slug.clear(), "INVALID_COURSE"),
             (|d| d.price = -1, "INVALID_COURSE"),
             (|d| d.price = 1_000_000, "INVALID_COURSE"),
-            (|d| d.duration = -1, "INVALID_COURSE"),
+            (|d| d.duration = 0, "INVALID_COURSE"),
+            (|d| d.duration = 501, "INVALID_COURSE"),
+            (|d| d.slug = "c/c++".to_owned(), "INVALID_COURSE"),
+            (|d| d.title.vi = Some("ab".to_owned()), "INVALID_COURSE"),
+            (
+                |d| d.small_description.en = Some("a".repeat(201)),
+                "INVALID_COURSE",
+            ),
         ];
         for (break_it, code) in breaks {
             let mut draft = draft();

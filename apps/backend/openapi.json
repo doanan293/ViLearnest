@@ -4005,7 +4005,9 @@
           },
           "duration": {
             "type": "integer",
-            "format": "int32"
+            "format": "int32",
+            "maximum": 500,
+            "minimum": 1
           },
           "fileKey": {
             "type": "string"
@@ -4015,22 +4017,28 @@
           },
           "price": {
             "type": "integer",
-            "format": "int32"
+            "format": "int32",
+            "maximum": 999999,
+            "minimum": 0
           },
           "slug": {
-            "type": "string"
+            "type": "string",
+            "maxLength": 100,
+            "minLength": 3
           },
           "smallDescriptionEn": {
             "type": [
               "string",
               "null"
-            ]
+            ],
+            "maxLength": 200
           },
           "smallDescriptionVi": {
             "type": [
               "string",
               "null"
-            ]
+            ],
+            "maxLength": 200
           },
           "status": {
             "$ref": "#/components/schemas/CourseStatus"
@@ -4039,13 +4047,15 @@
             "type": [
               "string",
               "null"
-            ]
+            ],
+            "maxLength": 100
           },
           "titleVi": {
             "type": [
               "string",
               "null"
-            ]
+            ],
+            "maxLength": 100
           }
         },
         "additionalProperties": false
@@ -4475,13 +4485,15 @@
             "type": [
               "string",
               "null"
-            ]
+            ],
+            "maxLength": 100
           },
           "nameVi": {
             "type": [
               "string",
               "null"
-            ]
+            ],
+            "maxLength": 100
           }
         },
         "additionalProperties": false
@@ -4563,6 +4575,8 @@
               "EMAIL_NOT_VERIFIED",
               "ENROLLMENT_NOT_FOUND",
               "FILE_EMPTY",
+              "FILE_IN_USE",
+              "FILE_MISSING",
               "FILE_NOT_YOURS",
               "FILE_TOO_LARGE",
               "FILE_TYPE_NOT_ALLOWED",

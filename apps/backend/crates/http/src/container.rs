@@ -16,9 +16,10 @@ use backend_application::{
         verify_email::VerifyEmail,
     },
     courses::{
-        create_chapter::CreateChapter, create_course::CreateCourse, create_lesson::CreateLesson,
-        delete_chapter::DeleteChapter, delete_course::DeleteCourse, delete_lesson::DeleteLesson,
-        get_admin_course::GetAdminCourse, get_admin_lesson::GetAdminLesson, get_course::GetCourse,
+        CourseFiles, create_chapter::CreateChapter, create_course::CreateCourse,
+        create_lesson::CreateLesson, delete_chapter::DeleteChapter, delete_course::DeleteCourse,
+        delete_lesson::DeleteLesson, get_admin_course::GetAdminCourse,
+        get_admin_lesson::GetAdminLesson, get_course::GetCourse,
         list_admin_courses::ListAdminCourses, list_courses::ListCourses,
         list_recent_courses::ListRecentCourses, reorder_chapters::ReorderChapters,
         reorder_lessons::ReorderLessons, update_course::UpdateCourse, update_lesson::UpdateLesson,
@@ -51,6 +52,7 @@ use backend_domain::{
     storage::ports::FileStorage,
 };
 use backend_infra::{
+    cleaner::UnusedFileCleaner,
     email::{
         log_sender::LogSender,
         smtp_sender::{SmtpSender, resend},
@@ -191,7 +193,7 @@ impl Container {
         let limiter = RateLimiter::new().ok_or("the rate limit is not valid")?;
         Ok(Self {
             clock: adapters.clock.clone(),
-            courses: Courses::new(&adapters.pool),
+            courses: Courses::new(&adapters),
             learning: Learning::new(&adapters.pool),
             enrollments: Enrollments::new(&adapters),
             profiles: Profiles::new(&adapters),
@@ -278,7 +280,9 @@ pub struct Courses {
 }
 
 impl Courses {
-    fn new(pool: &PgPool) -> Self {
+    fn new(adapters: &Adapters) -> Self {
+        let pool = &adapters.pool;
+        let files = CourseFiles::new(adapters.files.clone(), file_cleaner(adapters));
         let reader = Arc::new(PgCourseReader::new(pool.clone()));
         let writer = Arc::new(PgCourseWriter::new(pool.clone()));
         let ids = Arc::new(UuidGenerator);
@@ -289,15 +293,15 @@ impl Courses {
             list_recent_courses: ListRecentCourses::new(reader.clone()),
             get_admin_course: GetAdminCourse::new(reader.clone()),
             create_course: CreateCourse::new(reader.clone(), writer.clone(), ids.clone()),
-            update_course: UpdateCourse::new(reader.clone(), writer.clone()),
-            delete_course: DeleteCourse::new(writer.clone()),
+            update_course: UpdateCourse::new(reader.clone(), writer.clone(), files.clone()),
+            delete_course: DeleteCourse::new(writer.clone(), files.clone()),
             create_chapter: CreateChapter::new(writer.clone(), ids.clone()),
-            delete_chapter: DeleteChapter::new(writer.clone()),
+            delete_chapter: DeleteChapter::new(writer.clone(), files.clone()),
             reorder_chapters: ReorderChapters::new(writer.clone()),
             get_admin_lesson: GetAdminLesson::new(reader.clone()),
             create_lesson: CreateLesson::new(writer.clone(), ids),
-            delete_lesson: DeleteLesson::new(writer.clone()),
-            update_lesson: UpdateLesson::new(reader, writer.clone()),
+            delete_lesson: DeleteLesson::new(writer.clone(), files.clone()),
+            update_lesson: UpdateLesson::new(reader, writer.clone(), files),
             reorder_lessons: ReorderLessons::new(writer),
         }
     }
@@ -384,7 +388,11 @@ impl Profiles {
         let profiles = Arc::new(PgProfileRepository::new(adapters.pool.clone()));
         Self {
             get_profile: GetProfile::new(profiles.clone()),
-            update_profile: UpdateProfile::new(profiles.clone(), adapters.clock.clone()),
+            update_profile: UpdateProfile::new(
+                profiles.clone(),
+                adapters.clock.clone(),
+                file_cleaner(adapters),
+            ),
             list_users: ListUsers::new(profiles),
         }
     }
@@ -426,6 +434,11 @@ impl Dashboard {
             get_enrollment_stats: GetEnrollmentStats::new(reader, adapters.clock.clone()),
         }
     }
+}
+
+fn file_cleaner(adapters: &Adapters) -> Arc<UnusedFileCleaner> {
+    let usage = Arc::new(PgStorageUsage::new(adapters.pool.clone()));
+    Arc::new(UnusedFileCleaner::new(adapters.files.clone(), usage))
 }
 
 fn file_storage(settings: &Settings) -> S3Storage {

@@ -6,12 +6,14 @@ use sqlx::PgPool;
 
 use crate::support::{Api, Browser};
 
+/// Descriptions are documents of the editor.
+const LONG: &str = r#"{"type":"doc","content":[{"type":"text","text":"Long"}]}"#;
 const COURSES: &str = "/api/v1/admin/courses";
 
 fn course(slug: &str) -> Value {
     json!({
         "titleEn": "Rust", "titleVi": "Rust cho người mới", "smallDescriptionEn": "Short",
-        "descriptionEn": "Long", "fileKey": "courses/rust.png", "price": 99, "duration": 10,
+        "descriptionEn": LONG, "fileKey": "courses/rust.png", "price": 99, "duration": 10,
         "level": "Beginner", "category": "Development", "slug": slug, "status": "Published",
     })
 }
@@ -107,7 +109,7 @@ async fn visitors_see_published_courses_without_their_contents(pool: PgPool) {
     let page = page.expect(StatusCode::OK).body;
     assert_eq!(
         (&page["title"], &page["description"]),
-        (&json!("Rust"), &json!("Long"))
+        (&json!("Rust"), &json!(LONG))
     );
     assert!(
         !keys(&page)
@@ -214,14 +216,14 @@ async fn an_admin_edits_a_course(pool: PgPool) {
         .expect_problem(409, "COURSE_SLUG_TAKEN");
 
     let lesson = format!("/api/v1/admin/lessons/{}", school.lessons[0]);
-    let change = json!({ "nameEn": "One", "descriptionVi": "Chữ", "videoKey": "courses/a.mp4" });
+    let change = json!({ "nameEn": "One", "descriptionVi": LONG, "videoKey": "courses/a.mp4" });
     let answer = admin.request(Method::PUT, &lesson, change).await;
     let body = answer.expect(StatusCode::OK).body;
     assert_eq!(
         body,
         json!({
             "id": school.lessons[0], "chapterId": school.chapter, "title": "One",
-            "titleEn": "One", "titleVi": "Một", "descriptionEn": null, "descriptionVi": "Chữ",
+            "titleEn": "One", "titleVi": "Một", "descriptionEn": null, "descriptionVi": LONG,
             "thumbnailKey": null, "videoKey": "courses/a.mp4", "position": 1,
         })
     );
@@ -290,6 +292,7 @@ async fn unknown_and_impossible_values_are_refused(pool: PgPool) {
     for (field, code) in [
         ("titleEn", "TITLE_REQUIRED"),
         ("category", "INVALID_COURSE"),
+        ("slug", "INVALID_COURSE"),
     ] {
         let mut body = course("new");
         body["titleVi"] = Value::Null;

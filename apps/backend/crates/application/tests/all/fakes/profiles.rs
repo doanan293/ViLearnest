@@ -12,7 +12,7 @@ use backend_domain::{
         profile::{ProfileUpdate, UserProfile},
     },
     storage::{
-        ports::{FileStorage, StorageUsage},
+        ports::{FileCleaner, FileStorage, StorageUsage},
         upload::UploadPlan,
     },
 };
@@ -61,10 +61,11 @@ impl ProfileRepository for FakeProfiles {
     }
 }
 
-/// Remembers what was deleted. `used` are the files of courses.
+/// Remembers what was deleted. `used` are the files of courses, `missing` those that are gone.
 #[derive(Default)]
 pub(crate) struct FakeFiles {
     pub(crate) used: HashSet<String>,
+    pub(crate) missing: HashSet<String>,
     pub(crate) deleted: Mutex<Vec<String>>,
 }
 
@@ -72,6 +73,10 @@ pub(crate) struct FakeFiles {
 impl FileStorage for FakeFiles {
     async fn sign_upload(&self, plan: &UploadPlan) -> Result<Url, AppError> {
         Url::parse(&format!("https://files.example/{}", plan.key)).map_err(AppError::internal)
+    }
+
+    async fn exists(&self, key: &str) -> Result<bool, AppError> {
+        Ok(!self.missing.contains(key))
     }
 
     async fn delete(&self, key: &str) -> Result<(), AppError> {
@@ -84,5 +89,12 @@ impl FileStorage for FakeFiles {
 impl StorageUsage for FakeFiles {
     async fn is_used_by_course_or_lesson(&self, key: &str) -> Result<bool, AppError> {
         Ok(self.used.contains(key))
+    }
+}
+
+#[async_trait]
+impl FileCleaner for FakeFiles {
+    async fn clean(&self, keys: &[String]) {
+        self.deleted.lock().unwrap().extend_from_slice(keys);
     }
 }

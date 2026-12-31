@@ -85,6 +85,20 @@ async fn deleting_names_the_file() {
 }
 
 #[tokio::test]
+async fn a_missing_file_is_not_a_failure() {
+    for (status, expected) in [
+        (StatusCode::OK, Ok(true)),
+        (StatusCode::NOT_FOUND, Ok(false)),
+        (StatusCode::BAD_REQUEST, Err("STORAGE_UNAVAILABLE")),
+    ] {
+        let (address, seen) = serve(status).await;
+        let found = storage(Some(&address)).exists("courses/a.png").await;
+        assert_eq!(found.map_err(|error| error.code), expected);
+        assert!(seen.lock().unwrap()[0].starts_with("HEAD /media/courses/a.png"));
+    }
+}
+
+#[tokio::test]
 async fn a_refusal_is_not_our_fault() {
     let (address, _) = serve(StatusCode::FORBIDDEN).await;
     let error = storage(Some(&address)).delete("a").await.unwrap_err();

@@ -56,10 +56,11 @@ pub fn markdown_to_document(markdown: &str) -> String {
     };
     let mut nodes: Vec<Value> = Vec::new();
     for block in body.split("\n\n").map(str::trim) {
-        match heading(block) {
-            Some(node) => nodes.push(node),
-            None => nodes.extend(block.lines().filter_map(paragraph)),
-        }
+        nodes.extend(
+            block
+                .lines()
+                .filter_map(|line| heading(line).or_else(|| paragraph(line))),
+        );
     }
     if nodes.is_empty() {
         nodes.push(json!({ "type": "paragraph" }));
@@ -67,8 +68,8 @@ pub fn markdown_to_document(markdown: &str) -> String {
     json!({ "type": "doc", "content": nodes }).to_string()
 }
 
-fn heading(block: &str) -> Option<Value> {
-    let (marks, text) = block.split_once(' ')?;
+fn heading(line: &str) -> Option<Value> {
+    let (marks, text) = line.split_once(' ')?;
     let is_heading = marks.chars().all(|mark| mark == '#') && marks.len() <= LARGEST_HEADING;
     is_heading.then(|| {
         json!({
@@ -129,7 +130,8 @@ mod tests {
 
     #[test]
     fn markdown_becomes_a_document_without_its_title() {
-        let document = markdown_to_document("# Title\n\nHello\nyou\n\n## Part\n\n- one\n* two\n");
+        let document =
+            markdown_to_document("# Title\n\nHello\nyou\n\n## Part\nRight below\n\n- one\n* two\n");
         let texts: Value = serde_json::from_str(&document).unwrap();
         let nodes = texts["content"].as_array().unwrap();
         let seen: Vec<_> = nodes
@@ -143,6 +145,7 @@ mod tests {
             ("paragraph", "Hello"),
             ("paragraph", "you"),
             ("heading", "Part"),
+            ("paragraph", "Right below"),
             ("paragraph", "• one"),
             ("paragraph", "• two"),
         ];

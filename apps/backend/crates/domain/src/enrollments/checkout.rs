@@ -14,11 +14,9 @@ pub const LONGEST_PAYMENT_DAYS: i32 = 14;
 pub struct CheckoutRequest {
     /// The learner at the provider.
     pub customer_id: String,
-    /// The price at the provider, for courses that have one there.
-    pub price_id: Option<String>,
-    /// What the provider shows, when there is no `price_id`.
+    /// What the provider shows.
     pub title: String,
-    /// The price in cents, when there is no `price_id`.
+    /// The price in cents.
     pub amount_minor: i64,
     /// Who pays.
     pub user_id: UserId,
@@ -103,6 +101,8 @@ pub enum Activation {
     AlreadyActive,
     /// Another checkout had already given access.
     PaidTwice,
+    /// This checkout gave access once, but the course was taken away again.
+    TakenAway,
     /// This learner has no such enrollment for this course.
     Missing,
 }
@@ -136,12 +136,6 @@ pub enum UnusedReason {
     EnrollmentMissing,
     /// It does not say what it was for, or names another learner than the provider does.
     NotOurs,
-}
-
-/// The price of a course at the provider, if the stored text is one and not a placeholder.
-#[must_use]
-pub fn real_price_id(stored: &str) -> Option<&str> {
-    Some(stored).filter(|id| id.starts_with("price_"))
 }
 
 #[cfg(test)]
@@ -192,11 +186,5 @@ mod tests {
         ] {
             assert_eq!(incomplete.into_paid().unwrap_err().code, "CHECKOUT_INVALID");
         }
-    }
-
-    #[test]
-    fn a_placeholder_is_not_a_price() {
-        assert_eq!(real_price_id("price_1"), Some("price_1"));
-        assert_eq!(real_price_id("mock-price-id-rust"), None);
     }
 }

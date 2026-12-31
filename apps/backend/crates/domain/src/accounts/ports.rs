@@ -84,7 +84,7 @@ pub trait UserRepository: Send + Sync {
 #[async_trait]
 pub trait CodeRepository: Send + Sync {
     /// Stores a code in place of the earlier one. Returns `false` and changes nothing when that one
-    /// is younger than `RESEND_WAIT`.
+    /// is younger than `RESEND_WAIT`, or the address got `MAX_CODES` lately.
     async fn save(
         &self,
         email: &Email,

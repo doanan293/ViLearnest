@@ -49,7 +49,7 @@ impl ConfirmCheckout {
             return Err(checkout_not_yours());
         }
         match self.activator.activate(&paid).await? {
-            Activation::Missing => Err(enrollment_not_found()),
+            Activation::Missing | Activation::TakenAway => Err(enrollment_not_found()),
             Activation::Activated | Activation::AlreadyActive | Activation::PaidTwice => Ok(()),
         }
     }

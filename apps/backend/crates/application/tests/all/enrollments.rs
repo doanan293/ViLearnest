@@ -135,24 +135,14 @@ async fn a_paid_course_leads_to_a_checkout_in_the_buyers_language() {
         (shop.status(), shop.enrollments.only().amount_minor),
         (EnrollmentStatus::Pending, 9900)
     );
-    *shop.enrollments.price_id.lock().unwrap() = Some("price_1".to_owned());
     shop.enroll(Locale::En).await.unwrap();
     let requests = shop.stripe.requests.lock().unwrap();
     assert_eq!(
         (requests[0].title.as_str(), requests[0].amount_minor),
         ("Rust (vi)", 9900)
     );
-    assert_eq!(
-        (
-            requests[0].price_id.as_deref(),
-            requests[0].customer_id.as_str()
-        ),
-        (None, "cus_1")
-    );
-    assert_eq!(
-        (requests[1].title.as_str(), requests[1].price_id.as_deref()),
-        ("Rust", Some("price_1"))
-    );
+    assert_eq!(requests[0].customer_id, "cus_1");
+    assert_eq!(requests[1].title, "Rust");
     // The second time the learner is known.
     let customers = shop.stripe.customers.lock().unwrap();
     assert_eq!(*customers, [("an@example.com".to_owned(), "an".to_owned())]);

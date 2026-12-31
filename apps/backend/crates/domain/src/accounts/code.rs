@@ -8,6 +8,11 @@ pub const MAX_ATTEMPTS: i32 = 3;
 /// How long an address waits for its next code. It limits the mail that others can cause, and the
 /// guesses, because each code brings new attempts.
 pub const RESEND_WAIT: Duration = Duration::minutes(1);
+/// How many codes an address gets in `COUNTED_FOR`, for each purpose. Otherwise somebody with many
+/// computers could guess all day.
+pub const MAX_CODES: i32 = 10;
+/// See `MAX_CODES`.
+pub const COUNTED_FOR: Duration = Duration::days(1);
 const LIFETIME: Duration = Duration::minutes(5);
 const CODE_HTML: &str = include_str!("code-email.html");
 
@@ -48,6 +53,12 @@ impl StoredCode {
     #[must_use]
     pub fn end_from(now: OffsetDateTime) -> OffsetDateTime {
         now + LIFETIME
+    }
+
+    /// When it was sent.
+    #[must_use]
+    pub fn sent_at(&self) -> OffsetDateTime {
+        self.expires_at - LIFETIME
     }
 
     /// Whether the code with `code_hash` opens this one at `now`.

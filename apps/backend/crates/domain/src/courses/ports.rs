@@ -38,7 +38,8 @@ pub trait LessonReader: Send + Sync {
     async fn find(&self, id: &LessonId) -> Result<Option<Lesson>, AppError>;
 }
 
-/// Changes courses. `false` and `None` mean that the thing to change does not exist.
+/// Changes courses. `false` and `None` mean that the thing to change does not exist. Deleting returns
+/// the files that were in it.
 #[async_trait]
 pub trait CourseWriter: Send + Sync {
     /// Adds a course. Fails with `COURSE_SLUG_TAKEN` when another one has the slug.
@@ -49,7 +50,7 @@ pub trait CourseWriter: Send + Sync {
 
     /// Removes a course with its chapters and lessons. Fails with `COURSE_HAS_ENROLLMENTS` when
     /// somebody has it or is about to pay for it.
-    async fn delete(&self, id: &CourseId) -> Result<bool, AppError>;
+    async fn delete(&self, id: &CourseId) -> Result<Option<Vec<String>>, AppError>;
 
     /// Adds a chapter after the others and returns its position.
     async fn add_chapter(
@@ -60,7 +61,7 @@ pub trait CourseWriter: Send + Sync {
     ) -> Result<Option<i32>, AppError>;
 
     /// Removes a chapter with its lessons.
-    async fn delete_chapter(&self, id: &ChapterId) -> Result<bool, AppError>;
+    async fn delete_chapter(&self, id: &ChapterId) -> Result<Option<Vec<String>>, AppError>;
 
     /// Moves chapters, all or none, after `validate_order` against the locked rows.
     async fn reorder_chapters(
@@ -82,7 +83,7 @@ pub trait CourseWriter: Send + Sync {
     -> Result<bool, AppError>;
 
     /// Removes a lesson.
-    async fn delete_lesson(&self, id: &LessonId) -> Result<bool, AppError>;
+    async fn delete_lesson(&self, id: &LessonId) -> Result<Option<Vec<String>>, AppError>;
 
     /// Moves lessons like `reorder_chapters`.
     async fn reorder_lessons(

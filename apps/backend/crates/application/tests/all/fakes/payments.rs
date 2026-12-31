@@ -21,7 +21,6 @@ use url::Url;
 #[derive(Default)]
 pub(crate) struct FakeEnrollments {
     pub(crate) rows: Mutex<Vec<(Enrollment, Option<String>)>>,
-    pub(crate) price_id: Mutex<Option<String>>,
     customer: Mutex<Option<String>>,
 }
 
@@ -98,10 +97,6 @@ impl EnrollmentRepository for FakeEnrollments {
 
     async fn list_active_courses(&self, _: &UserId) -> Result<Vec<EnrolledCourse>, AppError> {
         Ok(Vec::new())
-    }
-
-    async fn stored_price_id(&self, _: &CourseId) -> Result<Option<String>, AppError> {
-        Ok(self.price_id.lock().unwrap().clone())
     }
 }
 

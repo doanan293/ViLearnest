@@ -61,10 +61,9 @@ impl SendCode {
         let message = EmailMessage::with_code(purpose, &code);
         let sent = self.sender.send(&email, &message).await;
         if sent.is_err() {
-            // Nobody got this code, so the next request need not wait.
-            self.codes
-                .consume(&email, purpose, &stored.code_hash)
-                .await?;
+            // Nobody got this code, so the next request need not wait. When this fails too, the mail
+            // is still what the user has to know about.
+            drop(self.codes.consume(&email, purpose, &stored.code_hash).await);
         }
         sent
     }

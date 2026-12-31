@@ -37,8 +37,8 @@ async fn two_uploads_of_one_file_get_different_keys() {
     assert_eq!(error.code, "ADMIN_REQUIRED");
 }
 
-/// Tries to delete `key` when the current picture of `an` is `image`.
-async fn delete(actor: &Actor, image: &str, key: &str) -> bool {
+/// Tries to delete `key` when the current picture of `an` is `image`. Returns the code of the answer.
+async fn delete(actor: &Actor, image: &str, key: &str) -> &'static str {
     let files = Arc::new(FakeFiles {
         used: HashSet::from(["uploads/shared.png".to_owned()]),
         ..FakeFiles::default()
@@ -48,35 +48,40 @@ async fn delete(actor: &Actor, image: &str, key: &str) -> bool {
         .execute(actor, key)
         .await;
     let is_deleted = *files.deleted.lock().unwrap() == [key];
-    match result {
-        Ok(()) => assert!(is_deleted),
-        Err(error) => assert_eq!((error.code, is_deleted), ("FILE_NOT_YOURS", false)),
-    }
-    is_deleted
+    assert_eq!(is_deleted, result.is_ok());
+    result.map_or_else(|error| error.code, |()| "OK")
 }
 
 #[tokio::test]
 async fn learners_delete_only_their_own_pictures() {
     let learner = actor("an", Role::User);
-    assert!(delete(&learner, "", "avatars/an/1.png").await);
-    assert!(delete(&learner, "uploads/me.png", "uploads/me.png").await);
+    for (image, key) in [
+        ("", "avatars/an/1.png"),
+        ("uploads/me.png", "uploads/me.png"),
+    ] {
+        assert_eq!(delete(&learner, image, key).await, "OK", "{key}");
+    }
     for (image, key) in [
         ("", "avatars/bo/1.png"),
         ("", "avatars/an-evil/1.png"),
         ("courses/1.png", "courses/1.png"),
         ("uploads/me.png", "uploads/other.png"),
-        ("uploads/shared.png", "uploads/shared.png"),
     ] {
-        assert!(!delete(&learner, image, key).await, "{key}");
+        let code = delete(&learner, image, key).await;
+        assert_eq!(code, "FILE_NOT_YOURS", "{key}");
     }
+    let shared = "uploads/shared.png";
+    assert_eq!(delete(&learner, shared, shared).await, "FILE_IN_USE");
 }
 
 #[tokio::test]
-async fn admins_delete_any_file() {
+async fn admins_delete_any_file_that_is_not_in_use() {
     let admin = actor("bo", Role::Admin);
-    for key in ["avatars/an/1.png", "courses/1.png", "uploads/shared.png"] {
-        assert!(delete(&admin, "", key).await, "{key}");
+    for key in ["avatars/an/1.png", "courses/1.png"] {
+        assert_eq!(delete(&admin, "", key).await, "OK", "{key}");
     }
+    let used = delete(&admin, "", "uploads/shared.png").await;
+    assert_eq!(used, "FILE_IN_USE");
 }
 
 #[tokio::test]

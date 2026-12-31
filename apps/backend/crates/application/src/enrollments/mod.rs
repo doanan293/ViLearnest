@@ -49,7 +49,7 @@ impl CheckoutActivator {
         let activation = self.enrollments.activate(paid).await?;
         let customer = Some(paid.customer_id.clone());
         match activation {
-            Activation::Activated | Activation::AlreadyActive => {}
+            Activation::Activated | Activation::AlreadyActive | Activation::TakenAway => {}
             Activation::PaidTwice => self.alert(&paid.id, customer, UnusedReason::PaidTwice),
             Activation::Missing => self.alert(&paid.id, customer, UnusedReason::EnrollmentMissing),
         }

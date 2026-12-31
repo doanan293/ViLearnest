@@ -124,11 +124,13 @@ impl EnrollmentRepository for PgEnrollmentRepository {
             }
             Some(EnrollmentStatus::Active) => return Ok(Activation::PaidTwice),
             Some(EnrollmentStatus::Pending) => {}
+            Some(EnrollmentStatus::Cancelled) if is_used => return Ok(Activation::TakenAway),
             Some(EnrollmentStatus::Cancelled) | None => return Ok(Activation::Missing),
         }
         sqlx::query!(
             r#"UPDATE "Enrollment"
-               SET status = 'Active', "amountMinor" = $2, "checkoutId" = $3
+               SET status = 'Active', "amountMinor" = $2, "checkoutId" = $3,
+                   "activatedAt" = now()
                WHERE id = $1"#,
             checkout.enrollment_id.as_str(),
             column(checkout.amount_minor)?,
@@ -144,10 +146,10 @@ impl EnrollmentRepository for PgEnrollmentRepository {
     async fn activate_free(&self, user: &UserId, course: &CourseId) -> Result<(), AppError> {
         sqlx::query!(
             r#"INSERT INTO "Enrollment" AS e
-                   (id, "userId", "courseId", "amountMinor", status)
-               VALUES (gen_random_uuid()::text, $1, $2, 0, 'Active')
+                   (id, "userId", "courseId", "amountMinor", status, "activatedAt")
+               VALUES (gen_random_uuid()::text, $1, $2, 0, 'Active', now())
                ON CONFLICT ("userId", "courseId") DO UPDATE
-               SET "amountMinor" = 0, status = 'Active'
+               SET "amountMinor" = 0, status = 'Active', "activatedAt" = now()
                WHERE e.status <> 'Active'"#,
             user.as_str(),
             course.as_str()
@@ -188,15 +190,5 @@ impl EnrollmentRepository for PgEnrollmentRepository {
             })
         });
         Ok(enrolled.collect())
-    }
-
-    async fn stored_price_id(&self, course: &CourseId) -> Result<Option<String>, AppError> {
-        sqlx::query_scalar!(
-            r#"SELECT "stripePriceId" FROM "Course" WHERE id = $1"#,
-            course.as_str()
-        )
-        .fetch_optional(&self.pool)
-        .await
-        .map_err(database_error)
     }
 }

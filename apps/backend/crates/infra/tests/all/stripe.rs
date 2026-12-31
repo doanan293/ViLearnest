@@ -95,10 +95,9 @@ async fn start(answers: &[(u16, &'static str)]) -> (Stripe, Server) {
     (stripe(&address), server)
 }
 
-fn request(price_id: Option<&str>) -> CheckoutRequest {
+fn request() -> CheckoutRequest {
     CheckoutRequest {
         customer_id: "cus_1".to_owned(),
-        price_id: price_id.map(str::to_owned),
         title: "Rust & Axum".to_owned(),
         amount_minor: 4900,
         user_id: UserId::new("u"),
@@ -140,10 +139,10 @@ async fn a_customer_is_created_like_the_official_library_does() {
 }
 
 #[tokio::test]
-async fn a_checkout_sells_a_known_price_or_a_named_amount() {
+async fn a_checkout_asks_for_the_price_of_the_course() {
     let (stripe, server) = start(&[(200, SESSION), (200, SESSION)]).await;
-    for price in [Some("price_1"), None] {
-        let url = stripe.create_checkout(&request(price)).await.unwrap();
+    for _ in 0..2 {
+        let url = stripe.create_checkout(&request()).await.unwrap();
         assert_eq!(url.as_str(), "https://pay.example/cs_1");
     }
     let common = [
@@ -159,7 +158,6 @@ async fn a_checkout_sells_a_known_price_or_a_named_amount() {
         ("metadata[courseId]", "c"),
         ("metadata[enrollmentId]", "e"),
     ];
-    let known = [("line_items[0][price]", "price_1")];
     let named = [
         ("line_items[0][price_data][currency]", "usd"),
         (
@@ -170,8 +168,7 @@ async fn a_checkout_sells_a_known_price_or_a_named_amount() {
     ];
     let seen = server.seen.lock().unwrap();
     assert_eq!(seen[0].line, "POST /v1/checkout/sessions");
-    assert_eq!(seen[0].fields, fields(&[&common[..], &known].concat()));
-    assert_eq!(seen[1].fields, fields(&[&common[..], &named].concat()));
+    assert_eq!(seen[0].fields, fields(&[&common[..], &named].concat()));
     let key = |index: usize| seen[index].headers["idempotency-key"].clone();
     assert_ne!(key(0), key(1));
 }
@@ -179,8 +176,8 @@ async fn a_checkout_sells_a_known_price_or_a_named_amount() {
 #[tokio::test]
 async fn a_stumble_is_retried_once_with_the_same_key() {
     let (stripe, server) = start(&[(500, ""), (200, SESSION), (503, ""), (503, "")]).await;
-    stripe.create_checkout(&request(None)).await.unwrap();
-    let error = stripe.create_checkout(&request(None)).await.unwrap_err();
+    stripe.create_checkout(&request()).await.unwrap();
+    let error = stripe.create_checkout(&request()).await.unwrap_err();
     assert_eq!(error.code, "PAYMENT_UNAVAILABLE");
     let seen = server.seen.lock().unwrap();
     assert_eq!(seen.len(), 4);

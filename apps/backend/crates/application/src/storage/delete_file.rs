@@ -7,7 +7,7 @@ use backend_domain::{
     error::AppError,
     profiles::ports::ProfileRepository,
     storage::{
-        access::{file_not_yours, is_legacy_upload, is_own_avatar},
+        access::{file_in_use, file_not_yours, is_legacy_upload, is_own_avatar},
         ports::{FileStorage, StorageUsage},
     },
 };
@@ -33,12 +33,12 @@ impl DeleteFile {
         }
     }
 
-    /// Deletes the file. Admins may delete any.
+    /// Deletes the file. Admins may delete any that is not in use.
     ///
     /// # Errors
     ///
     /// `VALIDATION_ERROR` for an empty key, because storage could take it for the whole bucket;
-    /// `FILE_NOT_YOURS`.
+    /// `FILE_NOT_YOURS`; `FILE_IN_USE`.
     pub async fn execute(&self, actor: &Actor, key: &str) -> Result<(), AppError> {
         if key.trim().is_empty() {
             return Err(AppError::invalid_input(
@@ -49,11 +49,13 @@ impl DeleteFile {
         let is_allowed = actor.require_admin().is_ok()
             || is_own_avatar(key, &actor.user_id)
             || self.is_own_legacy_picture(actor, key).await?;
-        if is_allowed {
-            self.files.delete(key).await
-        } else {
-            Err(file_not_yours())
+        if !is_allowed {
+            return Err(file_not_yours());
         }
+        if self.usage.is_used_by_course_or_lesson(key).await? {
+            return Err(file_in_use());
+        }
+        self.files.delete(key).await
     }
 
     /// Old pictures lie in one folder with old course files, so the name alone says nothing.
@@ -62,7 +64,6 @@ impl DeleteFile {
             return Ok(false);
         }
         let user = self.profiles.find(&actor.user_id).await?;
-        let is_current = user.is_some_and(|user| user.image.as_deref() == Some(key));
-        Ok(is_current && !self.usage.is_used_by_course_or_lesson(key).await?)
+        Ok(user.is_some_and(|user| user.image.as_deref() == Some(key)))
     }
 }

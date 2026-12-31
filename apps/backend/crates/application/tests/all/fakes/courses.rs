@@ -123,11 +123,10 @@ impl CourseWriter for FakeCourses {
             .is_some())
     }
 
-    async fn delete(&self, id: &CourseId) -> Result<bool, AppError> {
+    async fn delete(&self, id: &CourseId) -> Result<Option<Vec<String>>, AppError> {
         let mut outlines = self.outlines();
-        let before = outlines.len();
-        outlines.retain(|outline| outline.course.id != *id);
-        Ok(outlines.len() < before)
+        let place = outlines.iter().position(|outline| outline.course.id == *id);
+        Ok(place.map(|place| vec![outlines.remove(place).course.details.file_key]))
     }
 
     async fn add_chapter(
@@ -153,14 +152,14 @@ impl CourseWriter for FakeCourses {
         }))
     }
 
-    async fn delete_chapter(&self, id: &ChapterId) -> Result<bool, AppError> {
+    async fn delete_chapter(&self, id: &ChapterId) -> Result<Option<Vec<String>>, AppError> {
         let mut outlines = self.outlines();
         let mut chapters = outlines.iter().flat_map(|outline| &outline.chapters);
         let is_known = chapters.any(|chapter| chapter.id == *id);
         for outline in outlines.iter_mut() {
             outline.chapters.retain(|chapter| chapter.id != *id);
         }
-        Ok(is_known)
+        Ok(is_known.then(Vec::new))
     }
 
     async fn reorder_chapters(
@@ -248,12 +247,18 @@ impl CourseWriter for FakeCourses {
         Ok(true)
     }
 
-    async fn delete_lesson(&self, id: &LessonId) -> Result<bool, AppError> {
+    async fn delete_lesson(&self, id: &LessonId) -> Result<Option<Vec<String>>, AppError> {
         self.calls.fetch_add(1, Ordering::Relaxed);
         let mut lessons = self.lessons.lock().unwrap();
-        let before = lessons.len();
-        lessons.retain(|lesson| lesson.id != *id);
-        Ok(lessons.len() < before)
+        let place = lessons.iter().position(|lesson| lesson.id == *id);
+        Ok(place.map(|place| {
+            let Lesson {
+                thumbnail_key,
+                video_key,
+                ..
+            } = lessons.remove(place);
+            [thumbnail_key, video_key].into_iter().flatten().collect()
+        }))
     }
 
     async fn reorder_lessons(

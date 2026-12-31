@@ -1,0 +1,16 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "UPDATE \"Enrollment\"\n               SET status = 'Active', \"amountMinor\" = $2, \"checkoutId\" = $3,\n                   \"activatedAt\" = now()\n               WHERE id = $1",
+  "describe": {
+    "columns": [],
+    "parameters": {
+      "Left": [
+        "Text",
+        "Int4",
+        "Text"
+      ]
+    },
+    "nullable": []
+  },
+  "hash": "c8450ce619a5b87a486545ab56d6b0fca946b579680fe0ff140af2d93ebc6600"
+}

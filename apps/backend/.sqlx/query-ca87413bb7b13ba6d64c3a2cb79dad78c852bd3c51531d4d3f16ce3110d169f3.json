@@ -1,0 +1,15 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "INSERT INTO \"Enrollment\" AS e\n                   (id, \"userId\", \"courseId\", \"amountMinor\", status, \"activatedAt\")\n               VALUES (gen_random_uuid()::text, $1, $2, 0, 'Active', now())\n               ON CONFLICT (\"userId\", \"courseId\") DO UPDATE\n               SET \"amountMinor\" = 0, status = 'Active', \"activatedAt\" = now()\n               WHERE e.status <> 'Active'",
+  "describe": {
+    "columns": [],
+    "parameters": {
+      "Left": [
+        "Text",
+        "Text"
+      ]
+    },
+    "nullable": []
+  },
+  "hash": "ca87413bb7b13ba6d64c3a2cb79dad78c852bd3c51531d4d3f16ce3110d169f3"
+}
