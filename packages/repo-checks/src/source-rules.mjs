@@ -5,7 +5,8 @@ const RUST_ESCAPE = /^\s*#!?\[(?:cfg_attr\(.*)?(?:allow|expect)\(/;
 const RUST_STATIC = /^\s*(?:pub(?:\([^)]*\))?\s+)?static\s/;
 const CRATE_FILE = /^apps\/([^/]+)\/crates\/([^/]+)\/src\/(?:([^/]+)\/)?/;
 const TEST_FILE = /(?:^|\/)tests\/|\.(?:test|spec)\.[cm]?[jt]sx?$/;
-const JSDOC_EXPORT = /^export (?:default )?(?:async )?(?:function|class)\b/;
+const JSDOC_EXPORT =
+  /^export (?:(?:default )?(?:async )?(?:function|class)\b|const \w+ = (?:async )?(?:function\b|\w+ =>|\($|\(.*\).*=>))/;
 const NEEDS_JSDOC =
   /^packages\/[^/]+\/src\/|^apps\/web\/src\/(?:features\/[^/]+\/)?(?:lib|hooks)\//;
 /** A `//` comment that ends like a statement: `;`, or a keyword line that opens a block. */

@@ -1,7 +1,8 @@
 "use client";
 import confetti from "canvas-confetti";
 
-export const useConfetti = () => {
+/** Throws confetti over the page, for something to celebrate. */
+export function useConfetti() {
   const triggerConfetti = () => {
     const count = 200;
     const defaults = {
@@ -41,4 +42,4 @@ export const useConfetti = () => {
   };
 
   return { triggerConfetti };
-};
+}

@@ -109,13 +109,29 @@ describe("magic numbers in Rust rules", () => {
 describe("JSDoc in packages", () => {
   const path = "packages/api-client/src/client.ts";
 
-  it.each(["export function a() {}", "export async function a() {}", "export class A {}"])(
-    "rejects %s without a comment",
-    (text) => {
-      expect(rulesFor(path, text)).toEqual(["jsdoc"]);
-      expect(rulesFor(path, `/** Does it. */\n${text}`)).toEqual([]);
-      expect(rulesFor("apps/web/src/components/a.ts", text)).toEqual([]);
-    },
+  it.each([
+    "export function a() {}",
+    "export async function a() {}",
+    "export class A {}",
+    "export const a = () => {",
+    "export const a = async (b, c) => b(c);",
+    "export const a = b => b;",
+    "export const a = function () {",
+    "export const a = (",
+  ])("rejects %s without a comment", (text) => {
+    expect(rulesFor(path, text)).toEqual(["jsdoc"]);
+    expect(rulesFor(path, `/** Does it. */\n${text}`)).toEqual([]);
+    expect(rulesFor("apps/web/src/components/a.ts", text)).toEqual([]);
+  });
+});
+
+describe("JSDoc on values", () => {
+  it.each([
+    "export const LIMIT = 5;",
+    "export const area = (2 + 3) * LIMIT;",
+    "export const a = b();",
+  ])("is not needed on %s", (text) =>
+    expect(rulesFor("packages/api-client/src/client.ts", text)).toEqual([]),
   );
 });
 
